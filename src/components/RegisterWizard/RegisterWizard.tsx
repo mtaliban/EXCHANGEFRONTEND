@@ -7,6 +7,7 @@ import Step1bIdara from './Step1bIdara';
 import Step2Cadre from './Step2Cadre';
 import Step2bEmploymentSector from './Step2bEmploymentSector';
 import Step2dElimuJuu from './Step2dElimuJuu';
+import Step2eNgazi from './Step2eNgazi';
 import Step3Station from './Step3Station';
 import Step4Destinations from './Step4Destinations';
 import type { RegisterPayload } from '@/lib/api';
@@ -57,10 +58,10 @@ export default function RegisterWizard({ onComplete }: Props) {
   const isHealth = data.category === 'health';
   const isElimuJuu = ELIMU_JUU.includes(data.category || '');
   // Hatua:
-  //   Afya:       identity(1) → idara(2) → wizara(3) → kada(4) → kituo(5) → dest(6) = 6
+  //   Afya:       identity(1) → idara(2) → wizara(3) → kada(4) → ngazi(5) → kituo(6) → dest(7) = 7
   //   Elimu Juu:  identity(1) → idara(2) → kada(3) → ngazi+taasisi(4) → kituo(5) → dest(6) = 6
-  //   Elimu/etc.: identity(1) → idara(2) → kada(3) → kituo(4) → dest(5) = 5
-  const totalSteps = (isHealth || isElimuJuu) ? 6 : 5;
+  //   Elimu/etc.: identity(1) → idara(2) → kada(3) → ngazi(4) → kituo(5) → dest(6) = 6
+  const totalSteps = isHealth ? 7 : 6;
   const progress = Math.round((step / totalSteps) * 100);
 
   return (
@@ -99,11 +100,12 @@ export default function RegisterWizard({ onComplete }: Props) {
         {step === 1 && <Step1Identity initial={data} onNext={next} />}
         {step === 2 && <Step1bIdara initial={data} onBack={back} onNext={next} />}
 
-        {/* ── Afya: Wizara → Kada → Kituo → Destinations ── */}
+        {/* ── Afya: Wizara → Kada → Ngazi → Kituo → Destinations ── */}
         {isHealth && step === 3 && <Step2bEmploymentSector initial={data} onBack={back} onNext={next} />}
         {isHealth && step === 4 && <Step2Cadre initial={data} onBack={back} onNext={next} />}
-        {isHealth && step === 5 && <Step3Station initial={data} onBack={back} onNext={next} />}
-        {isHealth && step === 6 && (
+        {isHealth && step === 5 && <Step2eNgazi initial={data} onBack={back} onNext={next} />}
+        {isHealth && step === 6 && <Step3Station initial={data} onBack={back} onNext={next} />}
+        {isHealth && step === 7 && (
           <Step4Destinations initial={data} onBack={back} onSubmit={submit} submitting={submitting} />
         )}
 
@@ -115,10 +117,11 @@ export default function RegisterWizard({ onComplete }: Props) {
           <Step4Destinations initial={data} onBack={back} onSubmit={submit} submitting={submitting} />
         )}
 
-        {/* ── Elimu ya Msingi/Sekondari, Utawala, Kilimo n.k.: Kada → Kituo → Dest ── */}
+        {/* ── Elimu ya Msingi/Sekondari, Utawala, Kilimo n.k.: Kada → Ngazi → Kituo → Dest ── */}
         {!isHealth && !isElimuJuu && step === 3 && <Step2Cadre initial={data} onBack={back} onNext={next} />}
-        {!isHealth && !isElimuJuu && step === 4 && <Step3Station initial={data} onBack={back} onNext={next} />}
-        {!isHealth && !isElimuJuu && step === 5 && (
+        {!isHealth && !isElimuJuu && step === 4 && <Step2eNgazi initial={data} onBack={back} onNext={next} />}
+        {!isHealth && !isElimuJuu && step === 5 && <Step3Station initial={data} onBack={back} onNext={next} />}
+        {!isHealth && !isElimuJuu && step === 6 && (
           <Step4Destinations initial={data} onBack={back} onSubmit={submit} submitting={submitting} />
         )}
       </div>

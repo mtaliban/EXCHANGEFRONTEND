@@ -34,13 +34,42 @@ const CADRE_LABELS: Record<string, string> = {
   'CA': 'Msaidizi wa Kliniki', 'AMO': 'Msaidizi wa Daktari', 'NO': 'Afisa wa Ugojaji (NO)',
   'RN': 'Muuguzi Aliyesajiliwa (RN)', 'EN': 'Muuguzi Aliyeandikwa (EN)',
   'ANO': 'Msaidizi wa Ugojaji (ANO)', 'HA': 'Msaidizi wa Afya (HA)', 'MA': 'Msaidizi wa Matibabu (MA)',
-  'LAB_TECH_1': 'Teknolojia ya Maabara I', 'LAB_TECH_2': 'Teknolojia ya Maabara II',
-  'LAB_SCI_2': 'Wanasayansi wa Maabara II', 'LAB_ASST': 'Msaidizi wa Maabara',
+  'LAB_TECH_1': 'Lab Technologist I', 'LAB_TECH_2': 'Lab Technologist II',
+  'LAB_SCI_2': 'Lab Scientist II', 'LAB_ASST': 'Msaidizi wa Maabara',
+  'LAB_TECH_SCHOOL': 'Lab Technician (Sekondari)',
+  'MALT': 'Medical Lab Technologist',
+  'SR_LAB_ASST': 'Msaidizi Mkuu wa Maabara', 'PHARM_2': 'Dawa (Pharmacist II)',
+  'MED_SPECIALIST': 'Daktari Bingwa', 'DENTAL_SPECIALIST': 'Daktari wa Meno (Bingwa)',
+  'PUTS_1': 'Tutorial Assistant (TCU)', 'PUTS_2': 'Assistant Lecturer (TCU)',
+  'PUTS_3': 'Lecturer (TCU)', 'PUTS_4': 'Senior Lecturer (TCU)',
+  'PUTS_5': 'Associate Professor (TCU)', 'PUTS_6': 'Professor (TCU)',
+  'VTS_2': 'Vocational Teacher II', 'VTS_3': 'Vocational Teacher III',
+  'VTS_4': 'Senior Vocational Teacher I', 'VTS_5': 'Senior Vocational Teacher II',
+  'VTS_6': 'Principal Vocational Teacher I', 'VTS_7': 'Principal Vocational Teacher II',
+  'VTS_8': 'Chief Vocational Teacher',
+  'PHTS_1': 'Higher Technical Teacher I', 'PHTS_2': 'Higher Technical Teacher II',
+  'PHTS_3': 'Senior Higher Technical Teacher',
+  'VEO': 'Village Executive Officer (VEO)', 'MEO': 'Mtaa Executive Officer (MEO)',
+  'WEO': 'Ward Executive Officer (WEO)', 'HRO': 'Human Resources Officer',
+  'AO': 'Administrative Officer', 'ACCOUNTS_OFF': 'Accountant / Finance Officer',
+  'PROC_OFF': 'Procurement Officer', 'LEGAL_OFF': 'Legal Officer',
+  'AFISA_KILIMO': 'Afisa Kilimo', 'AFISA_MIFUGO': 'Afisa Mifugo',
+  'BVM': 'Bwana Mifugo (BVM)', 'AFISA_UVUVI': 'Afisa Uvuvi',
+  'AFISA_USHIRIKA': 'Afisa Ushirika', 'MHANDISI_KILIMO': 'Mhandisi wa Kilimo',
+};
+const ELIMU_LABELS: Record<string, string> = {
+  certificate: 'Cheti', diploma: 'Diploma', degree: 'Shahada',
+  masters: 'Uzamili', phd: 'Uzamivu', primary: 'Msingi', secondary: 'Sekondari',
 };
 function cadreLabel(code: string): string { return CADRE_LABELS[code] || code || '—'; }
 function categoryLabel(cat: string): string {
   if (cat === 'education') return 'Elimu';
   if (cat === 'health') return 'Afya';
+  if (cat === 'utawala') return 'Utawala';
+  if (cat === 'kilimo') return 'Kilimo';
+  if (cat === 'tcu') return 'TCU (Elimu ya Juu)';
+  if (cat === 'nactvet') return 'NACTVET';
+  if (cat === 'veta') return 'VETA';
   return cat || '—';
 }
 
@@ -691,12 +720,6 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
                 {c.cadre_code}
               </span>
             )}
-            {/* Ngazi ya mshahara (elimu ya juu / utawala) */}
-            {c.salary_grade && (
-              <span className="text-[9px] font-bold text-brand-blue bg-brand-blue-50 dark:bg-brand-blue-950 px-1.5 py-0.5 rounded-full border border-brand-blue/20">
-                {c.salary_grade}
-              </span>
-            )}
           </div>
           {/* Taasisi (chuo, hospitali ya elimu ya juu) */}
           {c.institution_name && (
@@ -711,6 +734,19 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
             </div>
           )}
         </div>
+      </div>
+
+      {/* ── Meta row: Ngazi · Elimu · Miaka · Idara/Cheo ── */}
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-brand-grey-500 dark:text-brand-grey-400 leading-snug">
+        <span>Ngazi: <span className={c.salary_grade ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.salary_grade || '—'}</span></span>
+        <span>Elimu: <span className={c.education_level ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.education_level ? (ELIMU_LABELS[c.education_level] ?? c.education_level) : '—'}</span></span>
+        <span>Miaka: <span className={c.years_of_service ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.years_of_service ? (c.years_of_service >= 3 ? '3+' : String(c.years_of_service)) : '—'}</span></span>
+        {c.category === 'health' && (
+          <span>Idara: <span className={c.employment_sector ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.employment_sector === 'wizara_afya' ? 'Wizara' : c.employment_sector === 'tamisemi' ? 'TAMISEMI' : '—'}</span></span>
+        )}
+        {['tcu', 'nactvet', 'veta'].includes(c.category || '') && (
+          <span>Cheo: <span className={c.cheo ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.cheo || '—'}</span></span>
+        )}
       </div>
 
       {from && (() => {
@@ -748,13 +784,6 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
           </div>
         );
       })()}
-
-      {/* Miaka ya kazi */}
-      {c.years_of_service && (
-        <div className="text-[11px] text-brand-grey-500 font-medium">
-          Miaka ya kazi: {c.years_of_service === 3 ? '3+ (miaka 3 au zaidi)' : `${c.years_of_service} ${c.years_of_service === 1 ? 'mwaka' : 'miaka'}`}
-        </div>
-      )}
 
       {/* Masomo — tu kwa wanaohitaji (Sekondari). Msingi/Special/Lab hawana masomo */}
       {c.subjects?.length > 0 && !['TEACHER_PRIMARY', 'TEACHER_SPECIAL', 'LAB_TECH_SCHOOL'].includes(c.cadre_code) && (

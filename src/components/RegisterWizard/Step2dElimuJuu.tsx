@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useT } from '@/lib/i18n';
 import StepTitle from './StepTitle';
 import InlineError from './InlineError';
+import YearsSelect from './YearsSelect';
 
 interface Props {
   initial: any;
@@ -66,6 +67,10 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
   const [fani, setFani] = useState<string>(initial.fani || '');
   const [gradeErr, setGradeErr] = useState<string | null>(null);
   const [instErr, setInstErr] = useState<string | null>(null);
+  const [cheo, setCheo] = useState<string>(initial.cheo || '');
+  const [years_of_service, setYearsOfService] = useState<string>(
+    initial.years_of_service !== undefined ? String(initial.years_of_service) : ''
+  );
 
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
@@ -75,7 +80,13 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
     if (!institution_name.trim()) { setInstErr('Tafadhali weka jina la taasisi'); err = true; }
     else setInstErr(null);
     if (err) return;
-    onNext({ salary_grade, institution_name: institution_name.trim(), fani: fani.trim() || undefined });
+    onNext({
+      salary_grade,
+      institution_name: institution_name.trim(),
+      fani: fani.trim() || undefined,
+      cheo: cheo.trim() || undefined,
+      years_of_service: years_of_service ? Number(years_of_service) : undefined,
+    });
   }
 
   return (
@@ -103,6 +114,23 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
         <InlineError message={gradeErr} />
       </div>
 
+      {/* Cheo / Hadhi ya Kazi */}
+      <div>
+        <label className="label">Cheo / Hadhi ya Kazi</label>
+        <input
+          type="text"
+          className="input"
+          placeholder={
+            category === 'tcu' ? 'Mfano: Tutorial Assistant, Lecturer, Professor' :
+            category === 'nactvet' ? 'Mfano: Principal, Head of Department, Instructor' :
+            'Mfano: Chief Vocational Teacher, Instructor'
+          }
+          value={cheo}
+          onChange={(e) => setCheo(e.target.value)}
+          maxLength={80}
+        />
+      </div>
+
       {/* Jina la Taasisi */}
       <div>
         <label className="label">{getInstitutionLabel(category)}</label>
@@ -127,6 +155,17 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
           value={fani}
           onChange={(e) => setFani(e.target.value)}
           maxLength={80}
+        />
+      </div>
+
+      {/* Miaka ya Kazi (hiari) */}
+      <div>
+        <label className="label">
+          Miaka ya Kazi <span className="text-brand-grey-400 font-normal">(hiari)</span>
+        </label>
+        <YearsSelect
+          value={years_of_service}
+          onChange={(v) => setYearsOfService(v)}
         />
       </div>
 
