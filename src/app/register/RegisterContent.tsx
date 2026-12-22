@@ -47,6 +47,7 @@ const SECTORS: Opt[] = [
 const EDU_LEVELS: Opt[] = [
   { value: 'Primary', label: 'Mwalimu wa Msingi', icon: 'abc' },
   { value: 'Secondary', label: 'Mwalimu wa Sekondari', icon: 'notes' },
+  { value: 'LabTech', label: 'Lab Technician', icon: 'lab' },
 ];
 
 /** Ikoni ya idara kulingana na code yake. */
@@ -74,6 +75,151 @@ function prettyCadreName(name: string): string {
     .split(/\s+/)
     .map((w, i) => (i > 0 && SMALL_WORDS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ');
+}
+
+// ── Elimu ya Juu: Institutions ──────────────────────────────────────
+const TCU_INSTITUTIONS: Opt[] = [
+  { value: 'UDSM', label: 'Chuo Kikuu cha Dar es Salaam (UDSM)' },
+  { value: 'UDOM', label: 'Chuo Kikuu cha Dodoma (UDOM)' },
+  { value: 'SUA', label: 'Chuo Kikuu cha Kilimo Sokoine (SUA)' },
+  { value: 'ARDHI', label: 'Chuo Kikuu cha Ardhi' },
+  { value: 'MUHAS', label: 'Chuo Kikuu cha Muhimbili (MUHAS)' },
+  { value: 'OUT', label: 'Chuo Kikuu Huria (OUT)' },
+  { value: 'MZUMBE', label: 'Chuo Kikuu cha Mzumbe' },
+  { value: 'NM_AIST', label: 'NM-AIST' },
+  { value: 'MOCU', label: 'Chuo Kikuu cha Ushirika Moshi (MoCU)' },
+  { value: 'IFM', label: 'Taasisi ya Fedha (IFM)' },
+  { value: 'CBE', label: 'Chuo cha Biashara (CBE)' },
+  { value: 'ISW', label: 'Taasisi ya Kazi ya Jamii (ISW)' },
+  { value: 'TIA', label: 'Taasisi ya Uhasibu (TIA)' },
+  { value: 'DUCE', label: 'DUCE' },
+  { value: 'MUCE', label: 'MUCE' },
+  { value: 'SUZA', label: 'Chuo Kikuu cha Zanzibar (SUZA)' },
+  { value: 'DIT', label: 'DIT' },
+];
+const NACTVET_INSTITUTIONS: Opt[] = [
+  { value: 'DTC', label: 'Dar es Salaam Technical College (DTC)' },
+  { value: 'ATC', label: 'Arusha Technical College (ATC)' },
+  { value: 'MBEYA_TC', label: 'Mbeya Technical College' },
+  { value: 'DODOMA_TC', label: 'Dodoma Technical College' },
+  { value: 'MOSHI_TC', label: 'Moshi Technical College' },
+  { value: 'TANGA_TC', label: 'Tanga Technical College' },
+  { value: 'MOROGORO_TC', label: 'Morogoro Technical College' },
+  { value: 'MWANZA_TC', label: 'Mwanza Technical College' },
+  { value: 'TABORA_TC', label: 'Tabora Technical College' },
+  { value: 'SONGEA_TC', label: 'Songea Technical College' },
+  { value: 'LINDI_TC', label: 'Lindi Technical College' },
+  { value: 'MTWARA_TC', label: 'Mtwara Technical College' },
+  { value: 'KIGOMA_TC', label: 'Kigoma Technical College' },
+  { value: 'SHINYANGA_TC', label: 'Shinyanga Technical College' },
+  { value: 'SINGIDA_TC', label: 'Singida Technical College' },
+  { value: 'IRINGA_TC', label: 'Iringa Technical College' },
+];
+const VETA_INSTITUTIONS: Opt[] = [
+  { value: 'VETA_DSM', label: 'VETA Dar es Salaam' },
+  { value: 'VETA_ARUSHA', label: 'VETA Arusha' },
+  { value: 'VETA_KILIMANJARO', label: 'VETA Kilimanjaro' },
+  { value: 'VETA_MWANZA', label: 'VETA Mwanza' },
+  { value: 'VETA_MBEYA', label: 'VETA Mbeya' },
+  { value: 'VETA_DODOMA', label: 'VETA Dodoma' },
+  { value: 'VETA_MOROGORO', label: 'VETA Morogoro' },
+  { value: 'VETA_TANGA', label: 'VETA Tanga' },
+  { value: 'VETA_TABORA', label: 'VETA Tabora' },
+  { value: 'VETA_KIGOMA', label: 'VETA Kigoma' },
+  { value: 'VETA_LINDI', label: 'VETA Lindi' },
+  { value: 'VETA_MTWARA', label: 'VETA Mtwara' },
+  { value: 'VETA_RUVUMA', label: 'VETA Ruvuma' },
+  { value: 'VETA_SHINYANGA', label: 'VETA Shinyanga' },
+  { value: 'VETA_SINGIDA', label: 'VETA Singida' },
+  { value: 'VETA_IRINGA', label: 'VETA Iringa' },
+  { value: 'VETA_KAGERA', label: 'VETA Kagera' },
+  { value: 'VETA_MARA', label: 'VETA Mara' },
+  { value: 'VETA_RUKWA', label: 'VETA Rukwa' },
+  { value: 'VETA_PWANI', label: 'VETA Pwani' },
+  { value: 'VETA_ZANZIBAR', label: 'VETA Zanzibar' },
+];
+
+// ── Elimu ya Juu: Education levels by category ──────────────────────
+const TCU_ELIMU_OPTS: Opt[] = [
+  { value: 'degree', label: 'Shahada (Degree)' },
+  { value: 'masters', label: 'Uzamili (Masters)' },
+  { value: 'phd', label: 'Uzamivu (PhD)' },
+];
+const NACTVET_ELIMU_OPTS: Opt[] = [
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'degree', label: 'Shahada (Degree)' },
+  { value: 'masters', label: 'Uzamili (Masters)' },
+];
+const VETA_ELIMU_OPTS: Opt[] = [
+  { value: 'certificate', label: 'Cheti (Certificate)' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'degree', label: 'Shahada (Degree)' },
+];
+const LABTECH_ELIMU_OPTS: Opt[] = [
+  { value: 'certificate', label: 'Cheti (Certificate)' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'degree', label: 'Shahada (Degree)' },
+];
+
+// ── Salary grades by category ────────────────────────────────────────
+const PUTS_GRADES: Opt[] = [1,2,3,4,5,6].map(n => ({ value: `PUTS ${n}`, label: `PUTS ${n}` }));
+const PHTS_PTSS_GRADES: Opt[] = [
+  { value: 'PHTS 1', label: 'PHTS 1' }, { value: 'PHTS 2', label: 'PHTS 2' }, { value: 'PHTS 3', label: 'PHTS 3' },
+  { value: 'PTSS 1', label: 'PTSS 1' }, { value: 'PTSS 2', label: 'PTSS 2' },
+];
+const VTS_GRADES: Opt[] = [2,3,4,5,6,7,8].map(n => ({ value: `VTS ${n}`, label: `VTS ${n}` }));
+const TGS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].map(g => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
+
+// ── Cheo (title) by category ─────────────────────────────────────────
+const TCU_CHEO_OPTS: Opt[] = [
+  { value: 'Tutorial Assistant', label: 'Tutorial Assistant' },
+  { value: 'Assistant Lecturer', label: 'Assistant Lecturer' },
+  { value: 'Lecturer', label: 'Lecturer' },
+  { value: 'Senior Lecturer', label: 'Senior Lecturer' },
+  { value: 'Associate Professor', label: 'Associate Professor' },
+  { value: 'Professor', label: 'Professor' },
+];
+const NACTVET_CHEO_OPTS: Opt[] = [
+  { value: 'Instructor', label: 'Instructor' },
+  { value: 'Senior Instructor', label: 'Senior Instructor' },
+  { value: 'Principal Instructor', label: 'Principal Instructor' },
+  { value: 'Lecturer', label: 'Lecturer' },
+  { value: 'Senior Lecturer', label: 'Senior Lecturer' },
+];
+const VETA_CHEO_OPTS: Opt[] = [
+  { value: 'Instructor Grade II', label: 'Instructor Grade II' },
+  { value: 'Instructor Grade I', label: 'Instructor Grade I' },
+  { value: 'Senior Instructor', label: 'Senior Instructor' },
+  { value: 'Principal Instructor', label: 'Principal Instructor' },
+];
+
+function getElimuOpts(cat: string, labTech: boolean): Opt[] {
+  if (labTech) return LABTECH_ELIMU_OPTS;
+  if (cat === 'tcu') return TCU_ELIMU_OPTS;
+  if (cat === 'nactvet') return NACTVET_ELIMU_OPTS;
+  if (cat === 'veta') return VETA_ELIMU_OPTS;
+  return LABTECH_ELIMU_OPTS;
+}
+function getGradeOpts(cat: string): Opt[] {
+  if (cat === 'tcu') return PUTS_GRADES;
+  if (cat === 'nactvet') return PHTS_PTSS_GRADES;
+  if (cat === 'veta') return VTS_GRADES;
+  return TGS_GRADES;
+}
+function getCheoOpts(cat: string): Opt[] {
+  if (cat === 'tcu') return TCU_CHEO_OPTS;
+  if (cat === 'nactvet') return NACTVET_CHEO_OPTS;
+  if (cat === 'veta') return VETA_CHEO_OPTS;
+  return [];
+}
+function getInstitutions(cat: string): Opt[] {
+  if (cat === 'tcu') return TCU_INSTITUTIONS;
+  if (cat === 'nactvet') return NACTVET_INSTITUTIONS;
+  if (cat === 'veta') return VETA_INSTITUTIONS;
+  return [];
+}
+function getInstitutionLabel(id: string, cat: string): string {
+  return getInstitutions(cat).find(i => i.value === id)?.label || id;
 }
 
 const PHONE_RE = /^(\+?255|0)\d{9}$/;
@@ -113,7 +259,7 @@ export default function RegisterContent() {
   const [loadingDepts, setLoadingDepts] = useState(true);
   const [category, setCategory] = useState('');
   const [sector, setSector] = useState('');
-  const [educationLevel, setEducationLevel] = useState<'Primary' | 'Secondary' | ''>('');
+  const [educationLevel, setEducationLevel] = useState<'Primary' | 'Secondary' | 'LabTech' | ''>('');
 
   // Hatua 3
   const [cadres, setCadres] = useState<Cadre[]>([]);
@@ -149,6 +295,13 @@ export default function RegisterContent() {
   const [deptError, setDeptError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
+  // Elimu ya Juu / Lab Tech
+  const [fani, setFani] = useState('');
+  const [educationLevelFull, setEducationLevelFull] = useState('');
+  const [salaryGrade, setSalaryGrade] = useState('');
+  const [cheo, setCheo] = useState('');
+  const [institutionId, setInstitutionId] = useState('');
+
   const isHealth = category === 'health';
   const isWizara = isHealth && sector === 'wizara_afya';
   const isEducation = category === 'education';
@@ -160,14 +313,19 @@ export default function RegisterContent() {
   const UMMA_RE = /public|umma|utumishi/i;
   const isUmma = !!category && UMMA_RE.test(`${category} ${departments.find((d) => d.code === category)?.name ?? ''}`);
   const skipKada = isKilimo || isUmma;
+  const isTCU = category === 'tcu';
+  const isNACTVET = category === 'nactvet';
+  const isVETA = category === 'veta';
+  const isElimuJuu = isTCU || isNACTVET || isVETA;
+  const isLabTech = isEducation && educationLevel === 'LabTech';
 
   /** Hatua zinazotumika kwa idara iliyochaguliwa. */
   const flow = useMemo(() => {
-    const keys = skipKada
-      ? ['utambulisho', 'idara', 'kituo', 'lengo']
-      : ['utambulisho', 'idara', 'kada', 'kituo', 'lengo'];
-    return keys;
-  }, [skipKada]);
+    if (isElimuJuu) return ['utambulisho', 'idara', 'fani', 'elimu', 'ngazi_cheo', 'kituo', 'lengo'];
+    if (isLabTech) return ['utambulisho', 'idara', 'elimu', 'ngazi', 'kituo', 'lengo'];
+    if (skipKada) return ['utambulisho', 'idara', 'kituo', 'lengo'];
+    return ['utambulisho', 'idara', 'kada', 'kituo', 'lengo'];
+  }, [isElimuJuu, isLabTech, skipKada]);
   const cur = flow[step - 1] ?? 'utambulisho';
   const last = step === flow.length;
 
@@ -175,20 +333,28 @@ export default function RegisterContent() {
     utambulisho: 'Utambulisho Wako',
     idara: 'Idara Yako',
     kada: isEducation ? 'Masomo Yako' : 'Kada Yako',
+    fani: 'Fani / Utaalamu Wako',
+    elimu: 'Kiwango cha Elimu',
+    ngazi_cheo: 'Cheo na Ngazi ya Mshahara',
+    ngazi: 'Ngazi ya Mshahara',
     kituo: 'Kituo Chako cha Sasa',
     lengo: 'Unakotaka Kwenda',
   };
 
-  const STEP_LABELS = skipKada
-    ? ['Utambulisho', 'Idara', 'Kituo', 'Lengo']
-    : ['Utambulisho', 'Idara', 'Kada', 'Kituo', 'Lengo'];
+  const STEP_LABELS = isElimuJuu
+    ? ['Utambulisho', 'Idara', 'Fani', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
+    : isLabTech
+      ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
+      : skipKada
+        ? ['Utambulisho', 'Idara', 'Kituo', 'Lengo']
+        : ['Utambulisho', 'Idara', 'Kada', 'Kituo', 'Lengo'];
 
   const cadre = cadres.find((c) => c.code === cadreCode);
   const needsSubjects = isEducation
     ? !!educationLevel
     : !!cadre && (cadre.requires_subjects || cadre.level === 'Primary' || cadre.level === 'Secondary');
   const subjectLevel: 'Primary' | 'Secondary' | undefined = isEducation
-    ? educationLevel || undefined
+    ? (educationLevel === 'Primary' || educationLevel === 'Secondary') ? educationLevel : undefined
     : cadre?.level === 'Primary'
       ? 'Primary'
       : cadre?.level === 'Secondary'
@@ -446,7 +612,7 @@ export default function RegisterContent() {
 
   const destComplete = (d: DestEntry) => {
     if (!d.regionId) return false;
-    if (isWizara) return d.facilityIds.length > 0;
+    if (isElimuJuu || isWizara) return d.facilityIds.length > 0;
     return d.anyDistrict || d.districtIds.length > 0;
   };
 
@@ -456,14 +622,22 @@ export default function RegisterContent() {
         return !nameError && !phoneError && !altError && primaryCheck !== 'taken' && altCheck !== 'taken';
       case 'idara':
         if (!category || (isHealth && !sector) || (isEducation && !educationLevel)) return false;
-        /* Umma: kada ni sehemu ya hatua hii, kwa hiyo inahitajika kabla ya kuendelea. */
         if (isUmma) return cadres.length === 0 ? true : !!cadreCode;
         return true;
       case 'kada':
         if (isEducation) return selectedSubjects.length === 2;
         return cadres.length === 0 ? true : !!cadreCode;
+      case 'fani':
+        return fani.trim().length >= 2;
+      case 'elimu':
+        return !!educationLevelFull;
+      case 'ngazi_cheo':
+        return !!salaryGrade && !!cheo;
+      case 'ngazi':
+        return !!salaryGrade;
       case 'kituo':
         if (!curRegion) return false;
+        if (isElimuJuu) return !!institutionId;
         return isWizara ? !!curFacility : !!curDistrict;
       case 'lengo':
         if (!years) return false;
@@ -474,7 +648,8 @@ export default function RegisterContent() {
   }, [
     cur, nameError, phoneError, altError, primaryCheck, altCheck, category, isHealth, sector,
     isEducation, educationLevel, isUmma, selectedSubjects.length, cadres.length, cadreCode, curRegion,
-    isWizara, curFacility, curDistrict, years, dests,
+    isWizara, curFacility, curDistrict, years, dests, fani, educationLevelFull, salaryGrade, cheo,
+    isElimuJuu, institutionId,
   ]);
 
   function changeCategory(v: string) {
@@ -489,11 +664,16 @@ export default function RegisterContent() {
     setDests([emptyDest()]);
     setEditIdx(0);
     setYears(null);
+    setFani('');
+    setEducationLevelFull('');
+    setSalaryGrade('');
+    setCheo('');
+    setInstitutionId('');
   }
 
   function onBranch(v: string) {
     if (isHealth) setSector(v);
-    else setEducationLevel(v as 'Primary' | 'Secondary');
+    else setEducationLevel(v as 'Primary' | 'Secondary' | 'LabTech');
   }
 
   function changeCadre(v: string) {
@@ -532,7 +712,15 @@ export default function RegisterContent() {
       // ── Kituo cha sasa ──
       const curFac = curFacilities.find((x) => facId(x) === curFacility);
       const curDist = curDistricts.find((x) => x.id === Number(curDistrict));
-      const current_station: Station = {
+      const current_station: Station = isElimuJuu ? {
+        region_id: Number(curRegion),
+        region_name: nameOfRegion(Number(curRegion)),
+        district_id: null,
+        district_name: null,
+        facility_id: institutionId || null,
+        facility_name: institutionId ? getInstitutionLabel(institutionId, category) : null,
+        facility_type: null,
+      } as unknown as Station : {
         region_id: Number(curRegion),
         region_name: nameOfRegion(Number(curRegion)),
         district_id: isWizara ? curFac?.district_id ?? null : curDist?.id ?? null,
@@ -547,6 +735,20 @@ export default function RegisterContent() {
       for (const d of dests) {
         const rid = Number(d.regionId);
         if (!rid) continue;
+        if (isElimuJuu) {
+          const instId = d.facilityIds[0];
+          if (!instId) continue;
+          desired_destinations.push({
+            region_id: rid,
+            region_name: nameOfRegion(rid),
+            district_id: null,
+            district_name: null,
+            facility_id: instId,
+            facility_name: getInstitutionLabel(instId, category),
+            notes: null,
+          });
+          continue;
+        }
         if (isWizara) {
           const list = destFacilities[`r:${rid}`] || [];
           for (const id of d.facilityIds) {
@@ -595,14 +797,20 @@ export default function RegisterContent() {
       const res = await register({
         full_name: fullName.trim(),
         phone_primary: clean(phone),
+        phone_whatsapp: clean(whatsapp),
         phone_alt: clean(whatsapp) || undefined,
-        category,
+        category: isLabTech ? 'education' : category,
         employment_sector: isHealth ? (sector as 'wizara_afya' | 'tamisemi') : undefined,
-        cadre_code: cadreCode,
+        cadre_code: isLabTech ? 'LAB_TECH_SCHOOL' : cadreCode,
         subjects: selectedSubjects,
         current_station,
         desired_destinations,
         years_of_service: years ? Number(years) : null,
+        education_level: (isElimuJuu || isLabTech) ? educationLevelFull : undefined,
+        salary_grade: (isElimuJuu || isLabTech) ? salaryGrade : undefined,
+        cheo: isElimuJuu ? cheo : undefined,
+        fani: isElimuJuu ? fani : undefined,
+        institution_name: isElimuJuu ? getInstitutionLabel(institutionId, category) : undefined,
       });
 
       if (res?.access_token) {
@@ -860,11 +1068,111 @@ export default function RegisterContent() {
           </>
         )}
 
+        {/* ─────────── HATUA: FANI (Elimu ya Juu) ─────────── */}
+        {cur === 'fani' && (
+          <>
+            <p className={s.hint}>
+              {isTCU ? 'Unafundisha au kufanyia kazi fani gani chuoni?' :
+               isNACTVET ? 'Unafundisha fani gani kwenye chuo cha ufundi?' :
+               'Unafundisha fani gani kwenye kituo cha VETA?'}
+            </p>
+            <Label icon="tag" err={attempted && fani.trim().length < 2 ? 'Andika fani yako' : null}>
+              Fani / Kazi unayoifanya
+            </Label>
+            <input
+              className={s.input}
+              value={fani}
+              onChange={(e) => setFani(e.target.value)}
+              placeholder="Mfano: Uhandisi wa Kompyuta, Madawa, Historia..."
+              autoComplete="off"
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: ELIMU (Elimu ya Juu / Lab Tech) ─────────── */}
+        {cur === 'elimu' && (
+          <>
+            <p className={s.hint}>Chagua kiwango chako cha elimu.</p>
+            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
+              Kiwango cha Elimu
+            </Label>
+            <SquareChips
+              options={getElimuOpts(category, isLabTech)}
+              value={educationLevelFull ? [educationLevelFull] : []}
+              onToggle={(v) => setEducationLevelFull(educationLevelFull === v ? '' : v)}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: NGAZI + CHEO (Elimu ya Juu) ─────────── */}
+        {cur === 'ngazi_cheo' && (
+          <>
+            <Label icon="idBadge" err={attempted && !cheo ? 'Chagua cheo chako' : null}>
+              Cheo chako
+            </Label>
+            <SquareChips
+              options={getCheoOpts(category)}
+              value={cheo ? [cheo] : []}
+              onToggle={(v) => setCheo(cheo === v ? '' : v)}
+            />
+            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
+              Ngazi ya Mshahara {isTCU ? '(PUTS)' : isNACTVET ? '(PHTS/PTSS)' : '(VTS)'}
+            </Label>
+            <SquareChips
+              options={getGradeOpts(category)}
+              value={salaryGrade ? [salaryGrade] : []}
+              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: NGAZI (Lab Technician) ─────────── */}
+        {cur === 'ngazi' && (
+          <>
+            <p className={s.hint}>Chagua ngazi yako ya mshahara (TGS).</p>
+            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
+              Ngazi ya Mshahara (TGS)
+            </Label>
+            <SquareChips
+              options={TGS_GRADES}
+              value={salaryGrade ? [salaryGrade] : []}
+              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
+            />
+          </>
+        )}
+
         {/* ─────────── HATUA: KITUO CHA SASA ─────────── */}
         {cur === 'kituo' && (
           <>
             <p className={s.hint}>Unafanya kazi wapi kwa sasa?</p>
 
+            {isElimuJuu ? (
+              <>
+                <Label icon="mapFold" err={attempted && !curRegion ? 'Chagua mkoa wako' : null}>Mkoa Wako</Label>
+                {!curRegion ? (
+                  <RegionGrid options={regionOptions} value={null} onPick={(v) => { setCurRegion(Number(v)); }} />
+                ) : (
+                  <Chosen icon="mapFold" text={regionName(curRegion)} onChange={() => { setCurRegion(''); setInstitutionId(''); }} />
+                )}
+                {curRegion !== '' && (
+                  <>
+                    <Label icon="graduation" err={attempted && !institutionId ? 'Chagua chuo chako' : null}>
+                      {isTCU ? 'Chuo Chako cha Sasa' : isNACTVET ? 'Chuo cha Ufundi Chako' : 'Kituo cha VETA Chako'}
+                    </Label>
+                    {institutionId ? (
+                      <Chosen icon="graduation" text={getInstitutionLabel(institutionId, category)} onChange={() => setInstitutionId('')} />
+                    ) : (
+                      <SquareChips
+                        options={getInstitutions(category)}
+                        value={[]}
+                        onToggle={(v) => setInstitutionId(v)}
+                      />
+                    )}
+                  </>
+                )}
+              </>
+            ) : (
+              <>
             <Progress
               items={[
                 { l: 'Mkoa', i: 'mapFold' },
@@ -948,6 +1256,8 @@ export default function RegisterContent() {
                 )}
               </>
             )}
+              </>
+            )}
           </>
         )}
 
@@ -956,6 +1266,56 @@ export default function RegisterContent() {
           <>
             <p className={s.hint}>Chagua mkoa (au mikoa) unayotaka kuhamia.</p>
 
+            {isElimuJuu ? (
+              <>
+                <p className={s.hint}>Chagua chuo unachotaka kuhamia.</p>
+                {dests.map((d, i) => (
+                  <div key={i} className={s.target}>
+                    <div className={s.targetHead}>
+                      <span className={s.num}>{i + 1}</span>
+                      <b>Chuo cha {ORD[i] ?? i + 1}</b>
+                    </div>
+                    <Label icon="mapFold" err={attempted && !d.regionId ? 'Chagua mkoa' : null}>Mkoa</Label>
+                    {!d.regionId ? (
+                      <RegionGrid
+                        options={regionOptions}
+                        value={null}
+                        hidden={dests.filter((_, idx) => idx !== i && !!dests[idx].regionId).map(dx => String(dx.regionId))}
+                        onPick={(v) => updateDest(i, { regionId: Number(v), facilityIds: [], anyDistrict: false, districtIds: [] })}
+                      />
+                    ) : (
+                      <Chosen icon="mapFold" text={regionName(d.regionId)} onChange={() => updateDest(i, { regionId: '', facilityIds: [], anyDistrict: false, districtIds: [] })} />
+                    )}
+                    {d.regionId !== '' && (
+                      <>
+                        <Label icon="graduation" err={attempted && d.facilityIds.length === 0 ? 'Chagua chuo' : null}>
+                          {isTCU ? 'Chuo unachotaka kwenda' : isNACTVET ? 'Chuo cha Ufundi' : 'Kituo cha VETA'}
+                        </Label>
+                        {d.facilityIds[0] ? (
+                          <Chosen icon="graduation" text={getInstitutionLabel(d.facilityIds[0], category)} onChange={() => updateDest(i, { facilityIds: [] })} />
+                        ) : (
+                          <SquareChips
+                            options={getInstitutions(category)}
+                            value={[]}
+                            onToggle={(v) => updateDest(i, { facilityIds: [v] })}
+                          />
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
+                {dests.length < 5 && dests.every(destComplete) && (
+                  <button type="button" className={s.add} onClick={() => setDests([...dests, emptyDest()])}>
+                    + Ongeza Chuo Kingine
+                  </button>
+                )}
+                <Label icon="calendar" err={attempted && !years ? 'Chagua miaka ya kazi' : null}>
+                  Umefanya kazi kwa miaka mingapi?
+                </Label>
+                <YearsBand options={YEARS} value={years} onChange={setYears} />
+              </>
+            ) : (
+              <>
             {editIdx !== null && dests[editIdx] ? (
               <div className={s.target}>
                 <div className={s.targetHead}>
@@ -1199,6 +1559,8 @@ export default function RegisterContent() {
                 if (editIdx !== null && dests[editIdx] && destComplete(dests[editIdx])) closeEditor();
               }}
             />
+              </>
+            )}
           </>
         )}
 

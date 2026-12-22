@@ -342,6 +342,7 @@ export interface RegisterPayload {
   full_name: string;
   phone_primary: string;
   phone_alt?: string;
+  phone_whatsapp?: string;
   password?: string;
   category: string;
   employment_sector?: 'wizara_afya' | 'tamisemi';
@@ -351,9 +352,10 @@ export interface RegisterPayload {
   desired_destinations: Destination[];
   years_of_service?: number | null;
   education_level?: string;
-  institution?: string;
-  edu_qualification?: string;
+  institution_name?: string;
   salary_grade?: string;
+  cheo?: string;
+  fani?: string;
 }
 export interface AuthResponse {
   user_id: string;
