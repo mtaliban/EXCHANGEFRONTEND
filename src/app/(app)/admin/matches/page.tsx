@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { API_URL } from '@/lib/config';
-import { getRegions } from '@/lib/api';
+import { getRegions, getCadres } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
-  Search, Phone, ArrowLeftRight, MapPin,
+  Search, Phone, ArrowLeftRight, MapPin, Copy, Download,
 } from 'lucide-react';
 
 /* ── Cadre options by category ───────────────────────────────── */
@@ -76,8 +76,10 @@ export default function AdminMatchesPage() {
   const [cadreCode, setCadreCode] = useState('');
   const [sourceRegion, setSourceRegion] = useState<number | ''>('');
   const [regions, setRegions] = useState<any[]>([]);
+  const [dynamicCadres, setDynamicCadres] = useState<any[]>([]);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 12;
+  const [copyMsg, setCopyMsg] = useState('');
 
   const load = useCallback(async () => {
     if (!regionId) { setUsers([]); setTotal(0); setLoading(false); return; }
@@ -102,6 +104,9 @@ export default function AdminMatchesPage() {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { getRegions().then(setRegions).catch(() => {}); }, []);
+  useEffect(() => {
+    getCadres(category || undefined).then(setDynamicCadres).catch(() => {});
+  }, [category]);
 
   const filtered = users.filter((u) => {
     // Kutoka filter — chuja kwa mkoa wa chanzo
@@ -142,6 +147,19 @@ export default function AdminMatchesPage() {
 
   const regionName = regions.find((r) => r.id === regionId)?.name || '';
 
+  function copyToClipboard() {
+    const lines = filtered.map((u: any) => [
+      u.full_name, u.phone_primary,
+      u.cadre_display || u.cadre_code || '',
+      u.current_region || '', u.current_district || '',
+      u.years_of_service ? `Miaka ${u.years_of_service}` : '',
+    ].join('\t'));
+    navigator.clipboard.writeText(lines.join('\n')).then(() => {
+      setCopyMsg(`Imenakiliwa safu ${filtered.length}`);
+      setTimeout(() => setCopyMsg(''), 3000);
+    });
+  }
+
   return (
     <div className="p-4 md:p-6 space-y-4">
       {/* ═══ Header ═══ */}
@@ -180,8 +198,8 @@ export default function AdminMatchesPage() {
           setPage(1);
         }}>
           <option value="">Kada Zote</option>
-          {getCadreOptions(category).map(c => (
-            <option key={c.code} value={c.code}>{c.label}</option>
+          {dynamicCadres.map((c: any) => (
+            <option key={c.code} value={c.code}>{c.display_name || c.code}</option>
           ))}
         </select>
         <select className="input sm:w-56" value={sourceRegion} onChange={(e) => {
@@ -196,7 +214,18 @@ export default function AdminMatchesPage() {
           <input className="input pl-9 w-full" placeholder="Tafuta kwa jina, namba ya simu, kada au wilaya..."
             value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         </div>
+        {filtered.length > 0 && (
+          <button onClick={copyToClipboard}
+            className="btn-outline text-xs flex items-center gap-1 whitespace-nowrap flex-shrink-0">
+            <Copy size={13} /> Nakili
+          </button>
+        )}
       </div>
+      {copyMsg && (
+        <div className="text-xs font-semibold text-green-600 bg-green-50 border border-green-200 rounded-lg px-3 py-2 flex items-center gap-1.5">
+          ✓ {copyMsg}
+        </div>
+      )}
 
       {/* ═══ Results ═══ */}
       {loading ? (

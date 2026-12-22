@@ -18,7 +18,9 @@ export type StepKind =
 
 /** Vituo vilivyopo ni vya AFYA (hospitali) na ELIMU (shule) pekee. */
 export function departmentHasFacilities(category?: string): boolean {
-  return category === 'health' || category === 'education';
+  // TCU/NACTVET/VETA pia wana orodha ya vituo (vyuo)
+  return category === 'health' || category === 'education'
+    || category === 'tcu' || category === 'nactvet' || category === 'veta';
 }
 
 const NAMES: Record<StepKind, string> = {

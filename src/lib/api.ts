@@ -350,6 +350,10 @@ export interface RegisterPayload {
   current_station: Station;
   desired_destinations: Destination[];
   years_of_service?: number | null;
+  education_level?: string;
+  institution?: string;
+  edu_qualification?: string;
+  salary_grade?: string;
 }
 export interface AuthResponse {
   user_id: string;
@@ -438,6 +442,13 @@ export const updateProfile = (body: {
   employment_sector?: 'wizara_afya' | 'tamisemi';
   current_station?: Station;
   desired_destinations?: Destination[];
+  salary_grade?: string | null;
+  cheo?: string | null;
+  fani?: string | null;
+  institution_name?: string | null;
+  education_level?: string | null;
+  dmomba?: string | null;
+  njia_arifa?: string | null;
 }) =>
   client.patch(`${USER}/users/me`, body).then((r) => r.data);
 export const changeMyPassword = (current_password: string, new_password: string) =>
@@ -663,7 +674,7 @@ export const adminAddFacility = (body: FacilityBody) =>
   client.post(`${ADMIN}/admin/data/facilities`, body).then((r) => r.data);
 export const adminUpdateFacility = (facility_id: string | number, body: FacilityBody) =>
   client.patch(`${ADMIN}/admin/data/facilities/${facility_id}`, body).then((r) => r.data);
-export const adminDeleteFacility = (facility_id: string | number, category: 'health' | 'education') =>
+export const adminDeleteFacility = (facility_id: string | number, category: string) =>
   client.delete(`${ADMIN}/admin/data/facilities/${facility_id}`, { params: { category } }).then((r) => r.data);
 
 /* ── Admin: exports + cleanup ── */
@@ -724,6 +735,16 @@ export const updateContactSettings = (require_payment: boolean) =>
   client.put<{ ok: boolean; require_payment: boolean }>(`${ADMIN}/admin/settings/contact`, { require_payment }).then((r) => r.data);
 export const toggleUserContact = (user_id: string) =>
   client.patch<{ ok: boolean; contact_enabled: boolean }>(`${ADMIN}/admin/users/${user_id}/contact-toggle`).then((r) => r.data);
+export const getProfileGateSettings = () =>
+  client.get<{ enabled: boolean; message: string }>(`${ADMIN}/admin/settings/profile-gate`).then((r) => r.data);
+export const updateProfileGateSettings = (body: { enabled: boolean; message?: string }) =>
+  client.put<{ ok: boolean; enabled: boolean }>(`${ADMIN}/admin/settings/profile-gate`, body).then((r) => r.data);
+export const notifyIncompleteProfiles = () =>
+  client.post<{ ok: boolean; total_users: number; sent: number }>(`${ADMIN}/admin/notify-incomplete`).then((r) => r.data);
+export const getAdminUserContacts = (params?: Record<string, any>) =>
+  client.get<{ total: number; page: number; limit: number; users: any[] }>(`${ADMIN}/admin/contacts`, { params }).then((r) => r.data);
+export const sendContactsBulkSms = (body: any) =>
+  client.post<{ ok: boolean; total: number; sent: number; dry_run?: boolean; count?: number }>(`${ADMIN}/admin/contacts/sms`, body).then((r) => r.data);
 
 /* ── Notifications center ────────────────────────── */
 export interface AppNotification {
@@ -755,7 +776,7 @@ export interface Announcement {
   recipient_count?: number;
   dismissed?: boolean;
 }
-export const sendAnnouncement = (body: { title: string; message: string; audience: string; target_user_id?: string }) =>
+export const sendAnnouncement = (body: { title: string; message: string; audience: string; target_user_id?: string; send_sms?: boolean; sms_message?: string; link?: string }) =>
   client.post(`${API}/admin/announcements`, body).then((r) => r.data);
 export const getActiveAnnouncements = (bypassCache = false) =>
   client.get<{ count: number; announcements: Announcement[] }>(`${API}/announcements/active`, { bypassCache } as any).then((r) => r.data);

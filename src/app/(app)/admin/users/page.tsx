@@ -810,7 +810,7 @@ export default function AdminUsersPage() {
   }
 }
 
-/** Subject picker — inachagua masomo kwa kiwango cha kada (Msingi/Sekondari). */
+/** Subject picker — inachagua masomo kwa kiwango cha kada (Sekondari tu). */
 function SubjectPicker({ cadreCode, value, onChange, cadres }: {
   cadreCode: string; value: string[];
   onChange: (v: string[]) => void; cadres: Cadre[];
@@ -818,17 +818,19 @@ function SubjectPicker({ cadreCode, value, onChange, cadres }: {
   const t = useT();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const cadre = cadres.find((c) => c.code === cadreCode);
-  // Kada yenye level (Primary/Secondary) = ya ualimu → ina masomo.
+  // Masomo yanaonekana ONLY kwa kada zenye requires_subjects=true (sio Msingi).
+  const requiresSubjects = cadre?.requires_subjects;
   const level = cadre?.level;
   // REAL-TIME: admin akibadilisha masomo (Data Management) → picker hii
   // inajirefresh PAPO HAPO bila refresh ya page (event-driven).
   const dv = useDataVersion();
 
   useEffect(() => {
-    if (level) getSubjects(level as 'Primary' | 'Secondary').then(setSubjects).catch(() => setSubjects([]));
-  }, [level, dv]);
+    if (requiresSubjects && level) getSubjects(level as 'Primary' | 'Secondary').then(setSubjects).catch(() => setSubjects([]));
+    else setSubjects([]);
+  }, [requiresSubjects, level, dv]);
 
-  if (!level) return null;
+  if (!requiresSubjects) return null;
 
   return (
     <div className="col-span-2">
@@ -954,11 +956,18 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
               chini (idara/kada/masomo/mkoa/wilaya/kituo/destinations) ni ya
               watumiaji wengine (walimu/madaktari) pekee. */}
           {!user.is_admin && row(t('admin.department'), user.category)}
-          {!user.is_admin && row(t('admin.cadre'), user.cadre_code)}
-          {!user.is_admin && row(t('label.subjects'), (user.subjects || []).length ? user.subjects.join(', ') : '—')}
+          {!user.is_admin && row(t('admin.cadre'), user.cadre_display || user.cadre_code)}
+          {!user.is_admin && (user.subjects || []).length > 0 && row(t('label.subjects'), user.subjects.join(', '))}
+          {user.salary_grade && row('Daraja la Mshahara', user.salary_grade)}
+          {user.cheo && row('Cheo / Wadhifa', user.cheo)}
+          {user.fani && row('Fani / Utaalamu', user.fani)}
+          {user.institution_name && row('Taasisi / Chuo', user.institution_name)}
+          {user.education_level && row('Kiwango cha Elimu', user.education_level)}
+          {user.dmomba && row('Jinsia', user.dmomba === 'M' ? 'Mme' : user.dmomba === 'F' ? 'Mke' : user.dmomba)}
+          {user.njia_arifa && row('Njia ya Arifa', user.njia_arifa)}
           {!user.is_admin && row(t('admin.region'), st.region_name)}
           {!user.is_admin && row(t('admin.district'), st.district_name)}
-          {!user.is_admin && row(t('admin.facility'), st.facility_name)}
+          {!user.is_admin && st.facility_name && row(t('admin.facility'), st.facility_name)}
           {!user.is_admin && row(t('admin.destinations'), dests.length
             ? dests.map((d: any) => [d.district_name, d.region_name].filter(Boolean).join(', ')).join(' ; ')
             : '—')}
@@ -1033,6 +1042,13 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [is_verified, setVerified] = useState(!!user.is_verified);
   const [is_admin, setAdmin] = useState(!!user.is_admin);
   const [new_password, setNewPassword] = useState('');
+  const [salary_grade, setSalaryGrade] = useState(user.salary_grade || '');
+  const [cheo, setCheo] = useState(user.cheo || '');
+  const [fani, setFani] = useState(user.fani || '');
+  const [institution_name, setInstitutionName] = useState(user.institution_name || '');
+  const [education_level, setEducationLevel] = useState(user.education_level || '');
+  const [dmomba, setDmomba] = useState(user.dmomba || '');
+  const [njia_arifa, setNjiaArifa] = useState(user.njia_arifa || '');
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
@@ -1092,6 +1108,13 @@ function EditUserModal({ user, onClose, onSaved }: any) {
         phone_alt: phone_alt || null, category, cadre_code,
         subjects: subjects.length ? subjects : [],
         status, is_verified, is_admin,
+        salary_grade: salary_grade || null,
+        cheo: cheo || null,
+        fani: fani || null,
+        institution_name: institution_name || null,
+        education_level: education_level || null,
+        dmomba: dmomba || null,
+        njia_arifa: njia_arifa || null,
       };
       if (email) changes.email = email;
       if (new_password) changes.new_password = new_password;
@@ -1202,6 +1225,35 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                   ))}
                 </div>
               </div>
+
+              {/* Taarifa za Kitaaluma */}
+              <div><label className="label">Daraja la Mshahara</label><input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" /></div>
+              <div><label className="label">Cheo / Wadhifa</label><input className="input" value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Mwalimu Mwandamizi" /></div>
+              <div><label className="label">Fani / Utaalamu</label><input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" /></div>
+              <div><label className="label">Taasisi / Chuo</label><input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la taasisi" /></div>
+              <div><label className="label">Kiwango cha Elimu</label>
+                <select className="input" value={education_level} onChange={(e) => setEducationLevel(e.target.value)}>
+                  <option value="">--</option>
+                  <option value="diploma">Stashahada</option>
+                  <option value="degree">Shahada</option>
+                  <option value="masters">Uzamili</option>
+                  <option value="phd">Uzamivu (PhD)</option>
+                </select>
+              </div>
+              <div><label className="label">Jinsia</label>
+                <select className="input" value={dmomba} onChange={(e) => setDmomba(e.target.value)}>
+                  <option value="">--</option>
+                  <option value="M">Mme</option>
+                  <option value="F">Mke</option>
+                </select>
+              </div>
+              <div><label className="label">Njia ya Arifa</label>
+                <select className="input" value={njia_arifa} onChange={(e) => setNjiaArifa(e.target.value)}>
+                  <option value="">--</option>
+                  <option value="sms">SMS</option>
+                  <option value="whatsapp">WhatsApp</option>
+                </select>
+              </div>
             </>
           )}
         </div>
@@ -1239,6 +1291,13 @@ function CreateUserModal({ onClose, onCreated }: any) {
   const [is_admin, setAdmin] = useState(false);
   const [status, setStatus] = useState('active');
   const [employment_sector, setEmploymentSector] = useState<string>('');
+  const [salary_grade, setSalaryGrade] = useState('');
+  const [cheo, setCheo] = useState('');
+  const [fani, setFani] = useState('');
+  const [institution_name, setInstitutionName] = useState('');
+  const [education_level, setEducationLevel] = useState('');
+  const [dmomba, setDmomba] = useState('');
+  const [njia_arifa, setNjiaArifa] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // REAL-TIME: admin akibadilisha data (masomo/kada/mikoa) → form inajirefresh
@@ -1308,7 +1367,14 @@ function CreateUserModal({ onClose, onCreated }: any) {
         current_station: station,
         desired_destinations: desired_destinations.length ? desired_destinations : undefined,
         is_admin, status,
-      });
+        salary_grade: salary_grade || undefined,
+        cheo: cheo || undefined,
+        fani: fani || undefined,
+        institution_name: institution_name || undefined,
+        education_level: education_level || undefined,
+        dmomba: dmomba || undefined,
+        njia_arifa: njia_arifa || undefined,
+      } as any);
       // Fetch real user with _id
       let createdUser: any = null;
       try {
@@ -1413,6 +1479,38 @@ function CreateUserModal({ onClose, onCreated }: any) {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Taarifa za Kitaaluma */}
+          <div className="col-span-2 pt-1 border-t border-brand-grey-100">
+            <p className="text-xs font-bold text-brand-grey-500 uppercase tracking-wide mb-2">Taarifa za Kitaaluma</p>
+          </div>
+          <div><label className="label">Daraja la Mshahara</label><input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" /></div>
+          <div><label className="label">Cheo / Wadhifa</label><input className="input" value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Mwalimu Mwandamizi" /></div>
+          <div><label className="label">Fani / Utaalamu</label><input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" /></div>
+          <div><label className="label">Taasisi / Chuo</label><input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la taasisi" /></div>
+          <div><label className="label">Kiwango cha Elimu</label>
+            <select className="input" value={education_level} onChange={(e) => setEducationLevel(e.target.value)}>
+              <option value="">--</option>
+              <option value="diploma">Stashahada</option>
+              <option value="degree">Shahada</option>
+              <option value="masters">Uzamili</option>
+              <option value="phd">Uzamivu (PhD)</option>
+            </select>
+          </div>
+          <div><label className="label">Jinsia</label>
+            <select className="input" value={dmomba} onChange={(e) => setDmomba(e.target.value)}>
+              <option value="">--</option>
+              <option value="M">Mme</option>
+              <option value="F">Mke</option>
+            </select>
+          </div>
+          <div><label className="label">Njia ya Arifa</label>
+            <select className="input" value={njia_arifa} onChange={(e) => setNjiaArifa(e.target.value)}>
+              <option value="">--</option>
+              <option value="sms">SMS</option>
+              <option value="whatsapp">WhatsApp</option>
+            </select>
           </div>
         </div>
         <div className="flex gap-2 pt-3 border-t">

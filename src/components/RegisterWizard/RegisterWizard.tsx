@@ -6,6 +6,7 @@ import Step1Identity from './Step1Identity';
 import Step1bIdara from './Step1bIdara';
 import Step2Cadre from './Step2Cadre';
 import Step2bEmploymentSector from './Step2bEmploymentSector';
+import Step2dElimuJuu from './Step2dElimuJuu';
 import Step3Station from './Step3Station';
 import Step4Destinations from './Step4Destinations';
 import type { RegisterPayload } from '@/lib/api';
@@ -13,6 +14,9 @@ import { register, extractErrorMessage } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 
 type WizardData = Partial<RegisterPayload> & { subjects: string[] };
+
+// Elimu ya Juu: TCU, NACTVET, VETA — zinaongeza hatua ya ngazi+taasisi
+const ELIMU_JUU = ['tcu', 'nactvet', 'veta'];
 
 interface Props {
   onComplete: (data?: any) => void;
@@ -42,23 +46,21 @@ export default function RegisterWizard({ onComplete }: Props) {
     setError(null);
     try {
       const res = await register(merged as RegisterPayload);
-      // Backend inareturn access_token — tumia ku-auto-login
       onComplete({ ...merged, access_token: res.access_token, user_id: res.user_id });
     } catch (err: any) {
-      setError(
-        extractErrorMessage(err, t('wizard.submit_error'))
-      );
+      setError(extractErrorMessage(err, t('wizard.submit_error')));
     } finally {
       setSubmitting(false);
     }
   }
 
   const isHealth = data.category === 'health';
-  // Afya: hatua 6 (identity, idara, wizara, kada, kituo, lengo)
-  // Elimu/kada nyingine: hatua 5 (identity, idara, kada, kituo, lengo)
-  const totalSteps = isHealth ? 6 : 5;
-  // Asilimia ya maendeleo: hatua ya sasa / jumla ya hatua (mf. 3/6 = 50%).
-  // Inabadilika yenyewe kila "Endelea" au "Rudi" kwa sababu inasoma `step`.
+  const isElimuJuu = ELIMU_JUU.includes(data.category || '');
+  // Hatua:
+  //   Afya:       identity(1) → idara(2) → wizara(3) → kada(4) → kituo(5) → dest(6) = 6
+  //   Elimu Juu:  identity(1) → idara(2) → kada(3) → ngazi+taasisi(4) → kituo(5) → dest(6) = 6
+  //   Elimu/etc.: identity(1) → idara(2) → kada(3) → kituo(4) → dest(5) = 5
+  const totalSteps = (isHealth || isElimuJuu) ? 6 : 5;
   const progress = Math.round((step / totalSteps) * 100);
 
   return (
@@ -71,7 +73,6 @@ export default function RegisterWizard({ onComplete }: Props) {
       )}
 
       <div className="card p-4 sm:p-5">
-        {/* Bar nyembamba ya asilimia — juu kabisa ya kichwa cha hatua */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[12px] text-[#64748b]">
@@ -95,21 +96,29 @@ export default function RegisterWizard({ onComplete }: Props) {
           </div>
         </div>
 
-        {/* Step 1: Identity — Jina, Simu, WhatsApp */}
         {step === 1 && <Step1Identity initial={data} onNext={next} />}
-        {/* Step 2: Idara — Afya / Elimu (wote) */}
         {step === 2 && <Step1bIdara initial={data} onBack={back} onNext={next} />}
-        {/* Health: step 3 = Wizara, step 4 = Kada, step 5 = Station, step 6 = Dest */}
+
+        {/* ── Afya: Wizara → Kada → Kituo → Destinations ── */}
         {isHealth && step === 3 && <Step2bEmploymentSector initial={data} onBack={back} onNext={next} />}
         {isHealth && step === 4 && <Step2Cadre initial={data} onBack={back} onNext={next} />}
         {isHealth && step === 5 && <Step3Station initial={data} onBack={back} onNext={next} />}
         {isHealth && step === 6 && (
           <Step4Destinations initial={data} onBack={back} onSubmit={submit} submitting={submitting} />
         )}
-        {/* Education: step 3 = Kada, step 4 = Station, step 5 = Dest */}
-        {!isHealth && step === 3 && <Step2Cadre initial={data} onBack={back} onNext={next} />}
-        {!isHealth && step === 4 && <Step3Station initial={data} onBack={back} onNext={next} />}
-        {!isHealth && step === 5 && (
+
+        {/* ── Elimu ya Juu (TCU/NACTVET/VETA): Kada → Ngazi+Taasisi → Kituo → Dest ── */}
+        {isElimuJuu && step === 3 && <Step2Cadre initial={data} onBack={back} onNext={next} />}
+        {isElimuJuu && step === 4 && <Step2dElimuJuu initial={data} onBack={back} onNext={next} />}
+        {isElimuJuu && step === 5 && <Step3Station initial={data} onBack={back} onNext={next} />}
+        {isElimuJuu && step === 6 && (
+          <Step4Destinations initial={data} onBack={back} onSubmit={submit} submitting={submitting} />
+        )}
+
+        {/* ── Elimu ya Msingi/Sekondari, Utawala, Kilimo n.k.: Kada → Kituo → Dest ── */}
+        {!isHealth && !isElimuJuu && step === 3 && <Step2Cadre initial={data} onBack={back} onNext={next} />}
+        {!isHealth && !isElimuJuu && step === 4 && <Step3Station initial={data} onBack={back} onNext={next} />}
+        {!isHealth && !isElimuJuu && step === 5 && (
           <Step4Destinations initial={data} onBack={back} onSubmit={submit} submitting={submitting} />
         )}
       </div>

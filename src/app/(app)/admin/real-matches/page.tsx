@@ -317,6 +317,14 @@ function UserHalf({ user: u, side }: { user: any; side: string }) {
               : <span className="text-[9px] font-bold text-white bg-red-400 px-1.5 py-0.5 rounded-full flex-shrink-0">✗</span>}
           </div>
           <div className="text-[11px] text-brand-grey-500 truncate">{u.cadre_display || u.cadre_code || '—'}</div>
+          {u.salary_grade && (
+            <div className="text-[9px] font-bold text-brand-blue-700 bg-brand-blue-50 px-1.5 py-0.5 rounded-full inline-block border border-brand-blue/20">
+              {u.salary_grade}
+            </div>
+          )}
+          {u.institution_name && (
+            <div className="text-[10px] text-brand-grey-500 truncate">🏛 {u.institution_name}</div>
+          )}
         </div>
       </div>
 

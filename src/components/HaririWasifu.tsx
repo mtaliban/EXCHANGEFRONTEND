@@ -13,7 +13,7 @@ import AppIcon from "@/components/app/AppIcon";
 import { InlineDropdown, cx, type Opt } from "@/components/app/dashboard";
 import s from "@/components/app/app.module.css";
 
-const MAX_MALENGO = 3;
+const ELIMU_JUU = ['tcu', 'nactvet', 'veta'];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -50,6 +50,15 @@ export default function HaririWasifu() {
   const [gRegion, setGRegion] = useState<string | null>(null);
   const [gDistrict, setGDistrict] = useState<string | null>(null);
 
+  // Sehemu D — taarifa za kitaaluma
+  const [salaryGrade, setSalaryGrade] = useState("");
+  const [cheo, setCheo] = useState("");
+  const [fani, setFani] = useState("");
+  const [institutionName, setInstitutionName] = useState("");
+  const [educationLevel, setEducationLevel] = useState("");
+  const [dmomba, setDmomba] = useState("");
+  const [njiaArifa, setNjiaArifa] = useState("");
+
   const [regions, setRegions] = useState<Region[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
   const [facilities, setFacilities] = useState<Facility[]>([]);
@@ -60,12 +69,17 @@ export default function HaririWasifu() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const category = (profile?.category || "education") as "health" | "education";
-  const dept = category === "education" ? "Elimu" : category === "health" ? "Afya" : category;
+  const category = (profile?.category || "education") as string;
+  const dept = category === "education" ? "Elimu" : category === "health" ? "Afya"
+    : category === "tcu" ? "TCU" : category === "nactvet" ? "NACTVET"
+    : category === "veta" ? "VETA" : category === "utawala" ? "Utawala"
+    : category === "kilimo" ? "Kilimo" : category;
 
+  const isElimuJuu = ELIMU_JUU.includes(category);
   const selectedCadre = cadres.find((c) => c.code === cadreCode);
-  const level: "Primary" | "Secondary" | undefined =
-    selectedCadre?.level === "Secondary" ? "Secondary" : selectedCadre?.level === "Primary" ? "Primary" : undefined;
+  // Masomo yanaonekana ONLY kwa kada zenye requires_subjects=true (sio Msingi)
+  const showSubjects = !!selectedCadre?.requires_subjects;
+  const level = selectedCadre?.level as 'Primary' | 'Secondary' | undefined;
 
   /* ── Pakia wasifu ── */
   useEffect(() => {
@@ -89,6 +103,13 @@ export default function HaririWasifu() {
             district_name: d.district_name ?? null,
           }))
         );
+        setSalaryGrade(p.salary_grade || "");
+        setCheo(p.cheo || "");
+        setFani(p.fani || "");
+        setInstitutionName(p.institution_name || "");
+        setEducationLevel(p.education_level || "");
+        setDmomba(p.dmomba || "");
+        setNjiaArifa(p.njia_arifa || "");
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -105,11 +126,11 @@ export default function HaririWasifu() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile]);
 
-  /* ── Masomo kwa ngazi ya kada ── */
+  /* ── Masomo kwa ngazi ya kada (requires_subjects tu) ── */
   useEffect(() => {
-    if (!level) { setSubjects([]); return; }
+    if (!showSubjects || !level) { setSubjects([]); return; }
     getSubjects(level).then(setSubjects).catch(() => setSubjects([]));
-  }, [level]);
+  }, [showSubjects, level]);
 
   /* ── Wilaya / vituo vya kituo cha sasa ── */
   useEffect(() => {
@@ -119,7 +140,7 @@ export default function HaririWasifu() {
 
   useEffect(() => {
     if (!districtId) { setFacilities([]); return; }
-    getFacilities(Number(districtId), category, level).then(setFacilities).catch(() => setFacilities([]));
+    getFacilities(Number(districtId), category as 'health' | 'education', level).then(setFacilities).catch(() => setFacilities([]));
   }, [districtId, category, level]);
 
   /* ── Wilaya za lengo jipya ── */
@@ -145,7 +166,6 @@ export default function HaririWasifu() {
     const r = regions.find((x) => String(x.id) === gRegion);
     if (!r) return;
     const d = gDistrict ? gDistricts.find((x) => String(x.id) === gDistrict) : null;
-    if (malengo.length >= MAX_MALENGO) return;
     setMalengo((g) => [
       ...g,
       { region_id: r.id, region_name: r.name, district_id: d?.id ?? null, district_name: d?.name ?? null },
@@ -170,7 +190,7 @@ export default function HaririWasifu() {
         phone_primary: simu.trim() || undefined,
         phone_alt: simu2.trim() || null,
         cadre_code: cadreCode || undefined,
-        subjects: level ? masomo : [],
+        subjects: showSubjects ? masomo : [],
         current_station: region && district
           ? {
               region_id: region.id,
@@ -191,6 +211,13 @@ export default function HaririWasifu() {
           facility_name: null,
           notes: null,
         })),
+        salary_grade: salaryGrade.trim() || null,
+        cheo: cheo.trim() || null,
+        fani: fani.trim() || null,
+        institution_name: institutionName.trim() || null,
+        education_level: educationLevel || null,
+        dmomba: dmomba || null,
+        njia_arifa: njiaArifa || null,
       });
 
       bustGetCache();
@@ -247,6 +274,22 @@ export default function HaririWasifu() {
             </div>
           </div>
 
+          <p className={s.eLabel}>Jinsia</p>
+          <div className={s.eSeg}>
+            {[{ v: "M", l: "Mme" }, { v: "F", l: "Mke" }].map(({ v, l }) => (
+              <button type="button" key={v} className={cx(dmomba === v && s.eSegOn)}
+                onClick={() => setDmomba(v)}>{l}</button>
+            ))}
+          </div>
+
+          <p className={s.eLabel}>Njia ya Arifa</p>
+          <div className={s.eSeg}>
+            {[{ v: "sms", l: "SMS" }, { v: "whatsapp", l: "WhatsApp" }].map(({ v, l }) => (
+              <button type="button" key={v} className={cx(njiaArifa === v && s.eSegOn)}
+                onClick={() => setNjiaArifa(v)}>{l}</button>
+            ))}
+          </div>
+
           <p className={s.eLabel}>Idara</p>
           <div className={s.eLocked}>{dept}</div>
 
@@ -276,7 +319,7 @@ export default function HaririWasifu() {
             />
           )}
 
-          {level && subjects.length > 0 && (
+          {showSubjects && subjects.length > 0 && (
             <>
               <p className={s.eLabel}>Masomo <em>(chagua unayofundisha)</em></p>
               <div className={s.chips}>
@@ -333,27 +376,70 @@ export default function HaririWasifu() {
             </div>
           ))}
 
-          {malengo.length < MAX_MALENGO ? (
-            <div className={s.eAdd}>
-              <p className={s.eAddTitle}>Ongeza eneo <em>(hadi {MAX_MALENGO})</em></p>
-              <InlineDropdown
-                icon="map" value={gRegion} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
-                onChange={(v) => { setGRegion(v); setGDistrict(null); }}
-              />
-              <div style={{ height: 8 }} />
-              <InlineDropdown
-                icon="pin" value={gDistrict} allLabel="Wilaya yoyote" options={gDistrictOpts} layout="grid2" countLabel="Wilaya"
-                disabled={!gRegion} disabledText="Chagua mkoa kwanza"
-                onChange={setGDistrict}
-              />
-              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
-                <button type="button" className={s.btnOut} disabled={!gRegion} onClick={addGoal}>
-                  <AppIcon name="plus" size={14} sw={2} /> Ongeza
-                </button>
-              </div>
+          <div className={s.eAdd}>
+            <p className={s.eAddTitle}>Ongeza eneo</p>
+            <InlineDropdown
+              icon="map" value={gRegion} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
+              onChange={(v) => { setGRegion(v); setGDistrict(null); }}
+            />
+            <div style={{ height: 8 }} />
+            <InlineDropdown
+              icon="pin" value={gDistrict} allLabel="Wilaya yoyote" options={gDistrictOpts} layout="grid2" countLabel="Wilaya"
+              disabled={!gRegion} disabledText="Chagua mkoa kwanza"
+              onChange={setGDistrict}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
+              <button type="button" className={s.btnOut} disabled={!gRegion} onClick={addGoal}>
+                <AppIcon name="plus" size={14} sw={2} /> Ongeza
+              </button>
             </div>
-          ) : (
-            <p className={s.hint}>Umefikia idadi ya juu ya maeneo ({MAX_MALENGO}).</p>
+          </div>
+        </Section>
+
+        <Section title="D. Taarifa za Kitaaluma">
+          <div className={s.eGrid}>
+            <div>
+              <p className={s.eLabel}>Daraja la Mshahara <em>(hiari)</em></p>
+              <label className={s.input}>
+                <input value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
+              </label>
+            </div>
+            <div>
+              <p className={s.eLabel}>Cheo / Wadhifa <em>(hiari)</em></p>
+              <label className={s.input}>
+                <input value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Mwalimu Mwandamizi" />
+              </label>
+            </div>
+          </div>
+
+          {isElimuJuu && (
+            <>
+              <p className={s.eLabel}>Jina la Taasisi <em>(chuo)</em></p>
+              <label className={s.input}>
+                <input value={institutionName} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Mfano: Chuo Kikuu cha Dar es Salaam" />
+              </label>
+
+              <div className={s.eGrid}>
+                <div>
+                  <p className={s.eLabel}>Fani / Utaalamu <em>(hiari)</em></p>
+                  <label className={s.input}>
+                    <input value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi wa Kompyuta" />
+                  </label>
+                </div>
+                <div>
+                  <p className={s.eLabel}>Kiwango cha Elimu <em>(hiari)</em></p>
+                  <label className={s.input}>
+                    <select value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
+                      <option value="">-- Chagua --</option>
+                      <option value="diploma">Stashahada</option>
+                      <option value="degree">Shahada</option>
+                      <option value="masters">Uzamili</option>
+                      <option value="phd">Uzamivu (PhD)</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            </>
           )}
         </Section>
 

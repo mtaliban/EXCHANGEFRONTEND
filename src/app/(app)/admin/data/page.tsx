@@ -978,10 +978,12 @@ function RegionDistrictModal({ title, initial, onClose, onSaved, withRegion, reg
   );
 }
 
-/* ═══ VITUO (health facilities + shule) — CRUD ndani ya wilaya, real-time ═══ */
+const isEduLike = (cat: string) => ['education', 'tcu', 'nactvet', 'veta'].includes(cat);
+
+/* ═══ VITUO (health facilities + shule + vyuo) — CRUD ndani ya wilaya, real-time ═══ */
 function FacilitiesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?: boolean) => void; tick: number; markOwnAction: () => void }) {
   const t = useT();
-  const [category, setCategory] = useState<'health' | 'education'>('health');
+  const [category, setCategory] = useState<string>('health');
   const [regions, setRegions] = useState<any[]>([]);
   const [districts, setDistricts] = useState<any[]>([]);
   const [regionFilter, setRegionFilter] = useState<number | ''>('');
@@ -1024,9 +1026,12 @@ function FacilitiesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?:
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2">
-        <select className="input w-full" value={category} onChange={(e) => { setCategory(e.target.value as any); setDistrictFilter(''); }}>
+        <select className="input w-full" value={category} onChange={(e) => { setCategory(e.target.value); setDistrictFilter(''); }}>
           <option value="health"> {t('data.fac_health')}</option>
           <option value="education"> {t('data.fac_schools')}</option>
+          <option value="tcu">Vyuo Vikuu (TCU)</option>
+          <option value="nactvet">Vyuo vya Ufundi (NACTVET)</option>
+          <option value="veta">Vituo vya VETA</option>
         </select>
         <select className="input w-full" value={regionFilter} onChange={(e) => { setRegionFilter(Number(e.target.value) || ''); setDistrictFilter(''); }}>
           <option value="">{t('data.all_regions')}</option>
@@ -1045,10 +1050,10 @@ function FacilitiesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?:
       {/* Mobile list */}
       <div className="md:hidden bg-white rounded-2xl border border-brand-grey-100 overflow-hidden divide-y divide-brand-grey-100">
         {data.length === 0 ? <div className="p-6 text-center text-sm text-brand-grey-400">{t('msg.no_data')}</div> : data.map((f: any) => {
-          const fid = category === 'education' ? f.id : f.code;
+          const fid = isEduLike(category) ? f.id : f.code;
           const regionName = f.region_name || f.region || '';
           const districtName = f.district_name || f.district || '';
-          const typeOrLevel = category === 'education' ? f.level : (f.type || f.type_category || '');
+          const typeOrLevel = isEduLike(category) ? f.level : (f.type || f.type_category || '');
           return (
             <div key={String(fid)} className="flex items-center gap-3 px-4 py-3">
               <div className="flex-1 min-w-0">
@@ -1070,7 +1075,7 @@ function FacilitiesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?:
                 onEdit={() => setEditing({ ...f, _category: category })}
                 onDelete={async () => {
                   if (!(await askConfirm({ title: t('data.confirm_delete'), danger: true }))) return;
-                  try { await adminDeleteFacility(fid, category); markOwnAction(); flash(t('data.deleted')); setData(prev => prev ? prev.filter(x => String(category === 'education' ? x.id : x.code) !== String(fid)) : prev); }
+                  try { await adminDeleteFacility(fid, category); markOwnAction(); flash(t('data.deleted')); setData(prev => prev ? prev.filter(x => String(isEduLike(category) ? x.id : x.code) !== String(fid)) : prev); }
                   catch (e) { flash(await errText(e), false); }
                 }} />
             </div>
@@ -1084,7 +1089,7 @@ function FacilitiesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?:
             <tr>
               <th className="px-3 py-2 text-left">{t('data.code')}</th>
               <th className="px-3 py-2 text-left">{t('data.name')}</th>
-              <th className="px-3 py-2 text-left">{category === 'education' ? t('data.level') : t('data.fac_type')}</th>
+              <th className="px-3 py-2 text-left">{isEduLike(category) ? t('data.level') : t('data.fac_type')}</th>
               <th className="px-3 py-2 text-left">{t('data.region')}</th>
               <th className="px-3 py-2 text-left">{t('data.district')}</th>
               <th className="px-3 py-2 text-right">{t('admin.col_actions')}</th>
@@ -1092,14 +1097,14 @@ function FacilitiesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?:
           </thead>
           <tbody className="divide-y divide-brand-grey-100">
             {data.map((f: any) => {
-              const fid = category === 'education' ? f.id : f.code;
+              const fid = isEduLike(category) ? f.id : f.code;
               const regionName = f.region_name || f.region || '';
               const districtName = f.district_name || f.district || '';
               return (
                 <tr key={String(fid)} className="hover:bg-brand-grey-50">
                   <td className="px-3 py-2 font-mono text-xs">{f.school_code || f.code}</td>
                   <td className="px-3 py-2 font-medium">{f.name}</td>
-                  <td className="px-3 py-2 text-xs">{category === 'education' ? f.level : (f.type || f.type_category || '-')}</td>
+                  <td className="px-3 py-2 text-xs">{isEduLike(category) ? f.level : (f.type || f.type_category || '-')}</td>
                   <td className="px-3 py-2 text-xs">{regionName || '-'}</td>
                   <td className="px-3 py-2 text-xs">{districtName || '-'}</td>
                   <td className="px-3 py-2 text-right">
@@ -1108,7 +1113,7 @@ function FacilitiesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?:
                       onEdit={() => setEditing({ ...f, _category: category })}
                       onDelete={async () => {
                         if (!(await askConfirm({ title: t('data.confirm_delete'), danger: true }))) return;
-                        try { await adminDeleteFacility(fid, category); markOwnAction(); flash(t('data.deleted')); setData(prev => prev ? prev.filter(x => String(category === 'education' ? x.id : x.code) !== String(fid)) : prev); }
+                        try { await adminDeleteFacility(fid, category); markOwnAction(); flash(t('data.deleted')); setData(prev => prev ? prev.filter(x => String(isEduLike(category) ? x.id : x.code) !== String(fid)) : prev); }
                         catch (e) { flash(await errText(e), false); }
                       }} />
                   </td>
@@ -1122,13 +1127,13 @@ function FacilitiesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?:
       {viewing && (
         <ViewItemModal
           title={viewing.name}
-          icon={viewing._category === 'education' ? '' : ''}
+          icon={isEduLike(viewing._category) ? '' : ''}
           onClose={() => setViewing(null)}
           onEdit={() => { setEditing(viewing); setViewing(null); }}
           fields={[
             { label: t('data.code'), value: viewing.school_code || viewing.code },
             { label: t('data.name'), value: viewing.name },
-            { label: t('admin.department'), value: viewing._category === 'education' ? t('data.fac_schools') : t('data.fac_health') },
+            { label: t('admin.department'), value: viewing._category === 'education' ? t('data.fac_schools') : viewing._category === 'tcu' ? 'Vyuo Vikuu (TCU)' : viewing._category === 'nactvet' ? 'Vyuo vya Ufundi (NACTVET)' : viewing._category === 'veta' ? 'Vituo vya VETA' : t('data.fac_health') },
             { label: t('data.level'), value: viewing.level || '—' },
             { label: t('data.fac_type'), value: viewing.type || viewing.type_category || '—' },
             { label: t('data.region'), value: viewing.region_name || viewing.region || '—' },
@@ -1145,9 +1150,9 @@ function FacilitiesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?:
           onSaved={async (body) => {
             try {
               if (editing) {
-                const fid = editing._category === 'education' ? editing.id : editing.code;
+                const fid = isEduLike(editing._category) ? editing.id : editing.code;
                 await adminUpdateFacility(fid, body);
-                setData(prev => prev ? prev.map(x => String(editing._category === 'education' ? x.id : x.code) === String(fid) ? { ...x, ...body } : x) : prev);
+                setData(prev => prev ? prev.map(x => String(isEduLike(editing._category) ? x.id : x.code) === String(fid) ? { ...x, ...body } : x) : prev);
               } else {
                 const created = await adminAddFacility(body);
                 const newFac = created?.facility || created;
@@ -1165,7 +1170,7 @@ function FacilityModal({ initial, regions, onClose, onSaved }: {
   initial: any; regions: any[]; onClose: () => void; onSaved: (b: any) => Promise<void>;
 }) {
   const t = useT();
-  const [category, setCategory] = useState<'health' | 'education'>(initial.category || 'health');
+  const [category, setCategory] = useState<string>(initial.category || 'health');
   const [name, setName] = useState(initial.name || '');
   const [region_id, setRegionId] = useState(initial.region_id || '');
   const [district_id, setDistrictId] = useState(initial.district_id || '');
@@ -1192,16 +1197,19 @@ function FacilityModal({ initial, regions, onClose, onSaved }: {
           await onSaved({
             category, name,
             region_id: Number(region_id), district_id: Number(district_id),
-            type: category === 'health' ? type || undefined : undefined,
-            level: category === 'education' ? level : undefined,
+            type: !isEduLike(category) ? type || undefined : undefined,
+            level: isEduLike(category) ? level : undefined,
           });
         } catch (e) { setError(await errText(e)); }
         finally { setBusy(false); }
       }}>
       <div><label className="label">{t('admin.department')}</label>
-        <select className="input" value={category} onChange={(e) => setCategory(e.target.value as any)} disabled={busy}>
+        <select className="input" value={category} onChange={(e) => setCategory(e.target.value)} disabled={busy}>
           <option value="health"> {t('data.fac_health')}</option>
           <option value="education"> {t('data.fac_schools')}</option>
+          <option value="tcu">Vyuo Vikuu (TCU)</option>
+          <option value="nactvet">Vyuo vya Ufundi (NACTVET)</option>
+          <option value="veta">Vituo vya VETA</option>
         </select>
       </div>
       <div><label className="label">{t('data.region')} *</label>
@@ -1217,11 +1225,15 @@ function FacilityModal({ initial, regions, onClose, onSaved }: {
         </select>
       </div>
       <div><label className="label">{t('data.name')} *</label><input className="input" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} /></div>
-      {category === 'education' ? (
+      {isEduLike(category) ? (
         <div><label className="label">{t('data.level')}</label>
           <select className="input" value={level} onChange={(e) => setLevel(e.target.value)} disabled={busy}>
-            <option value="Primary">Primary (Msingi)</option>
-            <option value="Secondary">Secondary (Sekondari)</option>
+            {category === 'education' && <option value="Primary">Primary (Msingi)</option>}
+            {category === 'education' && <option value="Secondary">Secondary (Sekondari)</option>}
+            {(category === 'tcu' || category === 'nactvet') && <option value="Certificate">Certificate</option>}
+            {(category === 'nactvet' || category === 'veta') && <option value="Diploma">Diploma</option>}
+            {category === 'tcu' && <option value="Degree">Degree</option>}
+            {category === 'tcu' && <option value="Postgraduate">Postgraduate</option>}
           </select>
         </div>
       ) : (

@@ -79,6 +79,10 @@ export default function AdminAnnouncementsPage() {
   const [departments, setDepartments] = useState<any[]>([]);
   const [historyPage, setHistoryPage] = useState(1);
   const PAGE_SIZE = 6;
+  const [sendSms, setSendSms] = useState(false);
+  const [smsMessage, setSmsMessage] = useState('');
+  const [smsLink, setSmsLink] = useState('');
+  const [previewCount, setPreviewCount] = useState<number | null>(null);
 
   useEffect(() => { getDepartments().then(setDepartments).catch(() => {}); }, []);
   const liveDepts = useLiveDepartments(() => {
@@ -116,18 +120,36 @@ export default function AdminAnnouncementsPage() {
     if (!title.trim() || !message.trim()) return;
     setSending(true); setResult(null);
     try {
-      const res = await sendAnnouncement({
+      const payload: any = {
         title: title.trim(), message: message.trim(),
         audience,
         target_user_id: audience === 'user' ? targetUserId : undefined,
-      });
-      setResult({ type: 'success', msg: `${t('ann.sent')} ${res.sent_to} walengwa` });
-      setTitle(''); setMessage(''); setTargetName(''); setTargetUserId(''); setResults(null);
-      // Reload list kutoka backend kupata announcement_id halisi (sio 'new-...')
+      };
+      if (sendSms) {
+        payload.send_sms = true;
+        if (smsMessage.trim()) payload.sms_message = smsMessage.trim();
+        if (smsLink.trim()) payload.link = smsLink.trim();
+      }
+      const res = await sendAnnouncement(payload);
+      const smsPart = res.sms_sent ? ` · SMS: ${res.sms_sent}` : '';
+      setResult({ type: 'success', msg: `Imetumwa kwa ${res.sent_to} walengwa${smsPart}` });
+      setTitle(''); setMessage(''); setSmsMessage(''); setSmsLink('');
+      setTargetName(''); setTargetUserId(''); setResults(null);
       reload();
     } catch (e: any) {
       setResult({ type: 'error', msg: `${t('ann.send_error')} ${e?.response?.data?.detail || t('msg.try_again')}` });
     } finally { setSending(false); }
+  }
+
+  // Preview count — hesabu wangapi watakapata ujumbe kabla ya kutuma
+  async function loadPreviewCount() {
+    try {
+      const { adminUsers } = await import('@/lib/api');
+      const params: any = { limit: 1 };
+      if (audience !== 'all' && audience !== 'user') params.category = audience;
+      const d = await adminUsers(params);
+      setPreviewCount(d.total ?? d.users?.length ?? null);
+    } catch { setPreviewCount(null); }
   }
 
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -230,6 +252,59 @@ export default function AdminAnnouncementsPage() {
             {targetName && !results && <div className="text-xs text-green-600 flex items-center gap-1"><CheckCircle2 size={12} /> {targetName}</div>}
           </div>
         )}
+
+        {/* SMS Toggle */}
+        <div className="border border-brand-grey-200 rounded-xl p-3 space-y-3 bg-brand-grey-50">
+          <label className="flex items-center gap-2.5 cursor-pointer select-none">
+            <div className={`w-10 h-5 rounded-full transition-colors flex-shrink-0 ${sendSms ? 'bg-brand-blue' : 'bg-brand-grey-300'}`}
+              onClick={() => setSendSms(!sendSms)}>
+              <div className={`w-4 h-4 bg-white rounded-full shadow-sm mt-0.5 transition-all ${sendSms ? 'ml-5.5' : 'ml-0.5'}`} />
+            </div>
+            <span className="text-sm font-semibold text-brand-grey-800">
+              Tuma pia kwa SMS/WhatsApp
+            </span>
+          </label>
+
+          {sendSms && (
+            <div className="space-y-3">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="label mb-0">Ujumbe wa SMS <span className="text-brand-grey-400 font-normal">(hiari — default ni ujumbe wa juu)</span></label>
+                  <span className={`text-[11px] font-semibold ${smsMessage.length > 160 ? 'text-orange-600' : 'text-brand-grey-500'}`}>
+                    {smsMessage.length}/460 herufi · {Math.ceil((smsMessage.length || 1) / 160)} SMS
+                  </span>
+                </div>
+                <textarea className="input min-h-[80px] resize-none text-sm"
+                  value={smsMessage}
+                  onChange={(e) => setSmsMessage(e.target.value)}
+                  placeholder="Ujumbe mfupi wa SMS (160 herufi = SMS moja, 2×160 = SMS 2)"
+                  maxLength={460}
+                />
+              </div>
+              <div>
+                <label className="label">Kiungo (Link) <span className="text-brand-grey-400 font-normal">(hiari)</span></label>
+                <input type="url" className="input text-sm"
+                  value={smsLink}
+                  onChange={(e) => setSmsLink(e.target.value)}
+                  placeholder="https://kubadilishana.go.tz"
+                  maxLength={200}
+                />
+              </div>
+              {/* Preview count */}
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={loadPreviewCount}
+                  className="text-[11px] font-semibold text-brand-blue hover:underline">
+                  Angalia wangapi watakapata SMS
+                </button>
+                {previewCount !== null && (
+                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                    👥 Watu {previewCount}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="flex items-center gap-3 pt-1">
           <button onClick={submit} disabled={sending || !title.trim() || !message.trim()}

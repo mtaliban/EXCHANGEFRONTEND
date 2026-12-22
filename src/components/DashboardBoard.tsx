@@ -691,27 +691,52 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
                 {c.cadre_code}
               </span>
             )}
+            {/* Ngazi ya mshahara (elimu ya juu / utawala) */}
+            {c.salary_grade && (
+              <span className="text-[9px] font-bold text-brand-blue bg-brand-blue-50 dark:bg-brand-blue-950 px-1.5 py-0.5 rounded-full border border-brand-blue/20">
+                {c.salary_grade}
+              </span>
+            )}
           </div>
+          {/* Taasisi (chuo, hospitali ya elimu ya juu) */}
+          {c.institution_name && (
+            <div className="text-[11px] text-brand-grey-500 font-medium mt-0.5 truncate">
+              🏛 {c.institution_name}
+            </div>
+          )}
+          {/* Fani / Utaalamu */}
+          {c.fani && (
+            <div className="text-[10px] text-brand-grey-400 italic mt-0.5 truncate">
+              {c.fani}
+            </div>
+          )}
         </div>
       </div>
 
       {from && (() => {
-        const isWizara = (me as any)?.employment_sector === 'wizara_afya';
+        const isWizara = c.employment_sector === 'wizara_afya';
+        // Elimu — onyesha jina la shule (facility_name) kama ipo
+        const showSchool = isEdu && from.facility_name;
         return (
           <div className="text-[11px] bg-brand-blue-50 dark:bg-brand-grey-800 rounded-xl px-2.5 py-2 space-y-1.5 border border-brand-blue-100 dark:border-brand-grey-700">
             <div className="flex items-start gap-1 text-brand-grey-600 dark:text-brand-grey-300 font-medium">
               <MapPin size={11} className="mt-0.5 flex-shrink-0 text-brand-grey-400" />
               <span>{t('board.from')}: <b className="text-brand-grey-900 dark:text-white">{from.region_name}</b>
-                {isWizara && from.facility_name && <span className="text-brand-grey-500">, {from.facility_name}</span>}
-                {!isWizara && from.district_name && <span className="text-brand-grey-500">, {from.district_name}</span>}
+                {from.district_name && <span className="text-brand-grey-500">, {from.district_name}</span>}
+                {isWizara && from.facility_name && <span className="text-brand-grey-500 font-semibold"> — {from.facility_name}</span>}
               </span>
             </div>
+            {showSchool && (
+              <div className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
+                🏫 {from.facility_name}
+              </div>
+            )}
             {to && (
               <div className="flex items-start gap-1 font-semibold">
                 <Target size={11} className="mt-0.5 flex-shrink-0 text-brand-blue" />
                 <span className="text-brand-blue-700 dark:text-brand-blue-300">{t('board.wants_go')}: <b className="text-brand-grey-900 dark:text-white">{to.region_name}</b>
-                  {isWizara && to.facility_name && <span className="text-brand-grey-500">, {to.facility_name}</span>}
-                  {!isWizara && to.district_name && <span className="text-brand-grey-500">, {to.district_name}</span>}
+                  {to.district_name && <span className="text-brand-grey-500">, {to.district_name}</span>}
+                  {isWizara && to.facility_name && <span className="text-brand-grey-500 font-semibold"> — {to.facility_name}</span>}
                 </span>
               </div>
             )}
@@ -731,7 +756,8 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
         </div>
       )}
 
-      {c.subjects?.length > 0 && (
+      {/* Masomo — tu kwa wanaohitaji (Sekondari). Msingi/Special/Lab hawana masomo */}
+      {c.subjects?.length > 0 && !['TEACHER_PRIMARY', 'TEACHER_SPECIAL', 'LAB_TECH_SCHOOL'].includes(c.cadre_code) && (
         <div className="flex flex-wrap items-center gap-1 text-[11px]">
           <span className="text-brand-grey-500 font-semibold w-full">{t('board.subjects')}:</span>
           {c.subjects.map((s: string) => {

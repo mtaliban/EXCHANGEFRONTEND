@@ -51,9 +51,10 @@ export default function Step2Cadre({ initial, onBack, onNext }: Props) {
 
   const currentCadre = cadres.find((c) => c.code === cadre_code);
   const needsSubjects = currentCadre?.requires_subjects;
+  // Msingi/Special/Lab hawana masomo — tu kwa requires_subjects=true (Sekondari)
   const subjectLevel: 'Primary' | 'Secondary' | undefined =
-    currentCadre?.level === 'Primary' ? 'Primary' : currentCadre?.level === 'Secondary' ? 'Secondary' : undefined;
-  const showSubjects = !!currentCadre && (!!subjectLevel || !!needsSubjects);
+    needsSubjects ? (currentCadre?.level === 'Primary' ? 'Primary' : 'Secondary') : undefined;
+  const showSubjects = !!currentCadre && !!needsSubjects;
 
   useEffect(() => {
     if (showSubjects && subjectLevel) {

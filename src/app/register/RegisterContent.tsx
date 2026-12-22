@@ -30,8 +30,8 @@ import {
 } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
-const STEP_NAMES = ['Kwanza', 'Pili', 'Tatu', 'Nne', 'Tano'];
-const ORD = ['kwanza', 'pili', 'tatu', 'nne', 'tano'];
+const STEP_NAMES = ['Kwanza', 'Pili', 'Tatu', 'Nne', 'Tano', 'Sita', 'Saba'];
+const ORD = ['kwanza', 'pili', 'tatu', 'nne', 'tano', 'sita', 'saba'];
 
 const YEARS: Opt[] = [
   { value: '1', label: 'Mwaka 1' },
