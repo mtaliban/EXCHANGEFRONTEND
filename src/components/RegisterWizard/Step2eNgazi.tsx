@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useT } from '@/lib/i18n';
 import StepTitle from './StepTitle';
 import InlineError from './InlineError';
-import YearsSelect from './YearsSelect';
 
 interface Props {
   initial: any;
@@ -12,64 +11,50 @@ interface Props {
   onNext: (data: any) => void;
 }
 
-const TGTS_GRADES = [
-  { value: 'TGTS A', label: 'TGTS A' },
-  { value: 'TGTS B', label: 'TGTS B' },
-  { value: 'TGTS C', label: 'TGTS C' },
-  { value: 'TGTS D', label: 'TGTS D' },
-];
-
-const TGHS_GRADES = [
-  { value: 'TGHS A', label: 'TGHS A' },
-  { value: 'TGHS B', label: 'TGHS B' },
-  { value: 'TGHS C', label: 'TGHS C' },
-  { value: 'TGHS D', label: 'TGHS D' },
-  { value: 'TGHS E', label: 'TGHS E' },
-  { value: 'TGHS F', label: 'TGHS F' },
-  { value: 'TGHS G', label: 'TGHS G' },
-  { value: 'TGHS H', label: 'TGHS H' },
-  { value: 'TGHS I', label: 'TGHS I' },
-  { value: 'TGHS J', label: 'TGHS J' },
-];
-
-const TGS_GRADES = [
-  { value: 'TGS A', label: 'TGS A' },
-  { value: 'TGS B', label: 'TGS B' },
-  { value: 'TGS C', label: 'TGS C' },
-  { value: 'TGS D', label: 'TGS D' },
-  { value: 'TGS E', label: 'TGS E' },
-  { value: 'TGS F', label: 'TGS F' },
-  { value: 'TGS G', label: 'TGS G' },
-  { value: 'TGS H', label: 'TGS H' },
-  { value: 'TGS I', label: 'TGS I' },
-  { value: 'TGS J', label: 'TGS J' },
-  { value: 'TGS K', label: 'TGS K' },
-  { value: 'TGS L', label: 'TGS L' },
-  { value: 'TGS M', label: 'TGS M' },
-  { value: 'TGS N', label: 'TGS N' },
-  { value: 'TGS O', label: 'TGS O' },
-  { value: 'TGS P', label: 'TGS P' },
-];
+const TGTS_ALL = ['A','B','C','D','E','F','G','H'];
+const TGHS_ALL = ['A','B','C','D','E','F','G','H','I','J'];
+const TGS_ALL  = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'];
 
 const ELIMU_OPTIONS = [
   { value: 'certificate', label: 'Cheti (Certificate)' },
-  { value: 'diploma', label: 'Diploma' },
-  { value: 'degree', label: 'Shahada (Degree)' },
-  { value: 'masters', label: 'Uzamili (Masters)' },
-  { value: 'phd', label: 'Uzamivu (PhD)' },
+  { value: 'diploma',     label: 'Diploma' },
+  { value: 'degree',      label: 'Shahada (Degree)' },
+  { value: 'masters',     label: 'Uzamili (Masters)' },
+  { value: 'phd',         label: 'Uzamivu (PhD)' },
 ];
 
-function getGrades(category: string, cadreCode?: string) {
-  if (category === 'health') return TGHS_GRADES;
-  if (category === 'education') {
-    if (cadreCode === 'LAB_TECH_SCHOOL') return TGS_GRADES;
-    return TGTS_GRADES;
+function sliceTGTS(level: string): string[] {
+  if (level === 'certificate') return TGTS_ALL.slice(0, 7); // A–G
+  if (level === 'diploma')     return TGTS_ALL.slice(2, 8); // C–H
+  if (level === 'degree')      return TGTS_ALL.slice(3, 8); // D–H
+  if (level === 'masters' || level === 'phd') return TGTS_ALL.slice(4, 8); // E–H
+  return TGTS_ALL;
+}
+
+function sliceTGS(level: string): string[] {
+  if (level === 'certificate') return TGS_ALL.slice(0, 10);  // A–J
+  if (level === 'diploma')     return TGS_ALL.slice(2, 12);  // C–L
+  if (level === 'degree')      return TGS_ALL.slice(3, 13);  // D–M
+  if (level === 'masters' || level === 'phd') return TGS_ALL.slice(4, 14); // E–N
+  return TGS_ALL;
+}
+
+function getGrades(category: string, cadreCode: string | undefined, level: string) {
+  if (category === 'health') {
+    return TGHS_ALL.map((g) => ({ value: `TGHS ${g}`, label: `TGHS ${g}` }));
   }
-  return TGS_GRADES; // utawala, kilimo, default
+  if (category === 'education') {
+    if (cadreCode === 'LAB_TECH_SCHOOL') {
+      return sliceTGS(level).map((g) => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
+    }
+    return sliceTGTS(level).map((g) => ({ value: `TGTS ${g}`, label: `TGTS ${g}` }));
+  }
+  // utawala, kilimo, default
+  return sliceTGS(level).map((g) => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
 }
 
 function getSchemeLabel(category: string, cadreCode?: string) {
-  if (category === 'health') return 'Ngazi ya Mshahara (TGHS)';
+  if (category === 'health')    return 'Ngazi ya Mshahara (TGHS)';
   if (category === 'education') {
     if (cadreCode === 'LAB_TECH_SCHOOL') return 'Ngazi ya Mshahara (TGS)';
     return 'Ngazi ya Mshahara (TGTS)';
@@ -80,28 +65,33 @@ function getSchemeLabel(category: string, cadreCode?: string) {
 export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
   const t = useT();
   const category: string = initial.category || '';
-  const grades = getGrades(category, initial.cadre_code);
+  const isHealth = category === 'health';
 
-  const [salary_grade, setSalaryGrade] = useState<string>(initial.salary_grade || '');
   const [education_level, setEducationLevel] = useState<string>(initial.education_level || '');
-  const [years_of_service, setYearsOfService] = useState<string>(
-    initial.years_of_service !== undefined ? String(initial.years_of_service) : ''
-  );
+  const [salary_grade, setSalaryGrade] = useState<string>(initial.salary_grade || '');
   const [gradeErr, setGradeErr] = useState<string | null>(null);
   const [elimuErr, setElimErr] = useState<string | null>(null);
+
+  const grades = getGrades(category, initial.cadre_code, education_level);
+
+  function onEducationChange(val: string) {
+    setEducationLevel(val);
+    setSalaryGrade(''); // ngazi zinabadilika — anza upya
+    setElimErr(null);
+    setGradeErr(null);
+  }
 
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
     let err = false;
+    if (!isHealth && !education_level) { setElimErr('Tafadhali chagua kiwango cha elimu'); err = true; }
+    else setElimErr(null);
     if (!salary_grade) { setGradeErr('Tafadhali chagua ngazi yako'); err = true; }
     else setGradeErr(null);
-    if (!education_level) { setElimErr('Tafadhali chagua kiwango cha elimu'); err = true; }
-    else setElimErr(null);
     if (err) return;
     onNext({
       salary_grade,
-      education_level,
-      years_of_service: years_of_service ? Number(years_of_service) : undefined,
+      education_level: education_level || undefined,
     });
   }
 
@@ -110,51 +100,48 @@ export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
       <div>
         <StepTitle t={t} kind="cadre" data={initial} />
         <p className="text-sm text-brand-grey-500 mt-1">
-          Jaza ngazi yako ya mshahara na kiwango cha elimu.
+          Jaza kiwango cha elimu na ngazi yako ya mshahara.
         </p>
       </div>
+
+      {/* Kiwango cha Elimu — sio kwa afya */}
+      {!isHealth && (
+        <div>
+          <label className="label">Kiwango cha Elimu</label>
+          <select
+            className={`input ${elimuErr ? 'is-error' : ''}`}
+            value={education_level}
+            onChange={(e) => onEducationChange(e.target.value)}
+          >
+            <option value="">-- Chagua Kiwango --</option>
+            {ELIMU_OPTIONS.map((e) => (
+              <option key={e.value} value={e.value}>{e.label}</option>
+            ))}
+          </select>
+          <InlineError message={elimuErr} />
+        </div>
+      )}
 
       {/* Ngazi ya Mshahara */}
       <div>
         <label className="label">{getSchemeLabel(category, initial.cadre_code)}</label>
-        <select
-          className={`input ${gradeErr ? 'is-error' : ''}`}
-          value={salary_grade}
-          onChange={(e) => { setSalaryGrade(e.target.value); setGradeErr(null); }}
-        >
-          <option value="">-- Chagua Ngazi --</option>
-          {grades.map((g) => (
-            <option key={g.value} value={g.value}>{g.label}</option>
-          ))}
-        </select>
-        <InlineError message={gradeErr} />
-      </div>
-
-      {/* Kiwango cha Elimu */}
-      <div>
-        <label className="label">Kiwango cha Elimu</label>
-        <select
-          className={`input ${elimuErr ? 'is-error' : ''}`}
-          value={education_level}
-          onChange={(e) => { setEducationLevel(e.target.value); setElimErr(null); }}
-        >
-          <option value="">-- Chagua Kiwango --</option>
-          {ELIMU_OPTIONS.map((e) => (
-            <option key={e.value} value={e.value}>{e.label}</option>
-          ))}
-        </select>
-        <InlineError message={elimuErr} />
-      </div>
-
-      {/* Miaka ya Kazi (hiari) */}
-      <div>
-        <label className="label">
-          Miaka ya Kazi <span className="text-brand-grey-400 font-normal">(hiari)</span>
-        </label>
-        <YearsSelect
-          value={years_of_service}
-          onChange={(v) => setYearsOfService(v)}
-        />
+        {(!isHealth && !education_level) ? (
+          <p className="text-xs text-brand-grey-400 italic px-1">Chagua kiwango cha elimu kwanza ili uone ngazi zinazolingana</p>
+        ) : (
+          <>
+            <select
+              className={`input ${gradeErr ? 'is-error' : ''}`}
+              value={salary_grade}
+              onChange={(e) => { setSalaryGrade(e.target.value); setGradeErr(null); }}
+            >
+              <option value="">-- Chagua Ngazi --</option>
+              {grades.map((g) => (
+                <option key={g.value} value={g.value}>{g.label}</option>
+              ))}
+            </select>
+            <InlineError message={gradeErr} />
+          </>
+        )}
       </div>
 
       <div className="flex flex-col-reverse sm:flex-row justify-between gap-2 pt-3">

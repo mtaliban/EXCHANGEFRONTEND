@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useT } from '@/lib/i18n';
 import StepTitle from './StepTitle';
 import InlineError from './InlineError';
-import YearsSelect from './YearsSelect';
 
 interface Props {
   initial: any;
@@ -68,9 +67,6 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
   const [gradeErr, setGradeErr] = useState<string | null>(null);
   const [instErr, setInstErr] = useState<string | null>(null);
   const [cheo, setCheo] = useState<string>(initial.cheo || '');
-  const [years_of_service, setYearsOfService] = useState<string>(
-    initial.years_of_service !== undefined ? String(initial.years_of_service) : ''
-  );
 
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
@@ -85,7 +81,6 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
       institution_name: institution_name.trim(),
       fani: fani.trim() || undefined,
       cheo: cheo.trim() || undefined,
-      years_of_service: years_of_service ? Number(years_of_service) : undefined,
     });
   }
 
@@ -155,17 +150,6 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
           value={fani}
           onChange={(e) => setFani(e.target.value)}
           maxLength={80}
-        />
-      </div>
-
-      {/* Miaka ya Kazi (hiari) */}
-      <div>
-        <label className="label">
-          Miaka ya Kazi <span className="text-brand-grey-400 font-normal">(hiari)</span>
-        </label>
-        <YearsSelect
-          value={years_of_service}
-          onChange={(v) => setYearsOfService(v)}
         />
       </div>
 

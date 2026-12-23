@@ -8,6 +8,29 @@ import s from "@/components/app/app.module.css";
 
 const fmt = (n: string) => (n || "").replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3");
 
+const ELIMU_LABELS: Record<string, string> = {
+  certificate: "Cheti (Certificate)",
+  diploma:     "Diploma",
+  degree:      "Shahada (Degree)",
+  masters:     "Uzamili (Masters)",
+  phd:         "Uzamivu (PhD)",
+};
+
+function deptLabel(category: string, employment_sector?: string): string {
+  if (category === "education") return "Elimu";
+  if (category === "health") {
+    if (employment_sector === "tamisemi")    return "Afya — TAMISEMI";
+    if (employment_sector === "wizara_afya") return "Afya — Wizara ya Afya";
+    return "Afya";
+  }
+  if (category === "kilimo")  return "Kilimo na Ufugaji na Uvuvi";
+  if (category === "utawala") return "Watumishi wa Umma";
+  if (category === "tcu")     return "TCU (Elimu ya Juu)";
+  if (category === "nactvet") return "NACTVET (Elimu ya Juu)";
+  if (category === "veta")    return "VETA (Elimu ya Juu)";
+  return category || "—";
+}
+
 function Table({ title, rows }: { title: string; rows: [string, React.ReactNode][] }) {
   return (
     <div className={s.tb}>
@@ -30,12 +53,12 @@ export default function Wasifu() {
     getMyProfile().then(setProfile).catch(() => {});
   }, []);
 
-  // API ndiyo chanzo; session inatumika kama fallback wakati bado inapakia
   const p: any = profile || user || {};
   const station = p.current_station || {};
   const dests: any[] = p.desired_destinations || [];
-  const dept =
-    p.category === "education" ? "Elimu" : p.category === "health" ? "Afya" : p.category || "—";
+
+  const isElimuJuu = ["tcu", "nactvet", "veta"].includes(p.category || "");
+  const hasNgazi = !!(p.salary_grade || p.education_level || p.years_of_service || p.cheo || p.fani || p.institution_name);
 
   return (
     <div className={s.wrap}>
@@ -46,32 +69,47 @@ export default function Wasifu() {
         </Link>
       </div>
 
+      {/* A. Utambulisho */}
       <Table
         title="A. Utambulisho"
         rows={[
-          ["Jina Kamili", p.full_name || "—"],
-          ["Namba ya Simu", p.phone_primary ? fmt(p.phone_primary) : <em className={s.pNone}>—</em>],
-          ["Simu ya pili", p.phone_alt ? fmt(p.phone_alt) : <em className={s.pNone}>—</em>],
-          ["Idara", dept],
-          ["Kada", p.cadre_display || p.cadre_code || "—"],
-          [
-            "Masomo",
-            p.subjects?.length ? p.subjects.join(", ") : <em className={s.pNone}>—</em>,
-          ],
+          ["Jina Kamili",    p.full_name || "—"],
+          ["Namba ya Simu",  p.phone_primary ? fmt(p.phone_primary) : <em className={s.pNone}>—</em>],
+          ["Simu ya pili",   p.phone_alt ? fmt(p.phone_alt) : <em className={s.pNone}>—</em>],
+          ["Idara",          deptLabel(p.category, p.employment_sector)],
+          ["Kada",           p.cadre_display || p.cadre_code || "—"],
+          ["Masomo",         p.subjects?.length ? p.subjects.join(", ") : <em className={s.pNone}>—</em>],
         ]}
       />
 
+      {/* B. Taaluma na Ngazi — onyesha kama kuna data yoyote */}
+      {hasNgazi && (
+        <Table
+          title="B. Taaluma na Ngazi"
+          rows={[
+            ...(p.education_level ? [["Kiwango cha Elimu", ELIMU_LABELS[p.education_level] || p.education_level] as [string, React.ReactNode]] : []),
+            ...(p.salary_grade    ? [["Ngazi ya Mshahara", p.salary_grade] as [string, React.ReactNode]] : []),
+            ...(p.cheo            ? [["Cheo cha Kazi",     p.cheo] as [string, React.ReactNode]] : []),
+            ...(p.fani            ? [["Fani / Utaalamu",   p.fani] as [string, React.ReactNode]] : []),
+            ...(isElimuJuu && p.institution_name ? [["Jina la Chuo", p.institution_name] as [string, React.ReactNode]] : []),
+            ...(p.years_of_service != null ? [["Miaka ya Kazi", p.years_of_service >= 3 ? "3+" : String(p.years_of_service)] as [string, React.ReactNode]] : []),
+          ]}
+        />
+      )}
+
+      {/* C. Kituo cha Sasa */}
       <Table
-        title="B. Kituo cha Sasa"
+        title={`${hasNgazi ? "C" : "B"}. Kituo cha Sasa`}
         rows={[
-          ["Mkoa", station.region_name || "—"],
+          ["Mkoa",   station.region_name || "—"],
           ["Wilaya", station.district_name || "—"],
-          ["Kituo", station.facility_name || <em className={s.pNone}>—</em>],
+          ["Kituo",  station.facility_name || <em className={s.pNone}>—</em>],
         ]}
       />
 
+      {/* D. Ninataka Kwenda */}
       <Table
-        title="C. Ninataka Kwenda"
+        title={`${hasNgazi ? "D" : "C"}. Ninataka Kwenda`}
         rows={
           dests.length
             ? dests.map(
