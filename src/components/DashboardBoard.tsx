@@ -738,11 +738,18 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
         </div>
       </div>
 
-      {/* ── Meta row: Ngazi · Elimu · Miaka · Idara/Cheo ── */}
+      {/* ── Meta row: Ngazi · Elimu · Miaka · Hali · Idara/Cheo ── */}
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-brand-grey-500 dark:text-brand-grey-400 leading-snug">
         <span>Ngazi: <span className={c.salary_grade ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.salary_grade || '—'}</span></span>
         <span>Elimu: <span className={c.education_level ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.education_level ? (ELIMU_LABELS[c.education_level] ?? c.education_level) : '—'}</span></span>
         <span>Miaka: <span className={c.years_of_service ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.years_of_service ? (c.years_of_service >= 3 ? '3+' : String(c.years_of_service)) : '—'}</span></span>
+        <span>Hali: {(c as any).has_match === 'amepata' ? (
+          <span className="font-bold text-emerald-600 dark:text-emerald-400">✓ Amepata</span>
+        ) : (c as any).has_match === 'hajapata' ? (
+          <span className="font-bold text-amber-500 dark:text-amber-400">✗ Hajapata</span>
+        ) : (
+          <span className="text-brand-grey-400 dark:text-brand-grey-600">—</span>
+        )}</span>
         {c.category === 'health' && (
           <span>Idara: <span className={c.employment_sector ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.employment_sector === 'wizara_afya' ? 'Wizara' : c.employment_sector === 'tamisemi' ? 'TAMISEMI' : '—'}</span></span>
         )}
@@ -934,12 +941,19 @@ function TrueMatchCard({ m, now, lang, mySubjects, me, myRegionName, isVerified,
           </div>
         )}
       </div>
-      {/* Miaka ya kazi */}
-      {m.years_of_service && (
-        <div className="text-[10px] text-brand-grey-500 font-medium">
-          Miaka ya kazi: {m.years_of_service === 3 ? '3+ (miaka 3 au zaidi)' : `${m.years_of_service} ${m.years_of_service === 1 ? 'mwaka' : 'miaka'}`}
-        </div>
-      )}
+      {/* Miaka ya kazi + hali ya match */}
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-brand-grey-500 dark:text-brand-grey-400">
+        {m.years_of_service && (
+          <span>Miaka: {m.years_of_service === 3 ? '3+' : String(m.years_of_service)}</span>
+        )}
+        <span>Hali: {(m as any).has_match === 'amepata' ? (
+          <span className="font-bold text-emerald-600 dark:text-emerald-400">✓ Amepata</span>
+        ) : (m as any).has_match === 'hajapata' ? (
+          <span className="font-bold text-amber-500 dark:text-amber-400">✗ Hajapata</span>
+        ) : (
+          <span className="text-brand-grey-400 dark:text-brand-grey-600">—</span>
+        )}</span>
+      </div>
       {/* Masomo */}
       {m.subjects?.length > 0 && (
         <div className="flex flex-wrap gap-1">

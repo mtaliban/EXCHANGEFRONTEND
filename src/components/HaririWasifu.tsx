@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import {
-  getMyProfile, updateProfile, getRegions, getDistricts, getFacilities, getCadres, getSubjects,
+  getMyProfile, updateProfile, setMatchStatus, getRegions, getDistricts, getFacilities, getCadres, getSubjects,
   getMe, bustGetCache, extractErrorMessage,
   type Region, type District, type Facility, type Cadre, type Subject,
 } from "@/lib/api";
@@ -58,6 +58,7 @@ export default function HaririWasifu() {
   const [educationLevel, setEducationLevel] = useState("");
   const [dmomba, setDmomba] = useState("");
   const [njiaArifa, setNjiaArifa] = useState("");
+  const [hasMatch, setHasMatch] = useState<"" | "amepata" | "hajapata">("");
 
   const [regions, setRegions] = useState<Region[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
@@ -111,6 +112,8 @@ export default function HaririWasifu() {
         setEducationLevel(p.education_level || "");
         setDmomba(p.dmomba || "");
         setNjiaArifa(p.njia_arifa || "");
+        const hm = p.has_match;
+        setHasMatch(hm === "amepata" || hm === "hajapata" ? hm : "");
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -221,6 +224,9 @@ export default function HaririWasifu() {
         njia_arifa: njiaArifa || null,
       });
 
+      if (hasMatch) {
+        try { await setMatchStatus(hasMatch); } catch {}
+      }
       bustGetCache();
       getMe(true).then((me: any) => useAuth.getState().setUser(me)).catch(() => {});
       router.push("/wasifu");
@@ -403,6 +409,17 @@ export default function HaririWasifu() {
                 <input value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Mwalimu Mwandamizi" />
               </label>
             </div>
+          </div>
+
+          <p className={s.eLabel}>Hali ya Kubadilishana</p>
+          <div className={s.eSeg}>
+            {[
+              { v: "amepata", l: "✓ Amepata" },
+              { v: "hajapata", l: "✗ Hajapata" },
+            ].map(({ v, l }) => (
+              <button type="button" key={v} className={cx(hasMatch === v && s.eSegOn)}
+                onClick={() => setHasMatch(hasMatch === v ? "" : v as "amepata" | "hajapata")}>{l}</button>
+            ))}
           </div>
 
           {isElimuJuu && (

@@ -177,6 +177,27 @@ const GENERAL_ELIMU_OPTS: Opt[] = [
   { value: 'masters', label: 'Uzamili (Masters)' },
 ];
 
+// ── TGTS (Education teachers) ────────────────────────────────────────
+const TGTS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H'].map(g => ({ value: `TGTS ${g}`, label: `TGTS ${g}` }));
+function sliceTGTSOpts(level: string): Opt[] {
+  if (level === 'certificate') return TGTS_GRADES.slice(0, 7); // A–G
+  if (level === 'diploma')     return TGTS_GRADES.slice(2, 8); // C–H
+  if (level === 'degree')      return TGTS_GRADES.slice(3, 8); // D–H
+  if (level === 'masters' || level === 'phd') return TGTS_GRADES.slice(4, 8); // E–H
+  return TGTS_GRADES;
+}
+
+// ── Health elimu opts (certificate → specialist) ─────────────────────
+const HEALTH_ELIMU_OPTS: Opt[] = [
+  { value: 'certificate', label: 'Cheti (Certificate)' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'degree', label: 'Shahada (Degree)' },
+  { value: 'masters', label: 'Uzamili (Masters)' },
+  { value: 'phd', label: 'Uzamivu (PhD)' },
+  { value: 'md', label: 'MD (Daktari)' },
+  { value: 'specialist', label: 'Specialist' },
+];
+
 // ── Kilimo: elimu na ngazi ────────────────────────────────────────────
 const KILIMO_HIGH_CADRES = new Set(['BVM', 'MHANDISI_KILIMO']);
 const KILIMO_ELIMU_HIGH_OPTS: Opt[] = [
@@ -194,13 +215,46 @@ const KILIMO_ELIMU_ALL_OPTS: Opt[] = [
 function getKilimoElimuOpts(code: string): Opt[] {
   return KILIMO_HIGH_CADRES.has(code) ? KILIMO_ELIMU_HIGH_OPTS : KILIMO_ELIMU_ALL_OPTS;
 }
+// Ranges per design: cert→B, diploma→C-D, degree→D-G, masters→E-H, phd→F-H
 function getKilimoTgsGrades(level: string): Opt[] {
-  if (level === 'certificate') return TGS_GRADES.slice(0, 5);  // A–E
-  if (level === 'diploma')     return TGS_GRADES.slice(2, 7);  // C–G
-  if (level === 'degree')      return TGS_GRADES.slice(5, 10); // F–J
-  if (level === 'masters')     return TGS_GRADES.slice(7, 12); // H–L
-  if (level === 'phd')         return TGS_GRADES.slice(10, 16);// K–P
-  return TGS_GRADES;
+  if (level === 'certificate') return TGS_GRADES.slice(1, 2);  // B
+  if (level === 'diploma')     return TGS_GRADES.slice(2, 4);  // C–D
+  if (level === 'degree')      return TGS_GRADES.slice(3, 7);  // D–G
+  if (level === 'masters')     return TGS_GRADES.slice(4, 8);  // E–H
+  if (level === 'phd')         return TGS_GRADES.slice(5, 8);  // F–H
+  return TGS_GRADES.slice(1, 8); // B–H fallback
+}
+
+// ── LabTech TGS (filtered per education level) ────────────────────────
+function getLabTechTgsGrades(level: string): Opt[] {
+  if (level === 'certificate') return TGS_GRADES.slice(1, 3);  // B–C
+  if (level === 'diploma')     return TGS_GRADES.slice(2, 4);  // C–D
+  if (level === 'degree')      return TGS_GRADES.slice(3, 6);  // D–F
+  if (level === 'masters' || level === 'phd') return TGS_GRADES.slice(5, 7); // F–G
+  return TGS_GRADES.slice(1, 7); // B–G fallback
+}
+
+// ── Watumishi wa Umma TGS (filtered per cadre + education level) ──────
+function getUmmaTgsGrades(cadreCode: string, level: string): Opt[] {
+  if (cadreCode === 'VEO' || cadreCode === 'MEO') {
+    if (level === 'certificate') return TGS_GRADES.slice(1, 2);  // B
+    if (level === 'diploma')     return TGS_GRADES.slice(2, 5);  // C–E
+    if (level === 'degree')      return TGS_GRADES.slice(3, 6);  // D–F
+    if (level === 'masters' || level === 'phd') return TGS_GRADES.slice(4, 7); // E–G
+  }
+  if (cadreCode === 'WEO') {
+    if (level === 'diploma')     return TGS_GRADES.slice(2, 4);  // C–D
+    if (level === 'degree')      return TGS_GRADES.slice(3, 6);  // D–F
+    if (level === 'masters' || level === 'phd') return TGS_GRADES.slice(4, 7); // E–G
+  }
+  if (cadreCode === 'HRO' || cadreCode === 'AO') {
+    if (['degree', 'masters', 'phd'].includes(level)) return TGS_GRADES.slice(3, 7); // D–G
+  }
+  if (level === 'certificate') return TGS_GRADES.slice(1, 3);  // B–C
+  if (level === 'diploma')     return TGS_GRADES.slice(2, 5);  // C–E
+  if (level === 'degree')      return TGS_GRADES.slice(3, 7);  // D–G
+  if (level === 'masters' || level === 'phd') return TGS_GRADES.slice(4, 8); // E–H
+  return TGS_GRADES.slice(1, 8); // B–H fallback
 }
 
 // ── Cheo (title) by category ─────────────────────────────────────────
@@ -351,16 +405,20 @@ export default function RegisterContent() {
   const isVETA = category === 'veta';
   const isElimuJuu = isTCU || isNACTVET || isVETA;
   const isLabTech = isEducation && educationLevel === 'LabTech';
+  const isMsingi = isEducation && educationLevel === 'Primary';
+  const isSekondari = isEducation && educationLevel === 'Secondary';
 
   /** Hatua zinazotumika kwa idara iliyochaguliwa. */
   const flow = useMemo(() => {
     if (isElimuJuu) return ['utambulisho', 'idara', 'fani', 'elimu', 'ngazi_cheo', 'kituo', 'lengo'];
-    if (isLabTech) return ['utambulisho', 'idara', 'elimu', 'ngazi', 'kituo', 'lengo'];
-    if (isKilimo)  return ['utambulisho', 'idara', 'kada', 'kilimo_elimu', 'kilimo_ngazi', 'kituo', 'kilimo_lengo', 'miaka'];
-    if (isHealth)  return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
-    if (skipKada)  return ['utambulisho', 'idara', 'elimu_ngazi', 'kituo', 'lengo'];
+    if (isLabTech)  return ['utambulisho', 'idara', 'elimu', 'ngazi', 'kituo', 'lengo'];
+    if (isMsingi)   return ['utambulisho', 'idara', 'edu_elimu', 'edu_ngazi', 'kituo', 'lengo'];
+    if (isSekondari) return ['utambulisho', 'idara', 'edu_elimu', 'edu_ngazi', 'kada', 'kituo', 'lengo'];
+    if (isKilimo)   return ['utambulisho', 'idara', 'kada', 'kilimo_elimu', 'kilimo_ngazi', 'kituo', 'kilimo_lengo', 'miaka'];
+    if (isHealth)   return ['utambulisho', 'idara', 'kada', 'afya_elimu', 'afya_ngazi', 'miaka', 'kituo', 'lengo'];
+    if (skipKada)   return ['utambulisho', 'idara', 'umma_elimu', 'umma_ngazi', 'miaka', 'kituo', 'lengo'];
     return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
-  }, [isElimuJuu, isLabTech, isKilimo, isHealth, skipKada]);
+  }, [isElimuJuu, isLabTech, isMsingi, isSekondari, isKilimo, isHealth, skipKada]);
   const cur = flow[step - 1] ?? 'utambulisho';
   const last = step === flow.length;
 
@@ -371,8 +429,14 @@ export default function RegisterContent() {
     fani: 'Fani / Utaalamu Wako',
     elimu: 'Kiwango cha Elimu',
     ngazi_cheo: 'Cheo na Ngazi ya Mshahara',
-    ngazi: 'Ngazi ya Mshahara',
+    ngazi: 'Ngazi ya Mshahara (TGS)',
     elimu_ngazi: 'Elimu na Ngazi ya Mshahara',
+    edu_elimu: 'Kiwango cha Elimu',
+    edu_ngazi: 'Ngazi ya Mshahara (TGTS)',
+    afya_elimu: 'Kiwango cha Elimu',
+    afya_ngazi: 'Ngazi ya Mshahara (TGHS)',
+    umma_elimu: 'Kiwango cha Elimu',
+    umma_ngazi: 'Ngazi ya Mshahara (TGS)',
     kilimo_elimu: 'Kiwango cha Elimu',
     kilimo_ngazi: 'Ngazi ya Mshahara (TGS)',
     kilimo_lengo: 'Unakotaka Kwenda',
@@ -385,13 +449,17 @@ export default function RegisterContent() {
     ? ['Utambulisho', 'Idara', 'Fani', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
     : isLabTech
       ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
-      : isKilimo
-        ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo', 'Miaka']
-        : isHealth
-          ? ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo']
-          : skipKada
-            ? ['Utambulisho', 'Idara', 'Elimu/Ngazi', 'Kituo', 'Lengo']
-            : ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo'];
+      : isMsingi
+        ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
+        : isSekondari
+          ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Masomo', 'Kituo', 'Lengo']
+          : isKilimo
+            ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo', 'Miaka']
+            : isHealth
+              ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Miaka', 'Kituo', 'Lengo']
+              : skipKada
+                ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Miaka', 'Kituo', 'Lengo']
+                : ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo'];
 
   const cadre = cadres.find((c) => c.code === cadreCode);
   const needsSubjects = isEducation
@@ -681,8 +749,14 @@ export default function RegisterContent() {
         return !!salaryGrade;
       case 'elimu_ngazi':
         return !!educationLevelFull && !!salaryGrade;
+      case 'edu_elimu':
+      case 'afya_elimu':
+      case 'umma_elimu':
       case 'kilimo_elimu':
         return !!educationLevelFull;
+      case 'edu_ngazi':
+      case 'afya_ngazi':
+      case 'umma_ngazi':
       case 'kilimo_ngazi':
         return !!salaryGrade;
       case 'kilimo_lengo': {
@@ -705,7 +779,7 @@ export default function RegisterContent() {
     cur, nameError, phoneError, altError, primaryCheck, altCheck, category, isHealth, sector,
     isEducation, educationLevel, isUmma, selectedSubjects.length, cadres.length, cadreCode, curRegion,
     isWizara, curFacility, curDistrict, years, dests, fani, educationLevelFull, salaryGrade, cheo,
-    isElimuJuu, institutionId, isKilimo,
+    isElimuJuu, institutionId, isKilimo, isMsingi, isSekondari,
   ]);
 
   function changeCategory(v: string) {
@@ -1189,12 +1263,12 @@ export default function RegisterContent() {
         {/* ─────────── HATUA: NGAZI (Lab Technician) ─────────── */}
         {cur === 'ngazi' && (
           <>
-            <p className={s.hint}>Chagua ngazi yako ya mshahara (TGS).</p>
+            <p className={s.hint}>Ngazi inategemea elimu yako: {educationLevelFull || '—'}.</p>
             <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
               Ngazi ya Mshahara (TGS)
             </Label>
             <SquareChips
-              options={TGS_GRADES}
+              options={getLabTechTgsGrades(educationLevelFull)}
               value={salaryGrade ? [salaryGrade] : []}
               onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
             />
@@ -1256,6 +1330,108 @@ export default function RegisterContent() {
             </Label>
             <SquareChips
               options={getKilimoTgsGrades(educationLevelFull)}
+              value={salaryGrade ? [salaryGrade] : []}
+              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: EDU ELIMU (Msingi / Sekondari) ─────────── */}
+        {cur === 'edu_elimu' && (
+          <>
+            <p className={s.hint}>Chagua sifa yako ya masomo (kiwango cha elimu ulichopata).</p>
+            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
+              Kiwango cha Elimu
+            </Label>
+            <SquareChips
+              options={GENERAL_ELIMU_OPTS}
+              value={educationLevelFull ? [educationLevelFull] : []}
+              onToggle={(v) => {
+                const prev = educationLevelFull;
+                setEducationLevelFull(educationLevelFull === v ? '' : v);
+                if (prev !== v) setSalaryGrade('');
+              }}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: EDU NGAZI (Msingi / Sekondari — TGTS) ─────────── */}
+        {cur === 'edu_ngazi' && (
+          <>
+            <p className={s.hint}>Ngazi yako inategemea elimu yako: {educationLevelFull || '—'}.</p>
+            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
+              Ngazi ya Mshahara (TGTS)
+            </Label>
+            <SquareChips
+              options={sliceTGTSOpts(educationLevelFull)}
+              value={salaryGrade ? [salaryGrade] : []}
+              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: AFYA ELIMU ─────────── */}
+        {cur === 'afya_elimu' && (
+          <>
+            <p className={s.hint}>Chagua kiwango chako cha elimu.</p>
+            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
+              Kiwango cha Elimu
+            </Label>
+            <SquareChips
+              options={HEALTH_ELIMU_OPTS}
+              value={educationLevelFull ? [educationLevelFull] : []}
+              onToggle={(v) => {
+                const prev = educationLevelFull;
+                setEducationLevelFull(educationLevelFull === v ? '' : v);
+                if (prev !== v) setSalaryGrade('');
+              }}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: AFYA NGAZI ─────────── */}
+        {cur === 'afya_ngazi' && (
+          <>
+            <p className={s.hint}>Chagua ngazi yako ya mshahara (TGHS).</p>
+            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
+              Ngazi ya Mshahara (TGHS)
+            </Label>
+            <SquareChips
+              options={TGHS_GRADES}
+              value={salaryGrade ? [salaryGrade] : []}
+              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: UMMA ELIMU (Watumishi wa Umma) ─────────── */}
+        {cur === 'umma_elimu' && (
+          <>
+            <p className={s.hint}>Chagua kiwango chako cha elimu.</p>
+            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
+              Kiwango cha Elimu
+            </Label>
+            <SquareChips
+              options={GENERAL_ELIMU_OPTS}
+              value={educationLevelFull ? [educationLevelFull] : []}
+              onToggle={(v) => {
+                const prev = educationLevelFull;
+                setEducationLevelFull(educationLevelFull === v ? '' : v);
+                if (prev !== v) setSalaryGrade('');
+              }}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: UMMA NGAZI (Watumishi wa Umma — TGS) ─────────── */}
+        {cur === 'umma_ngazi' && (
+          <>
+            <p className={s.hint}>Ngazi inategemea cheo na elimu yako.</p>
+            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
+              Ngazi ya Mshahara (TGS)
+            </Label>
+            <SquareChips
+              options={getUmmaTgsGrades(cadreCode, educationLevelFull)}
               value={salaryGrade ? [salaryGrade] : []}
               onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
             />
@@ -1332,10 +1508,10 @@ export default function RegisterContent() {
           </>
         )}
 
-        {/* ─────────── HATUA: MIAKA YA KAZI (Kilimo — mwisho) ─────────── */}
+        {/* ─────────── HATUA: MIAKA YA KAZI ─────────── */}
         {cur === 'miaka' && (
           <>
-            <p className={s.hint}>Umefanya kazi ya kilimo/mifugo kwa miaka mingapi?</p>
+            <p className={s.hint}>Umefanya kazi katika sekta hii kwa miaka mingapi?</p>
             <Label icon="calendar">
               Miaka ya Kazi <span className="text-brand-grey-400 font-normal">(hiari)</span>
             </Label>

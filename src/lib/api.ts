@@ -505,6 +505,8 @@ export const updateProfile = (body: {
   client.patch(`${USER}/users/me`, body).then((r) => r.data);
 export const changeMyPassword = (current_password: string, new_password: string) =>
   client.post<{ ok: boolean; message: string }>(`${USER}/users/me/password`, { current_password, new_password }).then((r) => r.data);
+export const setMatchStatus = (has_match: 'amepata' | 'hajapata') =>
+  client.patch<{ ok: boolean; has_match: string }>(`${USER}/users/me/match`, { has_match }).then((r) => r.data);
 export const getUserById = (userId: string) => client.get(`${USER}/users/${userId}`).then((r) => r.data);
 export const listOnlineUsers = () => client.get(`${USER}/users/online`).then((r) => r.data);
 export const getRecentUsers = (limit = 15) =>
