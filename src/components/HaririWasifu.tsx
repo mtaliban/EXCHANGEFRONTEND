@@ -274,14 +274,6 @@ export default function HaririWasifu() {
             </div>
           </div>
 
-          <p className={s.eLabel}>Jinsia</p>
-          <div className={s.eSeg}>
-            {[{ v: "M", l: "Mme" }, { v: "F", l: "Mke" }].map(({ v, l }) => (
-              <button type="button" key={v} className={cx(dmomba === v && s.eSegOn)}
-                onClick={() => setDmomba(v)}>{l}</button>
-            ))}
-          </div>
-
           <p className={s.eLabel}>Njia ya Arifa</p>
           <div className={s.eSeg}>
             {[{ v: "sms", l: "SMS" }, { v: "whatsapp", l: "WhatsApp" }].map(({ v, l }) => (

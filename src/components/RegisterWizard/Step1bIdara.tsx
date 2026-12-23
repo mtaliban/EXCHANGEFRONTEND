@@ -14,11 +14,21 @@ interface Props {
   onNext: (data: any) => void;
 }
 
+function deptDefaultIcon(code: string): string {
+  if (code === 'health') return '🏥';
+  if (code === 'education') return '📚';
+  if (code === 'tcu') return '🎓';
+  if (code === 'nactvet') return '🏫';
+  if (code === 'veta') return '🔧';
+  if (code === 'utawala') return '🏛';
+  if (code === 'kilimo') return '🌾';
+  return '📋';
+}
+
 export default function Step1bIdara({ initial, onBack, onNext }: Props) {
   const t = useT();
   const [category, setCategory] = useState<string>(initial.category || '');
   const [error, setError] = useState<string | null>(null);
-  /* Kosa la sehemu ya kuchagua — ujumbe mmoja mwekundu chini ya kisanduku. */
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
@@ -33,15 +43,9 @@ export default function Step1bIdara({ initial, onBack, onNext }: Props) {
 
   useEffect(() => {
     setLoading(true);
-    // bypass cache — idara mpya ya admin ionekane PAPO HAPO kwenye usajili
-    // (cache ya 60s ilikuwa inaonyesha orodha ya kale hadi dakika moja).
     getDepartments(true)
       .then((list) => {
         const active = list.filter((d) => d.status !== 'disabled');
-        // Onyesha idara zote ACTIVE. Zamani tulificha idara isiyo na kada —
-        // hii ilifanya idara MPYA ya admin isionekane kwenye usajili hadi
-        // kada iongezwe. Sasa idara isiyo na kada inaonyesha ujumbe mzuri
-        // kwenye hatua ya Kada ("rudi nyuma"), mtumiaji hakwami.
         setDepartments(active);
         if (initial.category && active.some((d) => d.code === initial.category)) {
           setCategory(initial.category);
@@ -55,7 +59,7 @@ export default function Step1bIdara({ initial, onBack, onNext }: Props) {
 
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
-    if (!category) { setCategoryError('Tafadhali jaza idara yako'); return; }
+    if (!category) { setCategoryError('Tafadhali chagua idara yako'); return; }
     onNext({ category });
   }
 
@@ -74,19 +78,37 @@ export default function Step1bIdara({ initial, onBack, onNext }: Props) {
           <span className="text-sm">Inapakia...</span>
         </div>
       ) : (
-        <div>
-          <label className="label">Chagua Idara</label>
-          <select
-            className={`input ${categoryError ? 'is-error' : ''}`}
-            value={category}
-            onChange={(e) => { setCategory(e.target.value); setCategoryError(null); }}
-            required
-          >
-            <option value="">-- Chagua Idara --</option>
-            {departments.map((d) => (
-              <option key={d.code} value={d.code}>{d.name}</option>
-            ))}
-          </select>
+        <div className="space-y-2">
+          {departments.map((d) => {
+            const selected = category === d.code;
+            const icon = d.icon || deptDefaultIcon(d.code);
+            return (
+              <button
+                key={d.code}
+                type="button"
+                onClick={() => { setCategory(d.code); setCategoryError(null); }}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-all ${
+                  selected
+                    ? 'border-brand-blue bg-blue-50 dark:bg-brand-blue-900/20'
+                    : 'border-brand-grey-200 dark:border-brand-grey-700 hover:border-brand-blue/40 bg-white dark:bg-brand-grey-900'
+                }`}
+              >
+                <span className="text-xl leading-none flex-shrink-0 w-7 text-center">{icon}</span>
+                <span className={`flex-1 text-sm font-semibold ${selected ? 'text-brand-blue' : 'text-brand-grey-800 dark:text-brand-grey-100'}`}>
+                  {d.name}
+                </span>
+                <span className={`w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-all ${
+                  selected
+                    ? 'border-brand-blue bg-brand-blue'
+                    : 'border-brand-grey-300 dark:border-brand-grey-600'
+                }`}>
+                  {selected && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                  )}
+                </span>
+              </button>
+            );
+          })}
           <InlineError message={categoryError} />
         </div>
       )}
