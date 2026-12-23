@@ -324,6 +324,16 @@ export const getCadres = (category?: string, sector?: string, bypass = false) =>
 };
 export const getSubjects = (level?: 'Primary' | 'Secondary', bypass = false) =>
   client.get<Subject[]>(`${LOC}/cadres/subjects`, { params: level ? { level } : undefined, ttl: 60_000, bypassCache: bypass } as any).then((r) => r.data);
+export interface EducationLevel {
+  code: string;
+  label: string;
+  categories: string[];
+  sort_order: number;
+  status: string;
+}
+export const getEducationLevels = (category?: string, bypass = false) =>
+  client.get<EducationLevel[]>(`${LOC}/education-levels`, { params: category ? { category } : undefined, ttl: 60_000, bypassCache: bypass } as any)
+    .then((r) => r.data);
 
 /* ── Auth ─────────────────────────────────────────── */
 export interface Station {

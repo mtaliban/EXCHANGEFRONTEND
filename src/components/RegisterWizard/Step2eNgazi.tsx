@@ -1,9 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getEducationLevels, type EducationLevel } from '@/lib/api';
+import { useDataVersion } from '@/lib/useDataVersion';
 import { useT } from '@/lib/i18n';
 import StepTitle from './StepTitle';
 import InlineError from './InlineError';
+import { Loader2 } from 'lucide-react';
 
 interface Props {
   initial: any;
@@ -15,23 +18,6 @@ const TGTS_ALL = ['A','B','C','D','E','F','G','H'];
 const TGHS_ALL = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'];
 const TGS_ALL  = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'];
 
-const ELIMU_OPTIONS = [
-  { value: 'certificate', label: 'Cheti (Certificate)' },
-  { value: 'diploma',     label: 'Diploma' },
-  { value: 'degree',      label: 'Shahada (Degree)' },
-  { value: 'masters',     label: 'Uzamili (Masters)' },
-  { value: 'phd',         label: 'Uzamivu (PhD)' },
-];
-
-const ELIMU_HEALTH = [
-  { value: 'certificate', label: 'Cheti (Certificate)' },
-  { value: 'diploma',     label: 'Diploma' },
-  { value: 'degree',      label: 'Shahada (Degree)' },
-  { value: 'masters',     label: 'Uzamili (Masters)' },
-  { value: 'md',          label: 'Dawa (MD)' },
-  { value: 'specialist',  label: 'Mtaalamu (Specialist)' },
-];
-
 function sliceTGTS(level: string): string[] {
   if (level === 'certificate') return TGTS_ALL.slice(0, 7); // A–G
   if (level === 'diploma')     return TGTS_ALL.slice(2, 8); // C–H
@@ -40,7 +26,6 @@ function sliceTGTS(level: string): string[] {
   return TGTS_ALL;
 }
 
-// Lab Tech (TGS) — ranges nyembamba per design
 function sliceTGS_LabTech(level: string): string[] {
   if (level === 'certificate') return ['B','C'];
   if (level === 'diploma')     return ['C','D'];
@@ -49,27 +34,22 @@ function sliceTGS_LabTech(level: string): string[] {
   return ['B','C','D','E','F','G'];
 }
 
-// Watumishi wa Umma & Kilimo (TGS) — ranges per cadre na elimu
 function sliceTGS_General(cadreCode: string | undefined, level: string): string[] {
-  // Cadres za VEO/MEO — ngazi za chini
   if (cadreCode === 'VEO' || cadreCode === 'MEO') {
     if (level === 'certificate') return ['B'];
     if (level === 'diploma')     return ['C','D','E'];
     if (level === 'degree')      return ['D','E','F'];
     if (level === 'masters' || level === 'phd') return ['E','F','G'];
   }
-  // WEO
   if (cadreCode === 'WEO') {
     if (level === 'diploma')     return ['C','D'];
     if (level === 'degree')      return ['D','E','F'];
     if (level === 'masters' || level === 'phd') return ['E','F','G'];
   }
-  // Daktari wa Mifugo / Mhandisi
   if (cadreCode === 'BVM' || cadreCode === 'DAKTARI_MIFUGO' || cadreCode === 'MHANDISI_KILIMO') {
     if (level === 'degree')      return ['E','F','G','H'];
     if (level === 'masters' || level === 'phd') return ['F','G','H','I'];
   }
-  // Default kwa HRO, AO, Records, Afisa Kilimo, Mifugo, Uvuvi, nk.
   if (level === 'certificate') return ['B','C'];
   if (level === 'diploma')     return ['C','D','E'];
   if (level === 'degree')      return ['D','E','F','G'];
@@ -79,7 +59,6 @@ function sliceTGS_General(cadreCode: string | undefined, level: string): string[
 
 function getGrades(category: string, cadreCode: string | undefined, level: string) {
   if (category === 'health') {
-    // TGHS A-P — haichujwi kwa elimu, mtumiaji achague yoyote
     return TGHS_ALL.map((g) => ({ value: `TGHS ${g}`, label: `TGHS ${g}` }));
   }
   if (category === 'education') {
@@ -88,7 +67,6 @@ function getGrades(category: string, cadreCode: string | undefined, level: strin
     }
     return sliceTGTS(level).map((g) => ({ value: `TGTS ${g}`, label: `TGTS ${g}` }));
   }
-  // watumishi_wa_umma, kilimo — cadre-specific TGS
   return sliceTGS_General(cadreCode, level).map((g) => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
 }
 
@@ -101,22 +79,40 @@ function getSchemeLabel(category: string, cadreCode?: string) {
   return 'Ngazi ya Mshahara (TGS)';
 }
 
+// Filter elimu options based on cadre (some cadres restrict available levels)
+function filterByCadre(options: EducationLevel[], cadreCode?: string): EducationLevel[] {
+  if (cadreCode === 'WEO') return options.filter((o) => ['diploma','degree','masters','phd'].includes(o.code));
+  if (cadreCode === 'HRO' || cadreCode === 'AO') return options.filter((o) => ['degree','masters','phd'].includes(o.code));
+  if (cadreCode === 'BVM' || cadreCode === 'DAKTARI_MIFUGO' || cadreCode === 'MHANDISI_KILIMO') return options.filter((o) => ['degree','masters','phd'].includes(o.code));
+  return options;
+}
+
 export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
   const t = useT();
   const category: string = initial.category || '';
-  const isHealth = category === 'health';
+  const dv = useDataVersion();
 
+  const [elimuOptions, setElimuOptions] = useState<EducationLevel[]>([]);
+  const [loadingElimii, setLoadingElimii] = useState(true);
   const [education_level, setEducationLevel] = useState<string>(initial.education_level || '');
   const [salary_grade, setSalaryGrade] = useState<string>(initial.salary_grade || '');
   const [gradeErr, setGradeErr] = useState<string | null>(null);
   const [elimuErr, setElimErr] = useState<string | null>(null);
 
-  const elimuOptions = isHealth ? ELIMU_HEALTH : ELIMU_OPTIONS;
+  useEffect(() => {
+    if (!category) return;
+    setLoadingElimii(true);
+    getEducationLevels(category, true)
+      .then((list) => setElimuOptions(filterByCadre(list, initial.cadre_code)))
+      .catch(() => setElimuOptions([]))
+      .finally(() => setLoadingElimii(false));
+  }, [category, initial.cadre_code, dv]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const grades = getGrades(category, initial.cadre_code, education_level);
 
   function onEducationChange(val: string) {
     setEducationLevel(val);
-    setSalaryGrade(''); // ngazi zinabadilika — anza upya
+    setSalaryGrade('');
     setElimErr(null);
     setGradeErr(null);
   }
@@ -129,10 +125,7 @@ export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
     if (!salary_grade) { setGradeErr('Tafadhali chagua ngazi yako'); err = true; }
     else setGradeErr(null);
     if (err) return;
-    onNext({
-      salary_grade,
-      education_level,
-    });
+    onNext({ salary_grade, education_level });
   }
 
   return (
@@ -147,23 +140,32 @@ export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
       {/* Kiwango cha Elimu */}
       <div>
         <label className="label">Kiwango cha Elimu</label>
-        <select
-          className={`input ${elimuErr ? 'is-error' : ''}`}
-          value={education_level}
-          onChange={(e) => onEducationChange(e.target.value)}
-        >
-          <option value="">-- Chagua Kiwango --</option>
-          {elimuOptions.map((e) => (
-            <option key={e.value} value={e.value}>{e.label}</option>
-          ))}
-        </select>
-        <InlineError message={elimuErr} />
+        {loadingElimii ? (
+          <div className="flex items-center gap-2 py-2 text-brand-grey-400 text-sm">
+            <Loader2 size={16} className="animate-spin" />
+            <span>Inapakia...</span>
+          </div>
+        ) : (
+          <>
+            <select
+              className={`input ${elimuErr ? 'is-error' : ''}`}
+              value={education_level}
+              onChange={(e) => onEducationChange(e.target.value)}
+            >
+              <option value="">-- Chagua Kiwango --</option>
+              {elimuOptions.map((e) => (
+                <option key={e.code} value={e.code}>{e.label}</option>
+              ))}
+            </select>
+            <InlineError message={elimuErr} />
+          </>
+        )}
       </div>
 
       {/* Ngazi ya Mshahara */}
       <div>
         <label className="label">{getSchemeLabel(category, initial.cadre_code)}</label>
-        {(!education_level) ? (
+        {!education_level ? (
           <p className="text-xs text-brand-grey-400 italic px-1">Chagua kiwango cha elimu kwanza ili uone ngazi zinazolingana</p>
         ) : (
           <>
