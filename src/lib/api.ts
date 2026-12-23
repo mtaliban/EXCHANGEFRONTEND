@@ -246,9 +246,15 @@ export interface Facility {
   district?: string; district_id?: number;
 }
 export interface Cadre {
-  code: string; category: 'health' | 'education';
-  display_name: string; requires_subjects: boolean;
+  code: string;
+  category: string;
+  display_name: string;
+  requires_subjects: boolean;
   level?: string;
+  sector?: string;
+  salary_scheme?: string;
+  salary_grade?: string;
+  nactvet_category?: string;
 }
 export interface Subject { code: string; name: string; level: string; }
 
@@ -310,14 +316,14 @@ const FALLBACK_HEALTH_CADRES: Cadre[] = [
   { code: 'HA', category: 'health', display_name: 'Health Assistant (HA)', requires_subjects: false },
   { code: 'MA', category: 'health', display_name: 'Medical Attendant (MA)', requires_subjects: false },
 ];
-export const getCadres = (category?: string, sector?: string, bypass = false) => {
+export const getCadres = (category?: string, sector?: string, bypass = false, nactvet_category?: string) => {
   const params: Record<string, string> = {};
   if (category) params.category = category;
   if (sector) params.sector = sector;
+  if (nactvet_category) params.nactvet_category = nactvet_category;
   return client.get<Cadre[]>(`${LOC}/cadres`, { params, ttl: 60_000, bypassCache: bypass } as any)
     .then((r) => r.data)
     .catch(() => {
-      // Fallback — DB haijapatikana, tumia hardcoded data (zote kwa afya)
       if (category === 'health') return FALLBACK_HEALTH_CADRES;
       return [];
     });
@@ -333,6 +339,38 @@ export interface EducationLevel {
 }
 export const getEducationLevels = (category?: string, bypass = false) =>
   client.get<EducationLevel[]>(`${LOC}/education-levels`, { params: category ? { category } : undefined, ttl: 60_000, bypassCache: bypass } as any)
+    .then((r) => r.data);
+
+export interface HigherEdInstitution {
+  code: string;
+  name: string;
+  type: 'tcu' | 'nactvet' | 'veta';
+  region_id?: number | null;
+  region_name?: string | null;
+  nactvet_category?: string | null;
+  status: string;
+}
+export const getHigherEdInstitutions = (type?: string, nactvet_category?: string, bypass = false) => {
+  const params: Record<string, string> = {};
+  if (type) params.type = type;
+  if (nactvet_category) params.nactvet_category = nactvet_category;
+  return client.get<HigherEdInstitution[]>(`${LOC}/higher-ed/institutions`, { params, ttl: 60_000, bypassCache: bypass } as any)
+    .then((r) => r.data);
+};
+
+export interface VetaTrade {
+  code: string;
+  name: string;
+  sort_order: number;
+  specializations: { code: string; name: string }[];
+}
+export const getVetaTrades = (bypass = false) =>
+  client.get<VetaTrade[]>(`${LOC}/veta-trades`, { ttl: 60_000, bypassCache: bypass } as any)
+    .then((r) => r.data);
+
+export interface SalaryGrade { code: string; scheme: string; label: string; }
+export const getSalaryGrades = (scheme?: string, bypass = false) =>
+  client.get<SalaryGrade[]>(`${LOC}/salary-grades`, { params: scheme ? { scheme } : undefined, ttl: 60_000, bypassCache: bypass } as any)
     .then((r) => r.data);
 
 /* ── Auth ─────────────────────────────────────────── */
@@ -363,9 +401,11 @@ export interface RegisterPayload {
   years_of_service?: number | null;
   education_level?: string;
   institution_name?: string;
+  institution_code?: string;
   salary_grade?: string;
   cheo?: string;
   fani?: string;
+  fani_code?: string;
 }
 export interface AuthResponse {
   user_id: string;

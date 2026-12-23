@@ -1,9 +1,18 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  getCadres,
+  getHigherEdInstitutions,
+  getVetaTrades,
+  type Cadre,
+  type HigherEdInstitution,
+  type VetaTrade,
+} from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import StepTitle from './StepTitle';
 import InlineError from './InlineError';
+import { Loader2 } from 'lucide-react';
 
 interface Props {
   initial: any;
@@ -11,147 +20,235 @@ interface Props {
   onNext: (data: any) => void;
 }
 
-const PUTS_GRADES = [
-  { value: 'PUTS 1', label: 'PUTS 1 — Tutorial Assistant' },
-  { value: 'PUTS 2', label: 'PUTS 2 — Assistant Lecturer' },
-  { value: 'PUTS 3', label: 'PUTS 3 — Lecturer' },
-  { value: 'PUTS 4', label: 'PUTS 4 — Senior Lecturer' },
-  { value: 'PUTS 5', label: 'PUTS 5 — Associate Professor' },
-  { value: 'PUTS 6', label: 'PUTS 6 — Professor' },
-];
-const PHTS_GRADES = [
-  { value: 'PHTS 1', label: 'PHTS 1 — Higher Technical Teacher I' },
-  { value: 'PHTS 2', label: 'PHTS 2 — Higher Technical Teacher II' },
-  { value: 'PHTS 3', label: 'PHTS 3 — Senior Higher Technical Teacher' },
-];
-const TGTS_TTC_GRADES = [
-  { value: 'TGTS A', label: 'TGTS A — Grade A Teacher (TTC)' },
-  { value: 'TGTS B', label: 'TGTS B — Grade B Teacher (TTC)' },
-];
-const PTSS_GRADES = [
-  { value: 'PTSS 1', label: 'PTSS 1 — Principal Technical Officer I' },
-  { value: 'PTSS 2', label: 'PTSS 2 — Principal Technical Officer II' },
-];
-const VTS_GRADES = [
-  { value: 'VTS 2', label: 'VTS 2 — Vocational Teacher II' },
-  { value: 'VTS 3', label: 'VTS 3 — Vocational Teacher III' },
-  { value: 'VTS 4', label: 'VTS 4 — Senior Vocational Teacher I' },
-  { value: 'VTS 5', label: 'VTS 5 — Senior Vocational Teacher II' },
-  { value: 'VTS 6', label: 'VTS 6 — Principal Vocational Teacher I' },
-  { value: 'VTS 7', label: 'VTS 7 — Principal Vocational Teacher II' },
-  { value: 'VTS 8', label: 'VTS 8 — Chief Vocational Teacher' },
-];
-
-function getGradesForCategory(category: string) {
-  if (category === 'tcu') return PUTS_GRADES;
-  if (category === 'veta') return VTS_GRADES;
-  if (category === 'nactvet') return [...PHTS_GRADES, ...TGTS_TTC_GRADES, ...PTSS_GRADES];
-  return [];
-}
-
-function getInstitutionLabel(category: string) {
-  if (category === 'tcu') return 'Jina la Chuo Kikuu';
-  if (category === 'veta') return 'Jina la Chuo cha VETA';
-  if (category === 'nactvet') return 'Jina la Chuo (NACTVET/TTC/Hospitali)';
-  return 'Jina la Taasisi';
-}
-
 export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
   const t = useT();
   const category: string = initial.category || '';
-  const grades = getGradesForCategory(category);
+  const isNactvet = category === 'nactvet';
 
-  const [salary_grade, setSalaryGrade] = useState<string>(initial.salary_grade || '');
-  const [institution_name, setInstitutionName] = useState<string>(initial.institution_name || '');
+  const [institutions, setInstitutions] = useState<HigherEdInstitution[]>([]);
+  const [cadres, setCadres] = useState<Cadre[]>([]);
+  const [vetaTrades, setVetaTrades] = useState<VetaTrade[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [institutionCode, setInstitutionCode] = useState<string>(initial.institution_code || '');
+  const [institutionName, setInstitutionName] = useState<string>(initial.institution_name || '');
+  // For NACTVET: cadre picked here overrides what Step2Cadre set.
+  // For TCU/VETA: cadre_code from Step2Cadre is used to auto-fill grade.
+  const [nactvetCadreCode, setNactvetCadreCode] = useState<string>(
+    isNactvet ? (initial.nactvet_cadre_code || initial.cadre_code || '') : ''
+  );
+  const [salaryGrade, setSalaryGrade] = useState<string>(initial.salary_grade || '');
   const [fani, setFani] = useState<string>(initial.fani || '');
-  const [gradeErr, setGradeErr] = useState<string | null>(null);
+  const [faniCode, setFaniCode] = useState<string>(initial.fani_code || '');
+
   const [instErr, setInstErr] = useState<string | null>(null);
-  const [cheo, setCheo] = useState<string>(initial.cheo || '');
+  const [cadreErr, setCadreErr] = useState<string | null>(null);
+
+  const selectedInst = institutions.find((i) => i.code === institutionCode);
+  const nactvetCategory: string | undefined = isNactvet
+    ? selectedInst?.nactvet_category || undefined
+    : undefined;
+
+  // Load institutions + supporting data on mount
+  useEffect(() => {
+    if (!category) { setLoading(false); return; }
+    setLoading(true);
+    const p1 = getHigherEdInstitutions(category, undefined, true).then(setInstitutions);
+    const p2 = category === 'veta' ? getVetaTrades(true).then(setVetaTrades) : Promise.resolve();
+    // For TCU/VETA: pre-load cadres so we can resolve salary_grade from cadre_code
+    const p3 = !isNactvet
+      ? getCadres(category, undefined, true).then((list) => {
+          setCadres(list);
+          if (initial.cadre_code) {
+            const c = list.find((x) => x.code === initial.cadre_code);
+            if (c?.salary_grade) setSalaryGrade(c.salary_grade);
+          }
+        })
+      : Promise.resolve();
+    Promise.all([p1, p2, p3]).finally(() => setLoading(false));
+  }, [category]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // For NACTVET: reload cadres when institution's nactvet_category is known
+  useEffect(() => {
+    if (!isNactvet) return;
+    if (!nactvetCategory) { setCadres([]); return; }
+    getCadres(category, undefined, true, nactvetCategory).then(setCadres);
+  }, [nactvetCategory]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function handleInstitutionChange(code: string) {
+    const inst = institutions.find((i) => i.code === code);
+    setInstitutionCode(code);
+    setInstitutionName(inst?.name || '');
+    setInstErr(null);
+    if (isNactvet) {
+      setNactvetCadreCode('');
+      setSalaryGrade('');
+    }
+  }
+
+  function handleNactvetCadreChange(code: string) {
+    setNactvetCadreCode(code);
+    setCadreErr(null);
+    const c = cadres.find((x) => x.code === code);
+    setSalaryGrade(c?.salary_grade || '');
+  }
 
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
     let err = false;
-    if (!salary_grade) { setGradeErr('Tafadhali chagua ngazi yako'); err = true; }
-    else setGradeErr(null);
-    if (!institution_name.trim()) { setInstErr('Tafadhali weka jina la taasisi'); err = true; }
+    if (!institutionName.trim()) { setInstErr('Tafadhali chagua taasisi'); err = true; }
     else setInstErr(null);
+    if (isNactvet && cadres.length > 0 && !nactvetCadreCode) {
+      setCadreErr('Tafadhali chagua cheo'); err = true;
+    } else setCadreErr(null);
     if (err) return;
-    onNext({
-      salary_grade,
-      institution_name: institution_name.trim(),
-      fani: fani.trim() || undefined,
-      cheo: cheo.trim() || undefined,
-    });
+
+    const result: any = {
+      institution_name: institutionName.trim(),
+      institution_code: institutionCode,
+    };
+    if (salaryGrade) result.salary_grade = salaryGrade;
+    if (fani.trim() || faniCode) result.fani = fani.trim() || faniCode;
+    if (faniCode) result.fani_code = faniCode;
+
+    if (isNactvet) {
+      result.cadre_code = nactvetCadreCode;
+      const c = cadres.find((x) => x.code === nactvetCadreCode);
+      result.cheo = c?.display_name || '';
+    } else {
+      const c = cadres.find((x) => x.code === initial.cadre_code);
+      result.cheo = c?.display_name || initial.cheo || '';
+    }
+    onNext(result);
   }
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 gap-2 text-brand-grey-400">
+        <Loader2 size={24} className="animate-spin" />
+        <span className="text-sm">{t('msg.loading')}</span>
+      </div>
+    );
+  }
+
+  const instLabel =
+    category === 'tcu'    ? 'Chuo Kikuu' :
+    category === 'veta'   ? 'Chuo cha VETA' :
+    'Taasisi (NACTVET / TTC / Hospitali ya Mafunzo)';
+
+  const inheritedCadre = !isNactvet ? cadres.find((c) => c.code === initial.cadre_code) : undefined;
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div>
         <StepTitle t={t} kind="cadre" data={initial} />
-        <p className="text-sm text-brand-grey-500">
-          Jaza ngazi yako na jina la taasisi unayofanyia kazi.
-        </p>
+        <p className="text-sm text-brand-grey-500">Jaza maelezo ya taasisi na cheo chako.</p>
       </div>
 
-      {/* Ngazi ya mshahara */}
+      {/* Institution selector */}
       <div>
-        <label className="label">Ngazi ya Mshahara</label>
+        <label className="label">{instLabel}</label>
         <select
-          className={`input ${gradeErr ? 'is-error' : ''}`}
-          value={salary_grade}
-          onChange={(e) => { setSalaryGrade(e.target.value); setGradeErr(null); }}
+          className={`input ${instErr ? 'is-error' : ''}`}
+          value={institutionCode}
+          onChange={(e) => handleInstitutionChange(e.target.value)}
         >
-          <option value="">-- Chagua Ngazi --</option>
-          {grades.map((g) => (
-            <option key={g.value} value={g.value}>{g.label}</option>
+          <option value="">-- Chagua Taasisi --</option>
+          {institutions.map((inst) => (
+            <option key={inst.code} value={inst.code}>{inst.name}</option>
           ))}
         </select>
-        <InlineError message={gradeErr} />
-      </div>
-
-      {/* Cheo / Hadhi ya Kazi */}
-      <div>
-        <label className="label">Cheo / Hadhi ya Kazi</label>
-        <input
-          type="text"
-          className="input"
-          placeholder={
-            category === 'tcu' ? 'Mfano: Tutorial Assistant, Lecturer, Professor' :
-            category === 'nactvet' ? 'Mfano: Principal, Head of Department, Instructor' :
-            'Mfano: Chief Vocational Teacher, Instructor'
-          }
-          value={cheo}
-          onChange={(e) => setCheo(e.target.value)}
-          maxLength={80}
-        />
-      </div>
-
-      {/* Jina la Taasisi */}
-      <div>
-        <label className="label">{getInstitutionLabel(category)}</label>
-        <input
-          type="text"
-          className={`input ${instErr ? 'is-error' : ''}`}
-          placeholder="Mfano: Chuo Kikuu cha Dar es Salaam"
-          value={institution_name}
-          onChange={(e) => { setInstitutionName(e.target.value); setInstErr(null); }}
-          maxLength={120}
-        />
         <InlineError message={instErr} />
       </div>
 
-      {/* Fani / Utaalamu (hiari) */}
-      <div>
-        <label className="label">Fani / Utaalamu <span className="text-brand-grey-400 font-normal">(hiari)</span></label>
-        <input
-          type="text"
-          className="input"
-          placeholder="Mfano: Uhandisi wa Kompyuta, Hesabu, Lugha ya Kiswahili"
-          value={fani}
-          onChange={(e) => setFani(e.target.value)}
-          maxLength={80}
-        />
-      </div>
+      {/* NACTVET: cheo selector filtered by institution's nactvet_category */}
+      {isNactvet && institutionCode && (
+        nactvetCategory ? (
+          cadres.length > 0 ? (
+            <div>
+              <label className="label">Cheo / Hadhi ya Kazi</label>
+              <select
+                className={`input ${cadreErr ? 'is-error' : ''}`}
+                value={nactvetCadreCode}
+                onChange={(e) => handleNactvetCadreChange(e.target.value)}
+              >
+                <option value="">-- Chagua Cheo --</option>
+                {cadres.map((c) => (
+                  <option key={c.code} value={c.code}>{c.display_name}</option>
+                ))}
+              </select>
+              <InlineError message={cadreErr} />
+            </div>
+          ) : (
+            <p className="text-xs text-amber-600 py-1">Makada ya kategoria hii bado hayajawekwa.</p>
+          )
+        ) : (
+          <p className="text-xs text-amber-600 py-1">Taasisi hii haina kategoria (admin aongeze).</p>
+        )
+      )}
+
+      {/* TCU/VETA: show cadre inherited from Step2Cadre (read-only) */}
+      {!isNactvet && inheritedCadre && (
+        <div>
+          <label className="label">Cheo / Hadhi ya Kazi</label>
+          <input type="text" className="input bg-brand-grey-50 dark:bg-brand-grey-800" value={inheritedCadre.display_name} readOnly />
+        </div>
+      )}
+
+      {/* Salary grade (auto-filled from cheo) */}
+      {salaryGrade && (
+        <div>
+          <label className="label">Ngazi ya Mshahara</label>
+          <input type="text" className="input bg-brand-grey-50 dark:bg-brand-grey-800" value={salaryGrade} readOnly />
+          <p className="text-xs text-brand-grey-400 mt-1">Inajazwa kiotomatiki kutoka kwa cheo.</p>
+        </div>
+      )}
+
+      {/* VETA: grouped trade selector */}
+      {category === 'veta' && vetaTrades.length > 0 && (
+        <div>
+          <label className="label">
+            Fani / Utaalamu{' '}
+            <span className="text-brand-grey-400 font-normal text-xs">(hiari)</span>
+          </label>
+          <select
+            className="input"
+            value={faniCode}
+            onChange={(e) => {
+              const trade = vetaTrades.find((tr) => tr.code === e.target.value);
+              setFaniCode(e.target.value);
+              setFani(trade?.name || '');
+            }}
+          >
+            <option value="">-- Chagua Fani --</option>
+            {vetaTrades.map((trade) => (
+              <option key={trade.code} value={trade.code}>{trade.name}</option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* TCU/NACTVET: free-text fani */}
+      {category !== 'veta' && (
+        <div>
+          <label className="label">
+            Fani / Utaalamu{' '}
+            <span className="text-brand-grey-400 font-normal text-xs">(hiari)</span>
+          </label>
+          <input
+            type="text"
+            className="input"
+            placeholder={
+              category === 'tcu'
+                ? 'Mfano: Uhandisi wa Kompyuta, Hesabu, Lugha'
+                : 'Mfano: Fizikia, Hisabati, Sayansi ya Mazingira'
+            }
+            value={fani}
+            onChange={(e) => setFani(e.target.value)}
+            maxLength={80}
+          />
+        </div>
+      )}
 
       <div className="flex flex-col-reverse sm:flex-row justify-between gap-2 pt-3">
         <button type="button" onClick={onBack} className="btn-outline flex-1 sm:flex-none">
