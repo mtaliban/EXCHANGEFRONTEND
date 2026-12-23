@@ -562,7 +562,7 @@ function CadresTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?: boo
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-mono text-xs text-brand-grey-500">{c.code}</span>
                 <span className="text-[10px] font-bold bg-brand-blue-50 text-brand-blue-700 px-1.5 py-0.5 rounded">
-                  {c.category === 'health' ? t('admin.health') : c.category === 'education' ? t('admin.education') : c.category === 'kilimo' ? 'Kilimo' : c.category === 'watumishi_wa_umma' ? 'Watumishi wa Umma' : c.category}
+                  {c.category === 'health' ? t('admin.health') : c.category === 'education' ? t('admin.education') : c.category === 'kilimo' ? 'Kilimo' : c.category === 'watumishi_wa_umma' ? 'Watumishi wa Umma' : c.category === 'tcu' ? 'TCU (Chuo Kikuu)' : c.category === 'nactvet' ? 'NACTVET' : c.category === 'veta' ? 'VETA' : c.category}
                 </span>
                 {c.level && <span className="badge-gold text-[10px]">{c.level}</span>}
               </div>
@@ -593,7 +593,7 @@ function CadresTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?: boo
               <tr key={c.code} className="hover:bg-brand-grey-50">
                 <td className="px-3 py-2 font-mono text-xs">{c.code}</td>
                 <td className="px-3 py-2 font-medium">{c.display_name}</td>
-                <td className="px-3 py-2 text-xs">{c.category === 'health' ? t('admin.health') : c.category === 'education' ? t('admin.education') : c.category}</td>
+                <td className="px-3 py-2 text-xs">{c.category === 'health' ? t('admin.health') : c.category === 'education' ? t('admin.education') : c.category === 'kilimo' ? 'Kilimo' : c.category === 'watumishi_wa_umma' ? 'Watumishi wa Umma' : c.category === 'tcu' ? 'TCU' : c.category === 'nactvet' ? 'NACTVET' : c.category === 'veta' ? 'VETA' : c.category}</td>
                 <td className="px-3 py-2 text-xs">{c.level || '-'}</td>
                 <td className="px-3 py-2 text-right">
                   <RowAction onView={() => setViewing(c)} onEdit={() => setEditing(c)} onDelete={async () => {
@@ -616,7 +616,7 @@ function CadresTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?: boo
           fields={[
             { label: t('data.code'), value: viewing.code },
             { label: t('data.name'), value: viewing.display_name },
-            { label: t('admin.department'), value: viewing.category === 'health' ? t('admin.health') : viewing.category === 'education' ? t('admin.education') : viewing.category === 'kilimo' ? 'Kilimo' : viewing.category === 'watumishi_wa_umma' ? 'Watumishi wa Umma' : viewing.category },
+            { label: t('admin.department'), value: viewing.category === 'health' ? t('admin.health') : viewing.category === 'education' ? t('admin.education') : viewing.category === 'kilimo' ? 'Kilimo' : viewing.category === 'watumishi_wa_umma' ? 'Watumishi wa Umma' : viewing.category === 'tcu' ? 'TCU (Chuo Kikuu)' : viewing.category === 'nactvet' ? 'NACTVET' : viewing.category === 'veta' ? 'VETA' : viewing.category },
             { label: t('data.level'), value: viewing.level || '—' },
             { label: t('data.req_subjects'), value: viewing.requires_subjects ? '✓ ' + t('admin.verified') : '✗' },
           ]}
