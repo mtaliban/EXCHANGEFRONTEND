@@ -169,6 +169,13 @@ const PHTS_PTSS_GRADES: Opt[] = [
 ];
 const VTS_GRADES: Opt[] = [2,3,4,5,6,7,8].map(n => ({ value: `VTS ${n}`, label: `VTS ${n}` }));
 const TGS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].map(g => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
+const TGHS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H','I','J'].map(g => ({ value: `TGHS ${g}`, label: `TGHS ${g}` }));
+const AFYA_ELIMU_OPTS: Opt[] = [
+  { value: 'certificate', label: 'Cheti (Certificate)' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'degree', label: 'Shahada (Degree)' },
+  { value: 'masters', label: 'Uzamili (Masters)' },
+];
 
 // ── Cheo (title) by category ─────────────────────────────────────────
 const TCU_CHEO_OPTS: Opt[] = [
@@ -323,9 +330,10 @@ export default function RegisterContent() {
   const flow = useMemo(() => {
     if (isElimuJuu) return ['utambulisho', 'idara', 'fani', 'elimu', 'ngazi_cheo', 'kituo', 'lengo'];
     if (isLabTech) return ['utambulisho', 'idara', 'elimu', 'ngazi', 'kituo', 'lengo'];
+    if (isHealth) return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
     if (skipKada) return ['utambulisho', 'idara', 'kituo', 'lengo'];
     return ['utambulisho', 'idara', 'kada', 'kituo', 'lengo'];
-  }, [isElimuJuu, isLabTech, skipKada]);
+  }, [isElimuJuu, isLabTech, isHealth, skipKada]);
   const cur = flow[step - 1] ?? 'utambulisho';
   const last = step === flow.length;
 
@@ -337,6 +345,7 @@ export default function RegisterContent() {
     elimu: 'Kiwango cha Elimu',
     ngazi_cheo: 'Cheo na Ngazi ya Mshahara',
     ngazi: 'Ngazi ya Mshahara',
+    elimu_ngazi: 'Elimu na Ngazi ya Mshahara',
     kituo: 'Kituo Chako cha Sasa',
     lengo: 'Unakotaka Kwenda',
   };
@@ -345,9 +354,11 @@ export default function RegisterContent() {
     ? ['Utambulisho', 'Idara', 'Fani', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
     : isLabTech
       ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
-      : skipKada
-        ? ['Utambulisho', 'Idara', 'Kituo', 'Lengo']
-        : ['Utambulisho', 'Idara', 'Kada', 'Kituo', 'Lengo'];
+      : isHealth
+        ? ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo']
+        : skipKada
+          ? ['Utambulisho', 'Idara', 'Kituo', 'Lengo']
+          : ['Utambulisho', 'Idara', 'Kada', 'Kituo', 'Lengo'];
 
   const cadre = cadres.find((c) => c.code === cadreCode);
   const needsSubjects = isEducation
@@ -635,6 +646,8 @@ export default function RegisterContent() {
         return !!salaryGrade && !!cheo;
       case 'ngazi':
         return !!salaryGrade;
+      case 'elimu_ngazi':
+        return !!educationLevelFull && !!salaryGrade;
       case 'kituo':
         if (!curRegion) return false;
         if (isElimuJuu) return !!institutionId;
@@ -806,8 +819,8 @@ export default function RegisterContent() {
         current_station,
         desired_destinations,
         years_of_service: years ? Number(years) : null,
-        education_level: (isElimuJuu || isLabTech) ? educationLevelFull : undefined,
-        salary_grade: (isElimuJuu || isLabTech) ? salaryGrade : undefined,
+        education_level: (isElimuJuu || isLabTech || isHealth) ? educationLevelFull : undefined,
+        salary_grade: (isElimuJuu || isLabTech || isHealth) ? salaryGrade : undefined,
         cheo: isElimuJuu ? cheo : undefined,
         fani: isElimuJuu ? fani : undefined,
         institution_name: isElimuJuu ? getInstitutionLabel(institutionId, category) : undefined,
@@ -1135,6 +1148,29 @@ export default function RegisterContent() {
             </Label>
             <SquareChips
               options={TGS_GRADES}
+              value={salaryGrade ? [salaryGrade] : []}
+              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: ELIMU + NGAZI (Afya) ─────────── */}
+        {cur === 'elimu_ngazi' && (
+          <>
+            <p className={s.hint}>Jaza kiwango chako cha elimu na ngazi ya mshahara.</p>
+            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
+              Kiwango cha Elimu
+            </Label>
+            <SquareChips
+              options={AFYA_ELIMU_OPTS}
+              value={educationLevelFull ? [educationLevelFull] : []}
+              onToggle={(v) => setEducationLevelFull(educationLevelFull === v ? '' : v)}
+            />
+            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
+              Ngazi ya Mshahara (TGHS)
+            </Label>
+            <SquareChips
+              options={TGHS_GRADES}
               value={salaryGrade ? [salaryGrade] : []}
               onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
             />
