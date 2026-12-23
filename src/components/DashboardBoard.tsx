@@ -56,6 +56,7 @@ const CADRE_LABELS: Record<string, string> = {
   'AFISA_KILIMO': 'Afisa Kilimo', 'AFISA_MIFUGO': 'Afisa Mifugo',
   'BVM': 'Bwana Mifugo (BVM)', 'AFISA_UVUVI': 'Afisa Uvuvi',
   'AFISA_USHIRIKA': 'Afisa Ushirika', 'MHANDISI_KILIMO': 'Mhandisi wa Kilimo',
+  'AFISA_MAZINGIRA': 'Afisa Mazingira', 'MTAALAMU_MBEGU': 'Mtaalamu wa Mbegu',
 };
 const ELIMU_LABELS: Record<string, string> = {
   certificate: 'Cheti', diploma: 'Diploma', degree: 'Shahada',

@@ -30,8 +30,8 @@ import {
 } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
-const STEP_NAMES = ['Kwanza', 'Pili', 'Tatu', 'Nne', 'Tano', 'Sita', 'Saba'];
-const ORD = ['kwanza', 'pili', 'tatu', 'nne', 'tano', 'sita', 'saba'];
+const STEP_NAMES = ['Kwanza', 'Pili', 'Tatu', 'Nne', 'Tano', 'Sita', 'Saba', 'Nane'];
+const ORD = ['kwanza', 'pili', 'tatu', 'nne', 'tano', 'sita', 'saba', 'nane'];
 
 const YEARS: Opt[] = [
   { value: '1', label: 'Mwaka 1' },
@@ -177,6 +177,32 @@ const GENERAL_ELIMU_OPTS: Opt[] = [
   { value: 'masters', label: 'Uzamili (Masters)' },
 ];
 
+// ── Kilimo: elimu na ngazi ────────────────────────────────────────────
+const KILIMO_HIGH_CADRES = new Set(['BVM', 'MHANDISI_KILIMO']);
+const KILIMO_ELIMU_HIGH_OPTS: Opt[] = [
+  { value: 'degree', label: 'Shahada (Degree)' },
+  { value: 'masters', label: 'Uzamili (Masters)' },
+  { value: 'phd', label: 'Uzamivu (PhD)' },
+];
+const KILIMO_ELIMU_ALL_OPTS: Opt[] = [
+  { value: 'certificate', label: 'Cheti (Certificate)' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'degree', label: 'Shahada (Degree)' },
+  { value: 'masters', label: 'Uzamili (Masters)' },
+  { value: 'phd', label: 'Uzamivu (PhD)' },
+];
+function getKilimoElimuOpts(code: string): Opt[] {
+  return KILIMO_HIGH_CADRES.has(code) ? KILIMO_ELIMU_HIGH_OPTS : KILIMO_ELIMU_ALL_OPTS;
+}
+function getKilimoTgsGrades(level: string): Opt[] {
+  if (level === 'certificate') return TGS_GRADES.slice(0, 5);  // A–E
+  if (level === 'diploma')     return TGS_GRADES.slice(2, 7);  // C–G
+  if (level === 'degree')      return TGS_GRADES.slice(5, 10); // F–J
+  if (level === 'masters')     return TGS_GRADES.slice(7, 12); // H–L
+  if (level === 'phd')         return TGS_GRADES.slice(10, 16);// K–P
+  return TGS_GRADES;
+}
+
 // ── Cheo (title) by category ─────────────────────────────────────────
 const TCU_CHEO_OPTS: Opt[] = [
   { value: 'Tutorial Assistant', label: 'Tutorial Assistant' },
@@ -319,7 +345,7 @@ export default function RegisterContent() {
   /* Watumishi wa Umma: kada inachaguliwa ndani ya Hatua 2, kwa hiyo hatua ni 4 tu. */
   const UMMA_RE = /public|umma|utumishi/i;
   const isUmma = !!category && UMMA_RE.test(`${category} ${departments.find((d) => d.code === category)?.name ?? ''}`);
-  const skipKada = isKilimo || isUmma;
+  const skipKada = isUmma;
   const isTCU = category === 'tcu';
   const isNACTVET = category === 'nactvet';
   const isVETA = category === 'veta';
@@ -330,10 +356,11 @@ export default function RegisterContent() {
   const flow = useMemo(() => {
     if (isElimuJuu) return ['utambulisho', 'idara', 'fani', 'elimu', 'ngazi_cheo', 'kituo', 'lengo'];
     if (isLabTech) return ['utambulisho', 'idara', 'elimu', 'ngazi', 'kituo', 'lengo'];
-    if (isHealth) return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
-    if (skipKada) return ['utambulisho', 'idara', 'elimu_ngazi', 'kituo', 'lengo'];
+    if (isKilimo)  return ['utambulisho', 'idara', 'kada', 'kilimo_elimu', 'kilimo_ngazi', 'kituo', 'kilimo_lengo', 'miaka'];
+    if (isHealth)  return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
+    if (skipKada)  return ['utambulisho', 'idara', 'elimu_ngazi', 'kituo', 'lengo'];
     return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
-  }, [isElimuJuu, isLabTech, isHealth, skipKada]);
+  }, [isElimuJuu, isLabTech, isKilimo, isHealth, skipKada]);
   const cur = flow[step - 1] ?? 'utambulisho';
   const last = step === flow.length;
 
@@ -346,6 +373,10 @@ export default function RegisterContent() {
     ngazi_cheo: 'Cheo na Ngazi ya Mshahara',
     ngazi: 'Ngazi ya Mshahara',
     elimu_ngazi: 'Elimu na Ngazi ya Mshahara',
+    kilimo_elimu: 'Kiwango cha Elimu',
+    kilimo_ngazi: 'Ngazi ya Mshahara (TGS)',
+    kilimo_lengo: 'Unakotaka Kwenda',
+    miaka: 'Miaka ya Kazi',
     kituo: 'Kituo Chako cha Sasa',
     lengo: 'Unakotaka Kwenda',
   };
@@ -354,11 +385,13 @@ export default function RegisterContent() {
     ? ['Utambulisho', 'Idara', 'Fani', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
     : isLabTech
       ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
-      : isHealth
-        ? ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo']
-        : skipKada
-          ? ['Utambulisho', 'Idara', 'Elimu/Ngazi', 'Kituo', 'Lengo']
-          : ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo'];
+      : isKilimo
+        ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo', 'Miaka']
+        : isHealth
+          ? ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo']
+          : skipKada
+            ? ['Utambulisho', 'Idara', 'Elimu/Ngazi', 'Kituo', 'Lengo']
+            : ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo'];
 
   const cadre = cadres.find((c) => c.code === cadreCode);
   const needsSubjects = isEducation
@@ -648,6 +681,16 @@ export default function RegisterContent() {
         return !!salaryGrade;
       case 'elimu_ngazi':
         return !!educationLevelFull && !!salaryGrade;
+      case 'kilimo_elimu':
+        return !!educationLevelFull;
+      case 'kilimo_ngazi':
+        return !!salaryGrade;
+      case 'kilimo_lengo': {
+        const filled = dests.filter((d) => d.regionId);
+        return filled.length > 0 && filled.every((d) => d.districtIds.length > 0);
+      }
+      case 'miaka':
+        return true;
       case 'kituo':
         if (!curRegion) return false;
         if (isElimuJuu) return !!institutionId;
@@ -662,7 +705,7 @@ export default function RegisterContent() {
     cur, nameError, phoneError, altError, primaryCheck, altCheck, category, isHealth, sector,
     isEducation, educationLevel, isUmma, selectedSubjects.length, cadres.length, cadreCode, curRegion,
     isWizara, curFacility, curDistrict, years, dests, fani, educationLevelFull, salaryGrade, cheo,
-    isElimuJuu, institutionId,
+    isElimuJuu, institutionId, isKilimo,
   ]);
 
   function changeCategory(v: string) {
@@ -690,7 +733,11 @@ export default function RegisterContent() {
   }
 
   function changeCadre(v: string) {
-    if (v !== cadreCode) setSelectedSubjects([]);
+    if (v !== cadreCode) {
+      setSelectedSubjects([]);
+      setEducationLevelFull('');
+      setSalaryGrade('');
+    }
     setCadreCode(v);
   }
 
@@ -1174,6 +1221,125 @@ export default function RegisterContent() {
               value={salaryGrade ? [salaryGrade] : []}
               onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
             />
+          </>
+        )}
+
+        {/* ─────────── HATUA: KILIMO ELIMU ─────────── */}
+        {cur === 'kilimo_elimu' && (
+          <>
+            <p className={s.hint}>
+              {KILIMO_HIGH_CADRES.has(cadreCode)
+                ? 'BVM na Mhandisi wa Kilimo wanahitaji angalau Shahada.'
+                : 'Chagua kiwango chako cha elimu.'}
+            </p>
+            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
+              Kiwango cha Elimu
+            </Label>
+            <SquareChips
+              options={getKilimoElimuOpts(cadreCode)}
+              value={educationLevelFull ? [educationLevelFull] : []}
+              onToggle={(v) => {
+                const prev = educationLevelFull;
+                setEducationLevelFull(educationLevelFull === v ? '' : v);
+                if (prev !== v) setSalaryGrade('');
+              }}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: KILIMO NGAZI ─────────── */}
+        {cur === 'kilimo_ngazi' && (
+          <>
+            <p className={s.hint}>Ngazi inategemea elimu yako: {educationLevelFull || '—'}.</p>
+            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
+              Ngazi ya Mshahara (TGS)
+            </Label>
+            <SquareChips
+              options={getKilimoTgsGrades(educationLevelFull)}
+              value={salaryGrade ? [salaryGrade] : []}
+              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
+            />
+          </>
+        )}
+
+        {/* ─────────── HATUA: KILIMO LENGO ─────────── */}
+        {cur === 'kilimo_lengo' && (
+          <>
+            <p className={s.hint}>Chagua hadi mikoa 3 unayotaka kuhamia (Mkoa + Halmashauri).</p>
+            {dests.map((d, i) => (
+              <div key={i} className={s.target}>
+                <div className={s.targetHead}>
+                  <span className={s.num}>{i + 1}</span>
+                  <b>Lengo la {ORD[i] ?? i + 1}</b>
+                  {dests.length > 1 && (
+                    <button
+                      type="button"
+                      className={s.tgDel}
+                      aria-label="Futa lengo"
+                      onClick={() => {
+                        const kept = dests.filter((_, idx) => idx !== i);
+                        setDests(kept.length ? kept : [emptyDest()]);
+                      }}
+                    >
+                      <Icon name="xSquare" size={16} strokeWidth={2} />
+                    </button>
+                  )}
+                </div>
+                <Label icon="mapFold" err={attempted && !d.regionId ? 'Chagua mkoa' : null}>Mkoa</Label>
+                {!d.regionId ? (
+                  <RegionGrid
+                    options={regionOptions}
+                    value={null}
+                    hidden={dests.filter((_, idx) => idx !== i && !!dests[idx].regionId).map((dx) => String(dx.regionId))}
+                    onPick={(v) => updateDest(i, { regionId: Number(v), districtIds: [], anyDistrict: false, facilityIds: [] })}
+                  />
+                ) : (
+                  <Chosen
+                    icon="mapFold"
+                    text={regionName(d.regionId)}
+                    onChange={() => updateDest(i, { regionId: '', districtIds: [], anyDistrict: false, facilityIds: [] })}
+                  />
+                )}
+                {d.regionId !== '' && (
+                  <>
+                    <Label icon="mapPin" err={attempted && d.districtIds.length === 0 ? 'Chagua halmashauri' : null}>
+                      Halmashauri
+                    </Label>
+                    {d.districtIds.length > 0 ? (
+                      <Chosen
+                        icon="mapPin"
+                        text={(destDistricts[Number(d.regionId)] || []).find((x) => x.id === d.districtIds[0])?.name || ''}
+                        onChange={() => updateDest(i, { districtIds: [], anyDistrict: false })}
+                      />
+                    ) : (destDistricts[Number(d.regionId)] || []).length === 0 ? (
+                      <div className={s.loadRow}><span className={s.spin} /> Inapakia halmashauri...</div>
+                    ) : (
+                      <SquareChips
+                        options={(destDistricts[Number(d.regionId)] || []).map((x) => ({ value: String(x.id), label: x.name }))}
+                        value={[]}
+                        onToggle={(v) => updateDest(i, { districtIds: [Number(v)], anyDistrict: false })}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            ))}
+            {dests.length < 3 && dests.some((d) => d.regionId && d.districtIds.length > 0) && (
+              <button type="button" className={s.add} onClick={() => setDests([...dests, emptyDest()])}>
+                + Ongeza Mkoa Mwingine
+              </button>
+            )}
+          </>
+        )}
+
+        {/* ─────────── HATUA: MIAKA YA KAZI (Kilimo — mwisho) ─────────── */}
+        {cur === 'miaka' && (
+          <>
+            <p className={s.hint}>Umefanya kazi ya kilimo/mifugo kwa miaka mingapi?</p>
+            <Label icon="calendar">
+              Miaka ya Kazi <span className="text-brand-grey-400 font-normal">(hiari)</span>
+            </Label>
+            <YearsBand options={YEARS} value={years} onChange={setYears} />
           </>
         )}
 
