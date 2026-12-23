@@ -170,7 +170,7 @@ const PHTS_PTSS_GRADES: Opt[] = [
 const VTS_GRADES: Opt[] = [2,3,4,5,6,7,8].map(n => ({ value: `VTS ${n}`, label: `VTS ${n}` }));
 const TGS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].map(g => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
 const TGHS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H','I','J'].map(g => ({ value: `TGHS ${g}`, label: `TGHS ${g}` }));
-const AFYA_ELIMU_OPTS: Opt[] = [
+const GENERAL_ELIMU_OPTS: Opt[] = [
   { value: 'certificate', label: 'Cheti (Certificate)' },
   { value: 'diploma', label: 'Diploma' },
   { value: 'degree', label: 'Shahada (Degree)' },
@@ -331,8 +331,8 @@ export default function RegisterContent() {
     if (isElimuJuu) return ['utambulisho', 'idara', 'fani', 'elimu', 'ngazi_cheo', 'kituo', 'lengo'];
     if (isLabTech) return ['utambulisho', 'idara', 'elimu', 'ngazi', 'kituo', 'lengo'];
     if (isHealth) return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
-    if (skipKada) return ['utambulisho', 'idara', 'kituo', 'lengo'];
-    return ['utambulisho', 'idara', 'kada', 'kituo', 'lengo'];
+    if (skipKada) return ['utambulisho', 'idara', 'elimu_ngazi', 'kituo', 'lengo'];
+    return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
   }, [isElimuJuu, isLabTech, isHealth, skipKada]);
   const cur = flow[step - 1] ?? 'utambulisho';
   const last = step === flow.length;
@@ -357,8 +357,8 @@ export default function RegisterContent() {
       : isHealth
         ? ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo']
         : skipKada
-          ? ['Utambulisho', 'Idara', 'Kituo', 'Lengo']
-          : ['Utambulisho', 'Idara', 'Kada', 'Kituo', 'Lengo'];
+          ? ['Utambulisho', 'Idara', 'Elimu/Ngazi', 'Kituo', 'Lengo']
+          : ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo'];
 
   const cadre = cadres.find((c) => c.code === cadreCode);
   const needsSubjects = isEducation
@@ -819,8 +819,8 @@ export default function RegisterContent() {
         current_station,
         desired_destinations,
         years_of_service: years ? Number(years) : null,
-        education_level: (isElimuJuu || isLabTech || isHealth) ? educationLevelFull : undefined,
-        salary_grade: (isElimuJuu || isLabTech || isHealth) ? salaryGrade : undefined,
+        education_level: educationLevelFull || undefined,
+        salary_grade: salaryGrade || undefined,
         cheo: isElimuJuu ? cheo : undefined,
         fani: isElimuJuu ? fani : undefined,
         institution_name: isElimuJuu ? getInstitutionLabel(institutionId, category) : undefined,
@@ -1154,7 +1154,7 @@ export default function RegisterContent() {
           </>
         )}
 
-        {/* ─────────── HATUA: ELIMU + NGAZI (Afya) ─────────── */}
+        {/* ─────────── HATUA: ELIMU + NGAZI (Afya / Utawala / Kilimo) ─────────── */}
         {cur === 'elimu_ngazi' && (
           <>
             <p className={s.hint}>Jaza kiwango chako cha elimu na ngazi ya mshahara.</p>
@@ -1162,15 +1162,15 @@ export default function RegisterContent() {
               Kiwango cha Elimu
             </Label>
             <SquareChips
-              options={AFYA_ELIMU_OPTS}
+              options={GENERAL_ELIMU_OPTS}
               value={educationLevelFull ? [educationLevelFull] : []}
               onToggle={(v) => setEducationLevelFull(educationLevelFull === v ? '' : v)}
             />
             <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-              Ngazi ya Mshahara (TGHS)
+              Ngazi ya Mshahara {isHealth ? '(TGHS)' : '(TGS)'}
             </Label>
             <SquareChips
-              options={TGHS_GRADES}
+              options={isHealth ? TGHS_GRADES : TGS_GRADES}
               value={salaryGrade ? [salaryGrade] : []}
               onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
             />
