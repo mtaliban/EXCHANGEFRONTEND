@@ -72,7 +72,8 @@ export default function HaririWasifu() {
   const category = (profile?.category || "education") as string;
   const dept = category === "education" ? "Elimu" : category === "health" ? "Afya"
     : category === "tcu" ? "TCU" : category === "nactvet" ? "NACTVET"
-    : category === "veta" ? "VETA" : category === "utawala" ? "Utawala"
+    : category === "veta" ? "VETA"
+    : (category === "watumishi_wa_umma" || category === "utawala") ? "Watumishi wa Umma"
     : category === "kilimo" ? "Kilimo" : category;
 
   const isElimuJuu = ELIMU_JUU.includes(category);

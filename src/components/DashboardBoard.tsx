@@ -64,13 +64,14 @@ const ELIMU_LABELS: Record<string, string> = {
 };
 function cadreLabel(code: string): string { return CADRE_LABELS[code] || code || '—'; }
 function categoryLabel(cat: string): string {
-  if (cat === 'education') return 'Elimu';
-  if (cat === 'health') return 'Afya';
-  if (cat === 'utawala') return 'Utawala';
-  if (cat === 'kilimo') return 'Kilimo';
-  if (cat === 'tcu') return 'TCU (Elimu ya Juu)';
-  if (cat === 'nactvet') return 'NACTVET';
-  if (cat === 'veta') return 'VETA';
+  if (cat === 'education')          return 'Elimu';
+  if (cat === 'health')             return 'Afya';
+  if (cat === 'kilimo')             return 'Kilimo';
+  if (cat === 'watumishi_wa_umma')  return 'Watumishi wa Umma';
+  if (cat === 'utawala')            return 'Watumishi wa Umma'; // legacy
+  if (cat === 'tcu')                return 'TCU (Elimu ya Juu)';
+  if (cat === 'nactvet')            return 'NACTVET';
+  if (cat === 'veta')               return 'VETA';
   return cat || '—';
 }
 

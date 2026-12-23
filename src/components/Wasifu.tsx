@@ -23,8 +23,9 @@ function deptLabel(category: string, employment_sector?: string): string {
     if (employment_sector === "wizara_afya") return "Afya — Wizara ya Afya";
     return "Afya";
   }
-  if (category === "kilimo")  return "Kilimo na Ufugaji na Uvuvi";
-  if (category === "utawala") return "Watumishi wa Umma";
+  if (category === "kilimo")            return "Kilimo na Ufugaji na Uvuvi";
+  if (category === "watumishi_wa_umma") return "Watumishi wa Umma";
+  if (category === "utawala")           return "Watumishi wa Umma"; // legacy
   if (category === "tcu")     return "TCU (Elimu ya Juu)";
   if (category === "nactvet") return "NACTVET (Elimu ya Juu)";
   if (category === "veta")    return "VETA (Elimu ya Juu)";

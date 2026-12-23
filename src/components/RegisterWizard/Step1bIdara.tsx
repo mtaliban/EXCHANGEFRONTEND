@@ -35,10 +35,10 @@ const AFYA_SECTORS = [
 ];
 
 function deptDefaultIcon(code: string): string {
-  if (code === 'health')    return '🏥';
-  if (code === 'education') return '📚';
-  if (code === 'kilimo')    return '🌾';
-  if (code === 'utawala')   return '🏛';
+  if (code === 'health')             return '🏥';
+  if (code === 'education')          return '📚';
+  if (code === 'kilimo')             return '🌾';
+  if (code === 'watumishi_wa_umma')  return '🏛';
   return '📋';
 }
 
