@@ -34,6 +34,10 @@ function sliceTGS_LabTech(level: string): string[] {
   return ['B','C','D','E','F','G'];
 }
 
+const KILIMO_CADRES = new Set([
+  'AFISA_KILIMO','AFISA_MIFUGO','AFISA_UVUVI','AFISA_USHIRIKA','AFISA_MAZINGIRA','MTAALAMU_MBEGU',
+]);
+
 function sliceTGS_General(cadreCode: string | undefined, level: string): string[] {
   if (cadreCode === 'VEO' || cadreCode === 'MEO') {
     if (level === 'certificate') return ['B'];
@@ -46,9 +50,18 @@ function sliceTGS_General(cadreCode: string | undefined, level: string): string[
     if (level === 'degree')      return ['D','E','F'];
     if (level === 'masters' || level === 'phd') return ['E','F','G'];
   }
+  if (cadreCode === 'HRO' || cadreCode === 'AO') {
+    if (level === 'degree' || level === 'masters' || level === 'phd') return ['D','E','F','G'];
+  }
   if (cadreCode === 'BVM' || cadreCode === 'DAKTARI_MIFUGO' || cadreCode === 'MHANDISI_KILIMO') {
     if (level === 'degree')      return ['E','F','G','H'];
     if (level === 'masters' || level === 'phd') return ['F','G','H','I'];
+  }
+  if (cadreCode && KILIMO_CADRES.has(cadreCode)) {
+    if (level === 'certificate') return ['B'];
+    if (level === 'diploma')     return ['C','D'];
+    if (level === 'degree')      return ['D','E','F','G'];
+    if (level === 'masters' || level === 'phd') return ['E','F','G','H'];
   }
   if (level === 'certificate') return ['B','C'];
   if (level === 'diploma')     return ['C','D','E'];
