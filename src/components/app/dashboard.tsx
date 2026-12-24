@@ -415,6 +415,10 @@ export function TeacherCard({
           ? <b style={{ color: '#059669' }}>✓ Amepata</b>
           : <b style={{ color: '#d97706' }}>✗ Hajapata</b>}
         </span>
+        <span>Malipo: {c.is_verified === true
+          ? <b style={{ color: '#059669' }}>Amelipa</b>
+          : <b style={{ color: '#dc2626' }}>Hajalipia</b>}
+        </span>
       </div>
 
       {isEdu && !isMsingi && subjects.length > 0 && (
