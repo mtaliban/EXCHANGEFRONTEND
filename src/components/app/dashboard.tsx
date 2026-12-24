@@ -262,6 +262,7 @@ export function TeacherCard({
   const isEdu = c.category === "education";
   const dept = deptFull(c.category);
   const isHealth = c.category === "health";
+  const isMsingi = isEdu && /msingi/i.test(c.cadre_display || c.cadre_code || "");
   const rawKada = c.cadre_display || c.cadre_code || "";
   // Afya: "(ANO)" haziandikwi tena kwenye jina la kada — kifupi kipo kwenye kibandiko
   const kada = isHealth ? rawKada.replace(/\s*\([^)]*\)\s*$/, "").trim() : rawKada;
@@ -381,7 +382,7 @@ export function TeacherCard({
         </div>
       </div>
 
-      {isEdu && subjects.length > 0 && (
+      {isEdu && !isMsingi && subjects.length > 0 && (
         <div className={s.subjects}>
           <div className={s.subHead}>
             <span className={s.subIcon}>
