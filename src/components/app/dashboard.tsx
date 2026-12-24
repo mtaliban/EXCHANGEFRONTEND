@@ -349,6 +349,9 @@ export function TeacherCard({
               <b>{from.region_name || "—"}</b>
               {from.district_name && <span>, {from.district_name}</span>}
             </p>
+            {from.facility_name && (
+              <p style={{ fontSize: 10, color: '#6b7280', marginTop: 1 }}>{from.facility_name}</p>
+            )}
           </div>
         </div>
         <div className={cx(s.stop, s.stopTo)}>
