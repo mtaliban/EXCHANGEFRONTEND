@@ -389,12 +389,14 @@ export default function HaririWasifu() {
                 <input value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
               </label>
             </div>
-            <div>
-              <p className={s.eLabel}>Cheo / Wadhifa <em>(hiari)</em></p>
-              <label className={s.input}>
-                <input value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Mwalimu Mwandamizi" />
-              </label>
-            </div>
+            {isElimuJuu && (
+              <div>
+                <p className={s.eLabel}>Cheo / Wadhifa <em>(hiari)</em></p>
+                <label className={s.input}>
+                  <input value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Profesa Mwandamizi" />
+                </label>
+              </div>
+            )}
           </div>
 
           <p className={s.eLabel}>Hali ya Kubadilishana</p>
