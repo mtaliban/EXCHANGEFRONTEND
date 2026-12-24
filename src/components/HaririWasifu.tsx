@@ -389,15 +389,46 @@ export default function HaririWasifu() {
                 <input value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
               </label>
             </div>
-            {isElimuJuu && (
+            <div>
+              <p className={s.eLabel}>Kiwango cha Elimu <em>(hiari)</em></p>
+              <label className={s.input}>
+                <select value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
+                  <option value="">-- Chagua --</option>
+                  <option value="certificate">Cheti (Certificate)</option>
+                  <option value="diploma">Stashahada (Diploma)</option>
+                  <option value="degree">Shahada (Degree)</option>
+                  <option value="masters">Uzamili (Masters)</option>
+                  <option value="phd">Uzamivu (PhD)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          {isElimuJuu && (
+            <div className={s.eGrid}>
               <div>
                 <p className={s.eLabel}>Cheo / Wadhifa <em>(hiari)</em></p>
                 <label className={s.input}>
                   <input value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Profesa Mwandamizi" />
                 </label>
               </div>
-            )}
-          </div>
+              <div>
+                <p className={s.eLabel}>Fani / Utaalamu <em>(hiari)</em></p>
+                <label className={s.input}>
+                  <input value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi wa Kompyuta" />
+                </label>
+              </div>
+            </div>
+          )}
+
+          {isElimuJuu && (
+            <>
+              <p className={s.eLabel}>Jina la Taasisi <em>(chuo)</em></p>
+              <label className={s.input}>
+                <input value={institutionName} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Mfano: Chuo Kikuu cha Dar es Salaam" />
+              </label>
+            </>
+          )}
 
           <p className={s.eLabel}>Hali ya Kubadilishana</p>
           <div className={s.eSeg}>
@@ -409,36 +440,6 @@ export default function HaririWasifu() {
                 onClick={() => setHasMatch(hasMatch === v ? "" : v as "amepata" | "hajapata")}>{l}</button>
             ))}
           </div>
-
-          {isElimuJuu && (
-            <>
-              <p className={s.eLabel}>Jina la Taasisi <em>(chuo)</em></p>
-              <label className={s.input}>
-                <input value={institutionName} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Mfano: Chuo Kikuu cha Dar es Salaam" />
-              </label>
-
-              <div className={s.eGrid}>
-                <div>
-                  <p className={s.eLabel}>Fani / Utaalamu <em>(hiari)</em></p>
-                  <label className={s.input}>
-                    <input value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi wa Kompyuta" />
-                  </label>
-                </div>
-                <div>
-                  <p className={s.eLabel}>Kiwango cha Elimu <em>(hiari)</em></p>
-                  <label className={s.input}>
-                    <select value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
-                      <option value="">-- Chagua --</option>
-                      <option value="diploma">Stashahada</option>
-                      <option value="degree">Shahada</option>
-                      <option value="masters">Uzamili</option>
-                      <option value="phd">Uzamivu (PhD)</option>
-                    </select>
-                  </label>
-                </div>
-              </div>
-            </>
-          )}
         </Section>
 
         <div className={s.eFoot}>

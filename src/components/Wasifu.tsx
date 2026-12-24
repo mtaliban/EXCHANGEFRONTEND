@@ -49,17 +49,29 @@ function Table({ title, rows }: { title: string; rows: [string, React.ReactNode]
 export default function Wasifu() {
   const { user } = useAuth();
   const [profile, setProfile] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getMyProfile().then(setProfile).catch(() => {});
+    getMyProfile()
+      .then(setProfile)
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
-  const p: any = profile || user || {};
+  // Tumia profile kutoka API — user (auth store) hana salary_grade/education_level/has_match
+  const p: any = profile || (loading ? {} : user || {});
   const station = p.current_station || {};
   const dests: any[] = p.desired_destinations || [];
 
   const isElimuJuu = ["tcu", "nactvet", "veta"].includes(p.category || "");
-  const hasNgazi = !!(p.salary_grade || p.education_level || p.years_of_service || p.cheo || p.fani || p.institution_name);
+
+  if (loading) {
+    return (
+      <div className={s.wrap}>
+        <div className={s.loading}><span className={s.spin} /> Inapakia wasifu...</div>
+      </div>
+    );
+  }
 
   return (
     <div className={s.wrap}>
@@ -83,24 +95,30 @@ export default function Wasifu() {
         ]}
       />
 
-      {/* B. Taaluma na Ngazi — onyesha kama kuna data yoyote */}
-      {hasNgazi && (
-        <Table
-          title="B. Taaluma na Ngazi"
-          rows={[
-            ...(p.education_level ? [["Kiwango cha Elimu", ELIMU_LABELS[p.education_level] || p.education_level] as [string, React.ReactNode]] : []),
-            ...(p.salary_grade    ? [["Ngazi ya Mshahara", p.salary_grade] as [string, React.ReactNode]] : []),
-            ...(p.cheo            ? [["Cheo cha Kazi",     p.cheo] as [string, React.ReactNode]] : []),
-            ...(p.fani            ? [["Fani / Utaalamu",   p.fani] as [string, React.ReactNode]] : []),
-            ...(isElimuJuu && p.institution_name ? [["Jina la Chuo", p.institution_name] as [string, React.ReactNode]] : []),
-            ...(p.years_of_service != null ? [["Miaka ya Kazi", p.years_of_service >= 3 ? "3+" : String(p.years_of_service)] as [string, React.ReactNode]] : []),
-          ]}
-        />
-      )}
+      {/* B. Taaluma na Ngazi — inaonyeshwa DAIMA */}
+      <Table
+        title="B. Taaluma na Ngazi"
+        rows={[
+          ...(p.education_level ? [["Kiwango cha Elimu", ELIMU_LABELS[p.education_level] || p.education_level] as [string, React.ReactNode]] : []),
+          ...(p.salary_grade    ? [["Ngazi ya Mshahara", p.salary_grade] as [string, React.ReactNode]] : []),
+          ...(p.cheo            ? [["Cheo cha Kazi",     p.cheo] as [string, React.ReactNode]] : []),
+          ...(p.fani            ? [["Fani / Utaalamu",   p.fani] as [string, React.ReactNode]] : []),
+          ...(isElimuJuu && p.institution_name ? [["Jina la Chuo", p.institution_name] as [string, React.ReactNode]] : []),
+          ...(p.years_of_service != null ? [["Miaka ya Kazi", p.years_of_service >= 3 ? "3+" : String(p.years_of_service)] as [string, React.ReactNode]] : []),
+          ["Hali ya Kubadilishana", p.has_match === "amepata"
+            ? <b style={{ color: "#059669" }}>✓ Amepata</b>
+            : p.has_match === "hajapata"
+              ? <b style={{ color: "#d97706" }}>✗ Hajapata</b>
+              : <em className={s.pNone}>Haijawekwa</em>] as [string, React.ReactNode],
+          ["Malipo", p.is_verified === true
+            ? <b style={{ color: "#059669" }}>✓ Amelipa</b>
+            : <b style={{ color: "#dc2626" }}>✗ Hajalipia</b>] as [string, React.ReactNode],
+        ]}
+      />
 
       {/* C. Kituo cha Sasa */}
       <Table
-        title={`${hasNgazi ? "C" : "B"}. Kituo cha Sasa`}
+        title="C. Kituo cha Sasa"
         rows={[
           ["Mkoa",   station.region_name || "—"],
           ["Wilaya", station.district_name || "—"],
@@ -110,7 +128,7 @@ export default function Wasifu() {
 
       {/* D. Ninataka Kwenda */}
       <Table
-        title={`${hasNgazi ? "D" : "C"}. Ninataka Kwenda`}
+        title="D. Ninataka Kwenda"
         rows={
           dests.length
             ? dests.map(
