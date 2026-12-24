@@ -396,7 +396,7 @@ export function TeacherCard({
         </div>
       </div>
 
-      {/* Meta: Ngazi · Elimu · Hali · Idara (Afya) · Cheo (ElimuJuu) */}
+      {/* Meta: Ngazi · Elimu · Hali · Idara (Afya) · Cheo (ElimuJuu) · Malipo */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 12px', fontSize: 10, color: '#6b7280', lineHeight: 1.6 }}>
         {c.salary_grade && (
           <span>Ngazi: <b style={{ color: '#111827' }}>{c.salary_grade}</b></span>
