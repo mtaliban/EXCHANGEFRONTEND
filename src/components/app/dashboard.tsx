@@ -382,6 +382,24 @@ export function TeacherCard({
         </div>
       </div>
 
+      {/* Meta: Ngazi · Elimu · Hali */}
+      {(c.salary_grade || c.education_level || c.has_match) && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 12px', fontSize: 10, color: '#6b7280', lineHeight: 1.4 }}>
+          {c.salary_grade && (
+            <span>Ngazi: <b style={{ color: '#111827' }}>{c.salary_grade}</b></span>
+          )}
+          {c.education_level && (
+            <span>Elimu: <b style={{ color: '#111827' }}>
+              {({ certificate:'Cheti', diploma:'Diploma', degree:'Shahada', masters:'Uzamili', phd:'Uzamivu', primary:'Msingi', secondary:'Sekondari' } as Record<string,string>)[c.education_level] ?? c.education_level}
+            </b></span>
+          )}
+          <span>Hali: {c.has_match === 'amepata'
+            ? <b style={{ color: '#059669' }}>✓ Amepata</b>
+            : <b style={{ color: '#d97706' }}>✗ Hajapata</b>}
+          </span>
+        </div>
+      )}
+
       {isEdu && !isMsingi && subjects.length > 0 && (
         <div className={s.subjects}>
           <div className={s.subHead}>
