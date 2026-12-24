@@ -262,6 +262,7 @@ export function TeacherCard({
   const isEdu = c.category === "education";
   const dept = deptFull(c.category);
   const isHealth = c.category === "health";
+  const isElimuJuu = ['tcu', 'nactvet', 'veta'].includes(c.category || '');
   const isMsingi = isEdu && /msingi/i.test(c.cadre_display || c.cadre_code || "");
   const rawKada = c.cadre_display || c.cadre_code || "";
   // Afya: "(ANO)" haziandikwi tena kwenye jina la kada — kifupi kipo kwenye kibandiko
@@ -318,6 +319,16 @@ export function TeacherCard({
             <p className={s.tSub}>
               <span className={s.tKada}>{kada}</span>
               {codeLabel && <span className={s.kCode}>{codeLabel}</span>}
+            </p>
+          )}
+          {c.institution_name && (
+            <p style={{ fontSize: 11, color: '#6b7280', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              🏛 {c.institution_name}
+            </p>
+          )}
+          {c.fani && (
+            <p style={{ fontSize: 10, color: '#9ca3af', fontStyle: 'italic', marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {c.fani}
             </p>
           )}
         </div>
@@ -382,23 +393,29 @@ export function TeacherCard({
         </div>
       </div>
 
-      {/* Meta: Ngazi · Elimu · Hali */}
-      {(c.salary_grade || c.education_level || c.has_match) && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 12px', fontSize: 10, color: '#6b7280', lineHeight: 1.4 }}>
-          {c.salary_grade && (
-            <span>Ngazi: <b style={{ color: '#111827' }}>{c.salary_grade}</b></span>
-          )}
-          {c.education_level && (
-            <span>Elimu: <b style={{ color: '#111827' }}>
-              {({ certificate:'Cheti', diploma:'Diploma', degree:'Shahada', masters:'Uzamili', phd:'Uzamivu', primary:'Msingi', secondary:'Sekondari' } as Record<string,string>)[c.education_level] ?? c.education_level}
-            </b></span>
-          )}
-          <span>Hali: {c.has_match === 'amepata'
-            ? <b style={{ color: '#059669' }}>✓ Amepata</b>
-            : <b style={{ color: '#d97706' }}>✗ Hajapata</b>}
-          </span>
-        </div>
-      )}
+      {/* Meta: Ngazi · Elimu · Hali · Idara (Afya) · Cheo (ElimuJuu) */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 12px', fontSize: 10, color: '#6b7280', lineHeight: 1.6 }}>
+        {c.salary_grade && (
+          <span>Ngazi: <b style={{ color: '#111827' }}>{c.salary_grade}</b></span>
+        )}
+        {c.education_level && (
+          <span>Elimu: <b style={{ color: '#111827' }}>
+            {({ certificate:'Cheti', diploma:'Diploma', degree:'Shahada', masters:'Uzamili', phd:'Uzamivu', primary:'Msingi', secondary:'Sekondari' } as Record<string,string>)[c.education_level] ?? c.education_level}
+          </b></span>
+        )}
+        {isElimuJuu && c.cheo && (
+          <span>Cheo: <b style={{ color: '#111827' }}>{c.cheo}</b></span>
+        )}
+        {isHealth && c.employment_sector && (
+          <span>Idara: <b style={{ color: '#111827' }}>
+            {c.employment_sector === 'wizara_afya' ? 'Wizara' : c.employment_sector === 'tamisemi' ? 'TAMISEMI' : c.employment_sector}
+          </b></span>
+        )}
+        <span>Hali: {c.has_match === 'amepata'
+          ? <b style={{ color: '#059669' }}>✓ Amepata</b>
+          : <b style={{ color: '#d97706' }}>✗ Hajapata</b>}
+        </span>
+      </div>
 
       {isEdu && !isMsingi && subjects.length > 0 && (
         <div className={s.subjects}>
