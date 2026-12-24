@@ -297,7 +297,7 @@ export default function AdminAnnouncementsPage() {
           Tuma SMS kwa Watumiaji
         </h1>
         <p className="text-brand-grey-500 text-sm mt-1">
-          SMS zitatumwa moja kwa moja kwa simu za watumiaji kupitia Africa's Talking.
+          SMS zitatumwa moja kwa moja kwa simu za watumiaji kupitia Africa&apos;s Talking.
         </p>
       </div>
 
