@@ -8,7 +8,7 @@ export interface AuthUser {
   user_id: string;
   full_name: string;
   phone_primary: string;
-  category?: 'health' | 'education';
+  category?: string;
   cadre_code?: string;
   cadre_display?: string;
   current_station?: any;

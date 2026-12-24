@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { getMe } from '@/lib/api';
+import { getMe, getNeedsPrompt } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
+import { ProfileGateModal, HasMatchPromptModal } from '@/components/PromptModals';
 
 /**
  * Optimistic auth: if we have token+user in the store, render children immediately.
@@ -23,6 +24,11 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const verifiedRef = useRef(false);
   const [hydrated, setHydrated] = useState(() => useAuth.persist.hasHydrated());
+  const [promptData, setPromptData] = useState<{
+    needs_profile_completion: boolean;
+    needs_has_match_prompt: boolean;
+    missing_fields: string[];
+  } | null>(null);
 
   // Wait for localStorage rehydration before checking auth
   useEffect(() => {
@@ -62,7 +68,12 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     if (!token || verifiedRef.current) return;
     verifiedRef.current = true;
     getMe()
-      .then((me) => setUser(me))
+      .then((me) => {
+        setUser(me);
+        if (!me.is_admin) {
+          getNeedsPrompt().then(setPromptData).catch(() => {});
+        }
+      })
       .catch(() => {
         verifiedRef.current = false;
         logout();
@@ -98,5 +109,24 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  // Show profile gate modal first, then has_match prompt
+  const showProfileGate = !!(promptData?.needs_profile_completion && promptData.missing_fields.length > 0);
+  const showHasMatchPrompt = !showProfileGate && !!promptData?.needs_has_match_prompt;
+
+  return (
+    <>
+      {children}
+      {showProfileGate && (
+        <ProfileGateModal
+          missingFields={promptData!.missing_fields}
+          onDone={() => setPromptData((p) => p ? { ...p, needs_profile_completion: false, missing_fields: [] } : p)}
+        />
+      )}
+      {showHasMatchPrompt && (
+        <HasMatchPromptModal
+          onDone={() => setPromptData((p) => p ? { ...p, needs_has_match_prompt: false } : p)}
+        />
+      )}
+    </>
+  );
 }

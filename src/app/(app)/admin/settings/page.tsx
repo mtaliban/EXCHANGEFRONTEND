@@ -5,8 +5,10 @@ import {
   getContactSettings, updateContactSettings,
   getProfileGateSettings, updateProfileGateSettings,
   notifyIncompleteProfiles,
+  getHasMatchPromptSettings, updateHasMatchPromptSettings,
+  getBoardFilterSettings, updateBoardFilterSettings,
 } from '@/lib/api';
-import { Settings, Shield, Bell, CheckCircle2, AlertTriangle, Loader2, Send } from 'lucide-react';
+import { Settings, Shield, Bell, CheckCircle2, AlertTriangle, Loader2, Send, Users } from 'lucide-react';
 
 function Toggle({ enabled, onChange, disabled }: { enabled: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
@@ -34,9 +36,21 @@ export default function AdminSettingsPage() {
   const [notifying, setNotifying] = useState(false);
   const [notifyResult, setNotifyResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
+  // ── has_match prompt ──
+  const [hmpEnabled, setHmpEnabled] = useState(false);
+  const [savingHmp, setSavingHmp] = useState(false);
+  const [hmpResult, setHmpResult] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  // ── board filter ──
+  const [hideWamepata, setHideWamepata] = useState(false);
+  const [savingBf, setSavingBf] = useState(false);
+  const [bfResult, setBfResult] = useState<{ ok: boolean; msg: string } | null>(null);
+
   useEffect(() => {
     getContactSettings().then((d) => setRequirePayment(d.require_payment)).catch(() => {});
     getProfileGateSettings().then((d) => { setGateEnabled(d.enabled); setGateMessage(d.message || ''); }).catch(() => {});
+    getHasMatchPromptSettings().then((d) => setHmpEnabled(d.enabled)).catch(() => {});
+    getBoardFilterSettings().then((d) => setHideWamepata(d.hide_wamepata)).catch(() => {});
   }, []);
 
   async function saveContact() {
@@ -55,6 +69,24 @@ export default function AdminSettingsPage() {
       setGateResult({ ok: true, msg: 'Imehifadhiwa ✓' });
     } catch { setGateResult({ ok: false, msg: 'Imeshindwa kuhifadhi' }); }
     finally { setSavingGate(false); }
+  }
+
+  async function saveHmp() {
+    setSavingHmp(true); setHmpResult(null);
+    try {
+      await updateHasMatchPromptSettings(hmpEnabled);
+      setHmpResult({ ok: true, msg: 'Imehifadhiwa ✓' });
+    } catch { setHmpResult({ ok: false, msg: 'Imeshindwa kuhifadhi' }); }
+    finally { setSavingHmp(false); }
+  }
+
+  async function saveBf() {
+    setSavingBf(true); setBfResult(null);
+    try {
+      await updateBoardFilterSettings(hideWamepata);
+      setBfResult({ ok: true, msg: 'Imehifadhiwa ✓' });
+    } catch { setBfResult({ ok: false, msg: 'Imeshindwa kuhifadhi' }); }
+    finally { setSavingBf(false); }
   }
 
   async function sendNotifyIncomplete() {
@@ -166,6 +198,66 @@ export default function AdminSettingsPage() {
             <span className={`text-xs font-semibold flex items-center gap-1 ${notifyResult.ok ? 'text-green-600' : 'text-brand-red'}`}>
               {notifyResult.ok ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
               {notifyResult.msg}
+            </span>
+          )}
+        </div>
+      </section>
+
+      {/* ── has_match Prompt ── */}
+      <section className="bg-white rounded-2xl border border-brand-grey-200 p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2 mb-1">
+          <Users size={18} className="text-green-600" />
+          <h2 className="font-bold text-brand-grey-900">Swali la Kupata Mwenzi</h2>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-sm font-semibold text-brand-grey-800">Uliza &quot;Umepata mtu wa kubadilishana?&quot; akiingia</div>
+            <div className="text-xs text-brand-grey-500 mt-0.5">
+              Kama imewashwa: watumiaji wanaoingia kwa mara ya kwanza (au ambao hawakujibu) wataulizwa kama wamepata mtu wa kubadilishana.
+            </div>
+          </div>
+          <Toggle enabled={hmpEnabled} onChange={setHmpEnabled} disabled={savingHmp} />
+        </div>
+        <div className="flex items-center gap-3">
+          <button onClick={saveHmp} disabled={savingHmp}
+            className="btn-primary text-sm px-4 flex items-center gap-1.5">
+            {savingHmp ? <Loader2 size={14} className="animate-spin" /> : null}
+            Hifadhi
+          </button>
+          {hmpResult && (
+            <span className={`text-xs font-semibold flex items-center gap-1 ${hmpResult.ok ? 'text-green-600' : 'text-brand-red'}`}>
+              {hmpResult.ok ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+              {hmpResult.msg}
+            </span>
+          )}
+        </div>
+      </section>
+
+      {/* ── Board Filter ── */}
+      <section className="bg-white rounded-2xl border border-brand-grey-200 p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2 mb-1">
+          <Shield size={18} className="text-purple-500" />
+          <h2 className="font-bold text-brand-grey-900">Chujio la Dashboard (Wamepata)</h2>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-sm font-semibold text-brand-grey-800">Ficha waliokwisha pata kutoka dashboard</div>
+            <div className="text-xs text-brand-grey-500 mt-0.5">
+              Kama imewashwa: watumiaji walioweka &quot;Nimepata mtu&quot; hawataonekana kwenye orodha ya dashboard ya wengine.
+            </div>
+          </div>
+          <Toggle enabled={hideWamepata} onChange={setHideWamepata} disabled={savingBf} />
+        </div>
+        <div className="flex items-center gap-3">
+          <button onClick={saveBf} disabled={savingBf}
+            className="btn-primary text-sm px-4 flex items-center gap-1.5">
+            {savingBf ? <Loader2 size={14} className="animate-spin" /> : null}
+            Hifadhi
+          </button>
+          {bfResult && (
+            <span className={`text-xs font-semibold flex items-center gap-1 ${bfResult.ok ? 'text-green-600' : 'text-brand-red'}`}>
+              {bfResult.ok ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+              {bfResult.msg}
             </span>
           )}
         </div>

@@ -1,6 +1,5 @@
 'use client';
 
-import AnnouncementBanner from '@/components/AnnouncementBanner';
 import TeacherDashboard from '@/components/TeacherDashboard';
 
 const WA_GROUP_LINK = 'https://chat.whatsapp.com/BobgTeOYemIKJCkUFxoBZm?s=cl&p=a&mlu=4&ilr=4';
@@ -8,9 +7,6 @@ const WA_GROUP_LINK = 'https://chat.whatsapp.com/BobgTeOYemIKJCkUFxoBZm?s=cl&p=a
 export default function DashboardPage() {
   return (
     <div className="p-4 md:p-6">
-      {/* ═══ MATANGAZO — juu ya dashboard pekee; mtu aamue kuyafungua ═══ */}
-      <AnnouncementBanner />
-
       {/* ═══ DASHIBODI YA WALIMU — kadi ya karibu, muhtasari, kuchuja, kadi za walimu ═══ */}
       <TeacherDashboard />
 

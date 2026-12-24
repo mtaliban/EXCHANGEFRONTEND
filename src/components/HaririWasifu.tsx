@@ -56,8 +56,6 @@ export default function HaririWasifu() {
   const [fani, setFani] = useState("");
   const [institutionName, setInstitutionName] = useState("");
   const [educationLevel, setEducationLevel] = useState("");
-  const [dmomba, setDmomba] = useState("");
-  const [njiaArifa, setNjiaArifa] = useState("");
   const [hasMatch, setHasMatch] = useState<"" | "amepata" | "hajapata">("");
 
   const [regions, setRegions] = useState<Region[]>([]);
@@ -110,8 +108,6 @@ export default function HaririWasifu() {
         setFani(p.fani || "");
         setInstitutionName(p.institution_name || "");
         setEducationLevel(p.education_level || "");
-        setDmomba(p.dmomba || "");
-        setNjiaArifa(p.njia_arifa || "");
         const hm = p.has_match;
         setHasMatch(hm === "amepata" || hm === "hajapata" ? hm : "");
       })
@@ -220,8 +216,6 @@ export default function HaririWasifu() {
         fani: fani.trim() || null,
         institution_name: institutionName.trim() || null,
         education_level: educationLevel || null,
-        dmomba: dmomba || null,
-        njia_arifa: njiaArifa || null,
       });
 
       if (hasMatch) {
@@ -279,14 +273,6 @@ export default function HaririWasifu() {
                 <input type="tel" inputMode="tel" value={simu2} onChange={(e) => setSimu2(e.target.value)} placeholder="07XX XXX XXX" />
               </label>
             </div>
-          </div>
-
-          <p className={s.eLabel}>Njia ya Arifa</p>
-          <div className={s.eSeg}>
-            {[{ v: "sms", l: "SMS" }, { v: "whatsapp", l: "WhatsApp" }].map(({ v, l }) => (
-              <button type="button" key={v} className={cx(njiaArifa === v && s.eSegOn)}
-                onClick={() => setNjiaArifa(v)}>{l}</button>
-            ))}
           </div>
 
           <p className={s.eLabel}>Idara</p>

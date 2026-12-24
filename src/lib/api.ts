@@ -499,10 +499,10 @@ export const updateProfile = (body: {
   fani?: string | null;
   institution_name?: string | null;
   education_level?: string | null;
-  dmomba?: string | null;
-  njia_arifa?: string | null;
+  years_of_service?: number | null;
 }) =>
   client.patch(`${USER}/users/me`, body).then((r) => r.data);
+export const updateMyProfile = updateProfile;
 export const changeMyPassword = (current_password: string, new_password: string) =>
   client.post<{ ok: boolean; message: string }>(`${USER}/users/me/password`, { current_password, new_password }).then((r) => r.data);
 export const setMatchStatus = (has_match: 'amepata' | 'hajapata') =>
@@ -795,6 +795,18 @@ export const updateProfileGateSettings = (body: { enabled: boolean; message?: st
   client.put<{ ok: boolean; enabled: boolean }>(`${ADMIN}/admin/settings/profile-gate`, body).then((r) => r.data);
 export const notifyIncompleteProfiles = () =>
   client.post<{ ok: boolean; total_users: number; sent: number }>(`${ADMIN}/admin/notify-incomplete`).then((r) => r.data);
+export const getHasMatchPromptSettings = () =>
+  client.get<{ enabled: boolean }>(`${ADMIN}/admin/settings/has-match-prompt`).then((r) => r.data);
+export const updateHasMatchPromptSettings = (enabled: boolean) =>
+  client.put<{ ok: boolean; enabled: boolean }>(`${ADMIN}/admin/settings/has-match-prompt`, { enabled }).then((r) => r.data);
+export const getBoardFilterSettings = () =>
+  client.get<{ hide_wamepata: boolean }>(`${ADMIN}/admin/settings/board-filter`).then((r) => r.data);
+export const updateBoardFilterSettings = (hide_wamepata: boolean) =>
+  client.put<{ ok: boolean; hide_wamepata: boolean }>(`${ADMIN}/admin/settings/board-filter`, { hide_wamepata }).then((r) => r.data);
+export const getNeedsPrompt = () =>
+  client.get<{ needs_profile_completion: boolean; needs_has_match_prompt: boolean; missing_fields: string[] }>(`${USER}/users/me/needs-prompt`).then((r) => r.data);
+export const getAdminWamepata = (params?: { limit?: number; category?: string }) =>
+  client.get<{ total: number; users: any[] }>(`${ADMIN}/admin/users/wamepata`, { params }).then((r) => r.data);
 export const getAdminUserContacts = (params?: Record<string, any>) =>
   client.get<{ total: number; page: number; limit: number; users: any[] }>(`${ADMIN}/admin/contacts`, { params }).then((r) => r.data);
 export const sendContactsBulkSms = (body: any) =>
@@ -830,8 +842,26 @@ export interface Announcement {
   recipient_count?: number;
   dismissed?: boolean;
 }
-export const sendAnnouncement = (body: { title: string; message: string; audience: string; target_user_id?: string; send_sms?: boolean; sms_message?: string; link?: string }) =>
-  client.post(`${API}/admin/announcements`, body).then((r) => r.data);
+export interface AnnouncementPayload {
+  title: string;
+  message: string;
+  link?: string;
+  audiences?: string[];
+  audience?: string;
+  target_user_id?: string;
+  channels?: string[];
+  destination_region_ids?: number[];
+  registered_from?: string;
+  registered_to?: string;
+  has_match_filter?: string;
+  is_verified_filter?: boolean;
+  employment_sector_filter?: string;   // wizara_afya | tamisemi
+  cadre_codes_filter?: string[];       // ["VEO","MEO"] | ["TEACHER_PRIMARY"] etc.
+}
+export const sendAnnouncement = (body: AnnouncementPayload) =>
+  client.post<{ announcement_id: string; sent_to: number }>(`${API}/admin/announcements`, body).then((r) => r.data);
+export const previewAnnouncement = (body: AnnouncementPayload) =>
+  client.post<{ count: number }>(`${API}/admin/announcements/preview`, body).then((r) => r.data);
 export const getActiveAnnouncements = (bypassCache = false) =>
   client.get<{ count: number; announcements: Announcement[] }>(`${API}/announcements/active`, { bypassCache } as any).then((r) => r.data);
 export const getAnnouncementUnread = (bypassCache = false) =>
@@ -844,6 +874,8 @@ export const adminResendAnnouncement = (announcement_id: string) =>
   client.post<{ announcement_id: string; sent_to: number }>(`${API}/admin/announcements/${announcement_id}/resend`).then((r) => r.data);
 export const adminDeleteAnnouncement = (announcement_id: string) =>
   client.delete<{ ok: boolean }>(`${API}/admin/announcements/${announcement_id}`).then((r) => r.data);
+export const adminDeleteAllAnnouncements = () =>
+  client.delete<{ ok: boolean; deleted: number }>(`${API}/admin/announcements`).then((r) => r.data);
 
 export const MSG_WS_URL = () => WS_URL;
 
