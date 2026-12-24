@@ -404,13 +404,24 @@ export default function AdminUsersPage() {
                 ? <span className="text-[10px] font-bold text-white bg-emerald-500 px-1.5 py-0.5 rounded-full flex-shrink-0">✓</span>
                 : <span className="text-[10px] font-bold text-white bg-red-400 px-1.5 py-0.5 rounded-full flex-shrink-0">✗</span>}
             </div>
-            {/* Safu ya kati: kada · mkoa · hali — badges ya taarifa tu */}
+            {/* Safu ya kati: kada · ngazi · mkoa · hali — badges ya taarifa tu */}
             <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
               {u.cadre_code && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-blue-50 text-brand-blue-700 text-[11px] font-semibold">
-                  <BookOpen size={10} />{u.cadre_code}
+                  <BookOpen size={10} />{u.cadre_display || u.cadre_code}
                 </span>
               )}
+              {u.salary_grade && (
+                <span className="text-[10px] font-bold bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded">{u.salary_grade}</span>
+              )}
+              {u.education_level && (
+                <span className="text-[10px] font-semibold bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded">
+                  {{ diploma: 'Diploma', degree: 'Shahada', masters: 'Masters', phd: 'PhD', certificate: 'Cheti' }[u.education_level as string] ?? u.education_level}
+                </span>
+              )}
+              {u.has_match === 'amepata'
+                ? <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded">✓ Amepata</span>
+                : !u.is_admin && <span className="text-[10px] font-semibold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded">✗ Hajapata</span>}
               {u.current_station?.region_name && (
                 <span className="text-[11px] text-brand-grey-500">{u.current_station.region_name}</span>
               )}
@@ -963,8 +974,6 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
           {user.fani && row('Fani / Utaalamu', user.fani)}
           {user.institution_name && row('Taasisi / Chuo', user.institution_name)}
           {user.education_level && row('Kiwango cha Elimu', user.education_level)}
-          {user.dmomba && row('Jinsia', user.dmomba === 'M' ? 'Mme' : user.dmomba === 'F' ? 'Mke' : user.dmomba)}
-          {user.njia_arifa && row('Njia ya Arifa', user.njia_arifa)}
           {!user.is_admin && row(t('admin.region'), st.region_name)}
           {!user.is_admin && row(t('admin.district'), st.district_name)}
           {!user.is_admin && st.facility_name && row(t('admin.facility'), st.facility_name)}
@@ -1042,13 +1051,11 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [is_verified, setVerified] = useState(!!user.is_verified);
   const [is_admin, setAdmin] = useState(!!user.is_admin);
   const [new_password, setNewPassword] = useState('');
+  const [employment_sector, setEmploymentSector] = useState(user.employment_sector || '');
   const [salary_grade, setSalaryGrade] = useState(user.salary_grade || '');
-  const [cheo, setCheo] = useState(user.cheo || '');
   const [fani, setFani] = useState(user.fani || '');
   const [institution_name, setInstitutionName] = useState(user.institution_name || '');
   const [education_level, setEducationLevel] = useState(user.education_level || '');
-  const [dmomba, setDmomba] = useState(user.dmomba || '');
-  const [njia_arifa, setNjiaArifa] = useState(user.njia_arifa || '');
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
@@ -1108,13 +1115,11 @@ function EditUserModal({ user, onClose, onSaved }: any) {
         phone_alt: phone_alt || null, category, cadre_code,
         subjects: subjects.length ? subjects : [],
         status, is_verified, is_admin,
+        employment_sector: employment_sector || null,
         salary_grade: salary_grade || null,
-        cheo: cheo || null,
         fani: fani || null,
         institution_name: institution_name || null,
         education_level: education_level || null,
-        dmomba: dmomba || null,
-        njia_arifa: njia_arifa || null,
       };
       if (email) changes.email = email;
       if (new_password) changes.new_password = new_password;
@@ -1187,6 +1192,15 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                   {cadres.map((c) => <option key={c.code} value={c.code}>{c.display_name}</option>)}
                 </select>
               </div>
+              {category === 'health' && (
+                <div><label className="label">Sekta ya Afya</label>
+                  <select className="input" value={employment_sector} onChange={(e) => setEmploymentSector(e.target.value)}>
+                    <option value="">--</option>
+                    <option value="tamisemi">TAMISEMI</option>
+                    <option value="wizara_afya">Wizara ya Afya</option>
+                  </select>
+                </div>
+              )}
               <SubjectPicker cadreCode={cadre_code} value={subjects} onChange={setSubjects} cadres={cadres} />
 
               {/* Kituo cha sasa — admin anaweza kubadilisha (real-time matching) */}
@@ -1228,7 +1242,6 @@ function EditUserModal({ user, onClose, onSaved }: any) {
 
               {/* Taarifa za Kitaaluma */}
               <div><label className="label">Daraja la Mshahara</label><input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" /></div>
-              <div><label className="label">Cheo / Wadhifa</label><input className="input" value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Mwalimu Mwandamizi" /></div>
               <div><label className="label">Fani / Utaalamu</label><input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" /></div>
               <div><label className="label">Taasisi / Chuo</label><input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la taasisi" /></div>
               <div><label className="label">Kiwango cha Elimu</label>
@@ -1238,20 +1251,6 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                   <option value="degree">Shahada</option>
                   <option value="masters">Uzamili</option>
                   <option value="phd">Uzamivu (PhD)</option>
-                </select>
-              </div>
-              <div><label className="label">Jinsia</label>
-                <select className="input" value={dmomba} onChange={(e) => setDmomba(e.target.value)}>
-                  <option value="">--</option>
-                  <option value="M">Mme</option>
-                  <option value="F">Mke</option>
-                </select>
-              </div>
-              <div><label className="label">Njia ya Arifa</label>
-                <select className="input" value={njia_arifa} onChange={(e) => setNjiaArifa(e.target.value)}>
-                  <option value="">--</option>
-                  <option value="sms">SMS</option>
-                  <option value="whatsapp">WhatsApp</option>
                 </select>
               </div>
             </>
@@ -1296,8 +1295,6 @@ function CreateUserModal({ onClose, onCreated }: any) {
   const [fani, setFani] = useState('');
   const [institution_name, setInstitutionName] = useState('');
   const [education_level, setEducationLevel] = useState('');
-  const [dmomba, setDmomba] = useState('');
-  const [njia_arifa, setNjiaArifa] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // REAL-TIME: admin akibadilisha data (masomo/kada/mikoa) → form inajirefresh
@@ -1372,8 +1369,6 @@ function CreateUserModal({ onClose, onCreated }: any) {
         fani: fani || undefined,
         institution_name: institution_name || undefined,
         education_level: education_level || undefined,
-        dmomba: dmomba || undefined,
-        njia_arifa: njia_arifa || undefined,
       } as any);
       // Fetch real user with _id
       let createdUser: any = null;
@@ -1496,20 +1491,6 @@ function CreateUserModal({ onClose, onCreated }: any) {
               <option value="degree">Shahada</option>
               <option value="masters">Uzamili</option>
               <option value="phd">Uzamivu (PhD)</option>
-            </select>
-          </div>
-          <div><label className="label">Jinsia</label>
-            <select className="input" value={dmomba} onChange={(e) => setDmomba(e.target.value)}>
-              <option value="">--</option>
-              <option value="M">Mme</option>
-              <option value="F">Mke</option>
-            </select>
-          </div>
-          <div><label className="label">Njia ya Arifa</label>
-            <select className="input" value={njia_arifa} onChange={(e) => setNjiaArifa(e.target.value)}>
-              <option value="">--</option>
-              <option value="sms">SMS</option>
-              <option value="whatsapp">WhatsApp</option>
             </select>
           </div>
         </div>

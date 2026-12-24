@@ -94,7 +94,8 @@ export default function DashboardBoard() {
   // (Mifugo, Kilimo, Watumishi wa Umma...) hazina masomo — zamani zote
   // zisizo 'health' zilionyeshwa vichujio vya masomo na kuhisi kama walimu.
   // Admin anaona ZOTE (anaweza kuchuja kwa masomo ya walimu).
-  const isEdu = isAdmin ? true : myCategory === 'education';
+  const myCadreCode = (user as any)?.cadre_code || '';
+  const isEdu = isAdmin ? true : (myCategory === 'education' && myCadreCode !== 'LAB_TECH_SCHOOL');
 
   // Mikoa anayotaka kwenda (k.m. Dar + Pwani) + mikoa aliyoifuata (k.m. Tanga)
   const destRegionIds = useMemo(
@@ -124,7 +125,12 @@ export default function DashboardBoard() {
   // mawili yanafanana) / none (wasio na somo linalofanana) + search ya masomo.
   const [subjectFilter, setSubjectFilter] = useState<'off' | 'any' | 'all' | 'none'>('off');
   const [subjectQ, setSubjectQ] = useState('');
-  const [cadreCode, setCadreCode] = useState<string>('');
+  const [cadreCode, setCadreCode] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    const u = useAuth.getState().user as any;
+    if (!u?.is_admin && u?.category === 'education') return u?.cadre_code || '';
+    return '';
+  });
   const [board, setBoard] = useState<any>(null);
   const [districts, setDistricts] = useState<District[]>([]);
   const [facilities, setFacilities] = useState<Facility[]>([]);
@@ -745,10 +751,8 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
         <span>Miaka: <span className={c.years_of_service ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.years_of_service ? (c.years_of_service >= 3 ? '3+' : String(c.years_of_service)) : '—'}</span></span>
         <span>Hali: {(c as any).has_match === 'amepata' ? (
           <span className="font-bold text-emerald-600 dark:text-emerald-400">✓ Amepata</span>
-        ) : (c as any).has_match === 'hajapata' ? (
-          <span className="font-bold text-amber-500 dark:text-amber-400">✗ Hajapata</span>
         ) : (
-          <span className="text-brand-grey-400 dark:text-brand-grey-600">—</span>
+          <span className="font-bold text-amber-500 dark:text-amber-400">✗ Hajapata</span>
         )}</span>
         {c.category === 'health' && (
           <span>Idara: <span className={c.employment_sector ? 'font-semibold text-brand-grey-800 dark:text-brand-grey-200' : 'text-brand-grey-400 dark:text-brand-grey-600'}>{c.employment_sector === 'wizara_afya' ? 'Wizara' : c.employment_sector === 'tamisemi' ? 'TAMISEMI' : '—'}</span></span>
@@ -760,8 +764,10 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
 
       {from && (() => {
         const isWizara = c.employment_sector === 'wizara_afya';
-        // Elimu — onyesha jina la shule (facility_name) kama ipo
-        const showSchool = isEdu && from.facility_name;
+        const isTamisemi = c.employment_sector === 'tamisemi';
+        const facilityIcon = isEdu ? '🏫' : (isWizara || isTamisemi) ? '🏥' : '🏢';
+        // Onyesha jina la kituo/shule kwa WOTE: Elimu (shule), TAMISEMI (kituo cha afya), Wizara (hospitali)
+        const showFacilityRow = !isWizara && from.facility_name;
         return (
           <div className="text-[11px] bg-brand-blue-50 dark:bg-brand-grey-800 rounded-xl px-2.5 py-2 space-y-1.5 border border-brand-blue-100 dark:border-brand-grey-700">
             <div className="flex items-start gap-1 text-brand-grey-600 dark:text-brand-grey-300 font-medium">
@@ -771,9 +777,9 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
                 {isWizara && from.facility_name && <span className="text-brand-grey-500 font-semibold"> — {from.facility_name}</span>}
               </span>
             </div>
-            {showSchool && (
+            {showFacilityRow && (
               <div className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
-                🏫 {from.facility_name}
+                {facilityIcon} {from.facility_name}
               </div>
             )}
             {to && (
@@ -781,7 +787,7 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
                 <Target size={11} className="mt-0.5 flex-shrink-0 text-brand-blue" />
                 <span className="text-brand-blue-700 dark:text-brand-blue-300">{t('board.wants_go')}: <b className="text-brand-grey-900 dark:text-white">{to.region_name}</b>
                   {to.district_name && <span className="text-brand-grey-500">, {to.district_name}</span>}
-                  {isWizara && to.facility_name && <span className="text-brand-grey-500 font-semibold"> — {to.facility_name}</span>}
+                  {(isWizara || isEdu || isTamisemi) && to.facility_name && <span className="text-brand-grey-500 font-semibold"> — {to.facility_name}</span>}
                 </span>
               </div>
             )}
@@ -948,10 +954,8 @@ function TrueMatchCard({ m, now, lang, mySubjects, me, myRegionName, isVerified,
         )}
         <span>Hali: {(m as any).has_match === 'amepata' ? (
           <span className="font-bold text-emerald-600 dark:text-emerald-400">✓ Amepata</span>
-        ) : (m as any).has_match === 'hajapata' ? (
-          <span className="font-bold text-amber-500 dark:text-amber-400">✗ Hajapata</span>
         ) : (
-          <span className="text-brand-grey-400 dark:text-brand-grey-600">—</span>
+          <span className="font-bold text-amber-500 dark:text-amber-400">✗ Hajapata</span>
         )}</span>
       </div>
       {/* Masomo */}
