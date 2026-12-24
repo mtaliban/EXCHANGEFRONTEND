@@ -8,6 +8,7 @@ import {
   adminListRegions, adminAddRegion, adminUpdateRegion, adminDeleteRegion,
   adminListDistricts, adminAddDistrict, adminUpdateDistrict, adminDeleteDistrict,
   adminListFacilities, adminAddFacility, adminUpdateFacility, adminDeleteFacility,
+  adminListSalaryGrades, adminAddSalaryGrade, adminUpdateSalaryGrade, adminDeleteSalaryGrade,
 } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { useT } from '@/lib/i18n';
@@ -16,7 +17,7 @@ import Spinner from '@/components/Spinner';
 import { emitDataChanged } from '@/lib/api';
 import { Eye, Pencil, Trash2, UserX, Database } from 'lucide-react';
 
-type Tab = 'departments' | 'subjects' | 'cadres' | 'regions' | 'districts' | 'facilities';
+type Tab = 'departments' | 'subjects' | 'cadres' | 'regions' | 'districts' | 'facilities' | 'salary_grades';
 
 /** Pata ujumbe wa kosa la API (ikiwa lipo) — modal isiwe "inabaki inaload". */
 async function errText(e: any): Promise<string> {
@@ -132,10 +133,16 @@ export default function AdminDataPage() {
       )}
 
       <div className="flex border-b border-brand-grey-200 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
-        {(['departments', 'subjects', 'cadres', 'regions', 'districts', 'facilities'] as Tab[]).map((tb) => (
+        {(['departments', 'subjects', 'cadres', 'salary_grades', 'regions', 'districts', 'facilities'] as Tab[]).map((tb) => (
           <button key={tb} onClick={() => setTab(tb)}
             className={`px-3 py-2 text-xs md:text-sm font-semibold border-b-2 transition whitespace-nowrap flex-shrink-0 ${tab === tb ? 'border-brand-blue text-brand-blue' : 'border-transparent text-brand-grey-500 hover:text-brand-grey-900'}`}>
-            {tb === 'departments' ? t('data.departments') : tb === 'subjects' ? t('data.subjects') : tb === 'cadres' ? t('data.cadres') : tb === 'regions' ? t('data.regions') : tb === 'districts' ? t('data.districts') : t('data.facilities')}
+            {tb === 'departments' ? t('data.departments')
+              : tb === 'subjects' ? t('data.subjects')
+              : tb === 'cadres' ? t('data.cadres')
+              : tb === 'salary_grades' ? 'Ngazi za Mshahara'
+              : tb === 'regions' ? t('data.regions')
+              : tb === 'districts' ? t('data.districts')
+              : t('data.facilities')}
           </button>
         ))}
       </div>
@@ -143,6 +150,7 @@ export default function AdminDataPage() {
       {tab === 'departments' && <DepartmentsTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
       {tab === 'subjects' && <SubjectsTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
       {tab === 'cadres' && <CadresTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
+      {tab === 'salary_grades' && <SalaryGradesTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
       {tab === 'regions' && <RegionsTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
       {tab === 'districts' && <DistrictsTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
       {tab === 'facilities' && <FacilitiesTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
@@ -1248,6 +1256,165 @@ function FacilityModal({ initial, regions, onClose, onSaved }: {
           </select>
         </div>
       )}
+    </ModalShell>
+  );
+}
+
+/* ═══ NGAZI ZA MSHAHARA ═══ */
+const SCHEMES = ['TGTS','TGHS','TGS','TGS_UMMA','TGS_KILIMO','PUTS','PHTS','PTSS','VTS'];
+
+const SCHEME_DESC: Record<string, string> = {
+  TGTS: 'Elimu (Walimu)',
+  TGHS: 'Afya',
+  TGS: 'TGS — Msingi (Lab/Admin)',
+  TGS_UMMA: 'Watumishi wa Umma',
+  TGS_KILIMO: 'Kilimo',
+  PUTS: 'TCU (Chuo Kikuu)',
+  PHTS: 'NACTVET — Higher Technical',
+  PTSS: 'NACTVET — PTSS',
+  VTS: 'VETA',
+};
+
+function SalaryGradesTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?: boolean) => void; tick: number; markOwnAction: () => void }) {
+  const [allData, setAllData] = useState<any[] | null>(null);
+  const [scheme, setScheme] = useState('');
+  const [q, setQ] = useState('');
+  const [editing, setEditing] = useState<any>(null);
+  const [creating, setCreating] = useState(false);
+
+  async function load(bypass = false) {
+    try { setAllData(await adminListSalaryGrades(scheme || undefined, bypass || !!scheme)); }
+    catch (e) { flash(await errText(e), false); }
+  }
+  useEffect(() => { load(); /* eslint-disable-next-line */ }, [scheme, tick]);
+
+  const data = allData?.filter((g: any) =>
+    !q || g.code?.toLowerCase().includes(q.toLowerCase()) || g.label?.toLowerCase().includes(q.toLowerCase())
+  ) ?? null;
+
+  if (!data) return <div className="p-6"><Spinner /></div>;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2">
+        <select className="input w-full" value={scheme} onChange={(e) => setScheme(e.target.value)}>
+          <option value="">Mfumo wote</option>
+          {SCHEMES.map((s) => (
+            <option key={s} value={s}>{s} — {SCHEME_DESC[s] || s}</option>
+          ))}
+        </select>
+        <div className="flex items-center gap-2">
+          <input className="input flex-1 min-w-0" placeholder="Tafuta ngazi..." value={q} onChange={(e) => setQ(e.target.value)} />
+          <span className="text-xs font-bold text-brand-blue bg-brand-blue-50 rounded-full px-2.5 py-1 whitespace-nowrap">{data.length}</span>
+          <button onClick={() => setCreating(true)} className="btn-outline text-xs px-3 py-1.5 whitespace-nowrap">+ Ongeza</button>
+        </div>
+      </div>
+      {/* Mobile */}
+      <div className="md:hidden bg-white rounded-2xl border border-brand-grey-100 overflow-hidden divide-y divide-brand-grey-100">
+        {data.length === 0 ? (
+          <div className="p-6 text-center text-sm text-brand-grey-400">Hakuna data</div>
+        ) : data.map((g: any) => (
+          <div key={g.code} className="flex items-center gap-3 px-4 py-3">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-mono text-xs font-bold text-brand-grey-900">{g.code}</span>
+                <span className="badge-gold">{g.scheme}</span>
+              </div>
+              <div className="text-xs text-brand-grey-500 mt-0.5">{g.label}</div>
+            </div>
+            <RowAction onEdit={() => setEditing(g)} onDelete={async () => {
+              if (!(await askConfirm({ title: 'Futa ngazi hii?', danger: true }))) return;
+              try { await adminDeleteSalaryGrade(g.code); markOwnAction(); flash('Imefutwa'); setAllData(prev => prev ? prev.filter(x => x.code !== g.code) : prev); }
+              catch (e) { flash(await errText(e), false); }
+            }} />
+          </div>
+        ))}
+      </div>
+      {/* Desktop */}
+      <div className="hidden md:block bg-white rounded-2xl border border-brand-grey-100 overflow-hidden overflow-x-auto">
+        <table className="w-full text-sm min-w-[480px]">
+          <thead className="bg-brand-grey-50 text-xs text-brand-grey-500">
+            <tr>
+              <th className="px-3 py-2 text-left">Msimbo (Code)</th>
+              <th className="px-3 py-2 text-left">Mfumo (Scheme)</th>
+              <th className="px-3 py-2 text-left">Jina (Label)</th>
+              <th className="px-3 py-2 text-right">Vitendo</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-brand-grey-100">
+            {data.length === 0 ? (
+              <tr><td colSpan={4} className="px-3 py-6 text-center text-sm text-brand-grey-400">Hakuna data</td></tr>
+            ) : data.map((g: any) => (
+              <tr key={g.code} className="hover:bg-brand-grey-50">
+                <td className="px-3 py-2 font-mono text-xs font-bold">{g.code}</td>
+                <td className="px-3 py-2"><span className="badge-gold">{g.scheme}</span></td>
+                <td className="px-3 py-2 text-brand-grey-700">{g.label}</td>
+                <td className="px-3 py-2 text-right">
+                  <RowAction onEdit={() => setEditing(g)} onDelete={async () => {
+                    if (!(await askConfirm({ title: 'Futa ngazi hii?', danger: true }))) return;
+                    try { await adminDeleteSalaryGrade(g.code); markOwnAction(); flash('Imefutwa'); setAllData(prev => prev ? prev.filter(x => x.code !== g.code) : prev); }
+                    catch (e) { flash(await errText(e), false); }
+                  }} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {(editing || creating) && (
+        <SalaryGradeModal
+          initial={editing || { code: '', scheme: scheme || 'TGTS', label: '' }}
+          isNew={!editing}
+          onClose={() => { setEditing(null); setCreating(false); }}
+          onSaved={async (body) => {
+            try {
+              if (editing) {
+                await adminUpdateSalaryGrade(editing.code, body);
+                setAllData(prev => prev ? prev.map(x => x.code === editing.code ? { ...x, ...body } : x) : prev);
+              } else {
+                await adminAddSalaryGrade(body);
+                setAllData(prev => prev ? [body, ...prev] : [body]);
+              }
+              markOwnAction(); setEditing(null); setCreating(false); flash('Imehifadhiwa');
+            } catch (e) { throw e; }
+          }} />
+      )}
+    </div>
+  );
+}
+
+function SalaryGradeModal({ initial, isNew, onClose, onSaved }: { initial: any; isNew: boolean; onClose: () => void; onSaved: (b: any) => Promise<void> }) {
+  const [code, setCode] = useState(initial.code);
+  const [scheme, setScheme] = useState(initial.scheme || 'TGTS');
+  const [label, setLabel] = useState(initial.label);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <ModalShell
+      title={isNew ? 'Ongeza Ngazi' : 'Hariri Ngazi'}
+      onClose={onClose}
+      busy={busy} canSave={!!code && !!scheme && !busy}
+      saveLabel="Hifadhi" error={error}
+      onSave={async () => {
+        setBusy(true); setError(null);
+        try { await onSaved({ code: code.toUpperCase(), scheme: scheme.toUpperCase(), label: label || code.toUpperCase() }); }
+        catch (e) { setError(await errText(e)); }
+        finally { setBusy(false); }
+      }}>
+      <div>
+        <label className="label">Msimbo (Code) — mf. TGTS A</label>
+        <input className="input font-mono uppercase" value={code} onChange={(e) => setCode(e.target.value)} disabled={!isNew || busy} placeholder="TGTS A" />
+      </div>
+      <div>
+        <label className="label">Mfumo (Scheme)</label>
+        <select className="input" value={scheme} onChange={(e) => setScheme(e.target.value)} disabled={busy}>
+          {SCHEMES.map((s) => <option key={s} value={s}>{s} — {SCHEME_DESC[s] || s}</option>)}
+        </select>
+      </div>
+      <div>
+        <label className="label">Jina (Label) — mf. TGTS A — Mwalimu</label>
+        <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} disabled={busy} placeholder="TGTS A" />
+      </div>
     </ModalShell>
   );
 }

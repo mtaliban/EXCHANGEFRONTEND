@@ -731,6 +731,16 @@ export const adminUpdateFacility = (facility_id: string | number, body: Facility
 export const adminDeleteFacility = (facility_id: string | number, category: string) =>
   client.delete(`${ADMIN}/admin/data/facilities/${facility_id}`, { params: { category } }).then((r) => r.data);
 
+/* ── Admin: Salary Grades CRUD ── */
+export const adminListSalaryGrades = (scheme?: string, bypass = false) =>
+  client.get(`${ADMIN}/admin/data/salary-grades`, { params: scheme ? { scheme } : {}, ttl: _ADMIN_TTL, bypassCache: bypass } as any).then((r) => r.data);
+export const adminAddSalaryGrade = (body: { code: string; scheme: string; label: string }) =>
+  client.post(`${ADMIN}/admin/data/salary-grades`, body).then((r) => r.data);
+export const adminUpdateSalaryGrade = (code: string, body: { code: string; scheme: string; label: string }) =>
+  client.patch(`${ADMIN}/admin/data/salary-grades/${code}`, body).then((r) => r.data);
+export const adminDeleteSalaryGrade = (code: string) =>
+  client.delete(`${ADMIN}/admin/data/salary-grades/${code}`).then((r) => r.data);
+
 /* ── Admin: exports + cleanup ── */
 export const adminEventsExport = (event_type?: string, fmt: 'pdf' | 'docx' | 'csv' | 'xlsx' = 'pdf') =>
   client.get(`${ADMIN}/admin/events/export`, { params: { event_type, fmt }, responseType: 'blob', bypassCache: true } as any);
