@@ -246,7 +246,12 @@ export default function AdminAnnouncementsPage() {
     setSending(true); setResult(null);
     try {
       const res = await sendAnnouncement(buildPayload());
-      setResult({ type: 'success', msg: `✅ SMS imetumwa kwa watu ${res.sent_to}` });
+      const smsSent = res.sms_sent ?? res.sent_to;
+      if ('sms_sent' in res && res.sms_sent === 0 && res.sent_to > 0) {
+        setResult({ type: 'error', msg: `⚠️ Tangazo limehifadhiwa kwa ${res.sent_to} watu lakini SMS 0 zilitumwa — angalia salio la Africa's Talking.` });
+      } else {
+        setResult({ type: 'success', msg: `✅ SMS ${smsSent} zimetumwa (walengwa ${res.sent_to})` });
+      }
       setTitle(''); setMessage(''); setLink('');
       setTargetName(''); setTargetUserId(''); setResults(null);
       setAudience('all'); setSubOpt(null);
