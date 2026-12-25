@@ -826,11 +826,11 @@ export const updateProfileGateSettings = (body: { enabled: boolean; message?: st
 export const notifyIncompleteProfiles = () =>
   client.post<{ ok: boolean; total_users: number; sent: number }>(`${ADMIN}/admin/notify-incomplete`).then((r) => r.data);
 export const getHasMatchPromptSettings = () =>
-  client.get<{ enabled: boolean }>(`${ADMIN}/admin/settings/has-match-prompt`).then((r) => r.data);
+  client.get<{ enabled: boolean }>(`${ADMIN}/admin/settings/has-match-prompt`, { bypassCache: true } as any).then((r) => r.data);
 export const updateHasMatchPromptSettings = (enabled: boolean) =>
   client.put<{ ok: boolean; enabled: boolean }>(`${ADMIN}/admin/settings/has-match-prompt`, { enabled }).then((r) => r.data);
 export const getBoardFilterSettings = () =>
-  client.get<{ hide_wamepata: boolean }>(`${ADMIN}/admin/settings/board-filter`).then((r) => r.data);
+  client.get<{ hide_wamepata: boolean }>(`${ADMIN}/admin/settings/board-filter`, { bypassCache: true } as any).then((r) => r.data);
 export const updateBoardFilterSettings = (hide_wamepata: boolean) =>
   client.put<{ ok: boolean; hide_wamepata: boolean }>(`${ADMIN}/admin/settings/board-filter`, { hide_wamepata }).then((r) => r.data);
 export const getNeedsPrompt = () =>
