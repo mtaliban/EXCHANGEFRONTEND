@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
-  CheckCircle2, Search, X, Download, FileText, MapPin, ArrowRightLeft, Users,
+  CheckCircle2, Search, X, FileText, MapPin, ArrowRightLeft, Users,
   Filter, Calendar, ChevronDown, ChevronUp, Loader2,
 } from 'lucide-react';
 import clsx from 'clsx';
@@ -102,7 +102,6 @@ export default function WaliopataPage() {
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [txtLoading, setTxtLoading] = useState(false);
-  const [pdfLoading, setPdfLoading] = useState(false);
 
   /* Vichujio kuu (kama matangazo) */
   const [audience, setAudience] = useState('');
@@ -203,89 +202,8 @@ export default function WaliopataPage() {
       a.download = `waliopata-${new Date().toISOString().slice(0, 10)}.txt`;
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
     } catch { /* puuza */ } finally { setTxtLoading(false); }
-  }
-
-  /* ── Export PDF — ukurasa mpya safi ukiwa na jedwali ── */
-  async function exportPdf() {
-    setPdfLoading(true);
-    try {
-      const data = await getWaliopata({ ...buildParams(1), page: 1, limit: 500 }, true);
-      const rows = data.users.map((u: any) => {
-        const st = u.current_station || {};
-        const station = [st.region_name, st.district_name, st.facility_name].filter(Boolean).join(', ') || '—';
-        const verified = u.is_verified
-          ? '<span style="color:#166534">✓ Amelipa</span>'
-          : '<span style="color:#dc2626">✗ Hajalipia</span>';
-        return `<tr>
-          <td>${u.full_name || '—'}</td>
-          <td>${u.cadre_display || u.cadre_code || '—'}</td>
-          <td>${catLabel(u.category)}</td>
-          <td>${station}</td>
-          <td>${destsText(u.desired_destinations)}</td>
-          <td>${u.salary_grade || '—'}</td>
-          <td>${verified}</td>
-        </tr>`;
-      }).join('');
-
-      const html = `<!DOCTYPE html>
-<html lang="sw">
-<head>
-<meta charset="UTF-8">
-<title>Waliopata Mwenzi — Kubadilishana Portal</title>
-<style>
-  @page { size: A4 landscape; margin: 1.2cm; }
-  * { box-sizing: border-box; }
-  body { font-family: Arial, sans-serif; font-size: 9.5px; color: #111; margin: 0; }
-  .header { margin-bottom: 12px; }
-  .header h1 { font-size: 17px; color: #1e40af; margin: 0 0 3px; }
-  .header p { color: #6b7280; margin: 0; }
-  table { width: 100%; border-collapse: collapse; }
-  thead th { background: #dbeafe; color: #1e3a8a; padding: 5px 7px; text-align: left;
-             font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.03em;
-             border-bottom: 2px solid #93c5fd; }
-  tbody td { padding: 4px 7px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
-  tbody tr:nth-child(even) td { background: #f8faff; }
-  .footer { margin-top: 10px; color: #9ca3af; font-size: 8px; }
-</style>
-</head>
-<body>
-<div class="header">
-  <h1>&#10003; Waliopata Mwenzi wa Kubadilishana</h1>
-  <p>Tarehe ya Chapishaji: <strong>${new Date().toLocaleDateString('sw-TZ', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong> &nbsp;&middot;&nbsp; Jumla ya Watumiaji: <strong>${data.total}</strong></p>
-</div>
-<table>
-  <thead>
-    <tr>
-      <th style="width:18%">Jina Kamili</th>
-      <th style="width:18%">Kada / Cheo</th>
-      <th style="width:9%">Idara</th>
-      <th style="width:18%">Kituo cha Sasa</th>
-      <th style="width:22%">Anakoelekea</th>
-      <th style="width:7%">Ngazi</th>
-      <th style="width:8%">Malipo</th>
-    </tr>
-  </thead>
-  <tbody>${rows}</tbody>
-</table>
-<div class="footer">Kubadilishana Portal &mdash; esstranfer.com &mdash; Ilizalishwa: ${new Date().toISOString()}</div>
-<script>
-  window.onload = function() {
-    setTimeout(function() { window.print(); }, 300);
-  };
-</script>
-</body>
-</html>`;
-
-      const win = window.open('', '_blank');
-      if (win) {
-        win.document.open();
-        win.document.write(html);
-        win.document.close();
-      }
-    } catch { /* puuza */ } finally { setPdfLoading(false); }
   }
 
   function pageNumbers() {
@@ -316,11 +234,6 @@ export default function WaliopataPage() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition disabled:opacity-50">
             {txtLoading ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
             Pakua TXT
-          </button>
-          <button onClick={exportPdf} disabled={pdfLoading || loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition disabled:opacity-50">
-            {pdfLoading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-            Pakua PDF
           </button>
         </div>
       </div>
