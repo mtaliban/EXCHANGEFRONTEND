@@ -176,7 +176,7 @@ const PHTS_PTSS_GRADES: Opt[] = [
 ];
 const VTS_GRADES: Opt[] = [2,3,4,5,6,7,8].map(n => ({ value: `VTS ${n}`, label: `VTS ${n}` }));
 const TGS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].map(g => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
-const TGHS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H','I','J'].map(g => ({ value: `TGHS ${g}`, label: `TGHS ${g}` }));
+const TGHS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].map(g => ({ value: `TGHS ${g}`, label: `TGHS ${g}` }));
 const GENERAL_ELIMU_OPTS: Opt[] = [
   { value: 'certificate', label: 'Cheti (Certificate)' },
   { value: 'diploma', label: 'Diploma' },
@@ -186,11 +186,7 @@ const GENERAL_ELIMU_OPTS: Opt[] = [
 
 // ── TGTS (Education teachers) ────────────────────────────────────────
 const TGTS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H'].map(g => ({ value: `TGTS ${g}`, label: `TGTS ${g}` }));
-function sliceTGTSOpts(level: string): Opt[] {
-  if (level === 'certificate') return TGTS_GRADES.slice(0, 7); // A–G
-  if (level === 'diploma')     return TGTS_GRADES.slice(2, 8); // C–H
-  if (level === 'degree')      return TGTS_GRADES.slice(3, 8); // D–H
-  if (level === 'masters' || level === 'phd') return TGTS_GRADES.slice(4, 8); // E–H
+function sliceTGTSOpts(_level: string): Opt[] {
   return TGTS_GRADES;
 }
 
@@ -222,46 +218,16 @@ const KILIMO_ELIMU_ALL_OPTS: Opt[] = [
 function getKilimoElimuOpts(code: string): Opt[] {
   return KILIMO_HIGH_CADRES.has(code) ? KILIMO_ELIMU_HIGH_OPTS : KILIMO_ELIMU_ALL_OPTS;
 }
-// Ranges per design: cert→B, diploma→C-D, degree→D-G, masters→E-H, phd→F-H
-function getKilimoTgsGrades(level: string): Opt[] {
-  if (level === 'certificate') return TGS_GRADES.slice(1, 2);  // B
-  if (level === 'diploma')     return TGS_GRADES.slice(2, 4);  // C–D
-  if (level === 'degree')      return TGS_GRADES.slice(3, 7);  // D–G
-  if (level === 'masters')     return TGS_GRADES.slice(4, 8);  // E–H
-  if (level === 'phd')         return TGS_GRADES.slice(5, 8);  // F–H
-  return TGS_GRADES.slice(1, 8); // B–H fallback
+function getKilimoTgsGrades(_level: string): Opt[] {
+  return TGS_GRADES;
 }
 
-// ── LabTech TGS (filtered per education level) ────────────────────────
-function getLabTechTgsGrades(level: string): Opt[] {
-  if (level === 'certificate') return TGS_GRADES.slice(1, 3);  // B–C
-  if (level === 'diploma')     return TGS_GRADES.slice(2, 4);  // C–D
-  if (level === 'degree')      return TGS_GRADES.slice(3, 6);  // D–F
-  if (level === 'masters' || level === 'phd') return TGS_GRADES.slice(5, 7); // F–G
-  return TGS_GRADES.slice(1, 7); // B–G fallback
+function getLabTechTgsGrades(_level: string): Opt[] {
+  return TGS_GRADES;
 }
 
-// ── Watumishi wa Umma TGS (filtered per cadre + education level) ──────
-function getUmmaTgsGrades(cadreCode: string, level: string): Opt[] {
-  if (cadreCode === 'VEO' || cadreCode === 'MEO') {
-    if (level === 'certificate') return TGS_GRADES.slice(1, 2);  // B
-    if (level === 'diploma')     return TGS_GRADES.slice(2, 5);  // C–E
-    if (level === 'degree')      return TGS_GRADES.slice(3, 6);  // D–F
-    if (level === 'masters' || level === 'phd') return TGS_GRADES.slice(4, 7); // E–G
-  }
-  if (cadreCode === 'WEO') {
-    if (level === 'diploma')     return TGS_GRADES.slice(2, 4);  // C–D
-    if (level === 'degree')      return TGS_GRADES.slice(3, 6);  // D–F
-    if (level === 'masters' || level === 'phd') return TGS_GRADES.slice(4, 7); // E–G
-  }
-  if (cadreCode === 'HRO' || cadreCode === 'AO') {
-    if (['degree', 'masters', 'phd'].includes(level)) return TGS_GRADES.slice(3, 7); // D–G
-  }
-  if (level === 'certificate') return TGS_GRADES.slice(1, 3);  // B–C
-  if (level === 'diploma')     return TGS_GRADES.slice(2, 5);  // C–E
-  if (level === 'degree')      return TGS_GRADES.slice(3, 7);  // D–G
-  if (level === 'masters' || level === 'phd') return TGS_GRADES.slice(4, 8); // E–H
-  return TGS_GRADES.slice(1, 8); // B–H fallback
+function getUmmaTgsGrades(_cadreCode: string, _level: string): Opt[] {
+  return TGS_GRADES;
 }
 
 // ── Cheo (title) by category ─────────────────────────────────────────
@@ -1301,7 +1267,6 @@ export default function RegisterContent() {
         {/* ─────────── HATUA: NGAZI (Lab Technician) ─────────── */}
         {cur === 'ngazi' && (
           <>
-            <p className={s.hint}>Ngazi inategemea elimu yako: {educationLevelFull || '—'}.</p>
             <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
               Ngazi ya Mshahara (TGS)
             </Label>
@@ -1362,7 +1327,6 @@ export default function RegisterContent() {
         {/* ─────────── HATUA: KILIMO NGAZI ─────────── */}
         {cur === 'kilimo_ngazi' && (
           <>
-            <p className={s.hint}>Ngazi inategemea elimu yako: {educationLevelFull || '—'}.</p>
             <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
               Ngazi ya Mshahara (TGS)
             </Label>
@@ -1396,7 +1360,6 @@ export default function RegisterContent() {
         {/* ─────────── HATUA: EDU NGAZI (Msingi / Sekondari — TGTS) ─────────── */}
         {cur === 'edu_ngazi' && (
           <>
-            <p className={s.hint}>Ngazi yako inategemea elimu yako: {educationLevelFull || '—'}.</p>
             <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
               Ngazi ya Mshahara (TGTS)
             </Label>
@@ -1464,7 +1427,6 @@ export default function RegisterContent() {
         {/* ─────────── HATUA: UMMA NGAZI (Watumishi wa Umma — TGS) ─────────── */}
         {cur === 'umma_ngazi' && (
           <>
-            <p className={s.hint}>Ngazi inategemea cheo na elimu yako.</p>
             <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
               Ngazi ya Mshahara (TGS)
             </Label>
