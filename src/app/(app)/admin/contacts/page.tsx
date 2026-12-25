@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useAuth } from '@/lib/auth';
 import { getAdminContacts, bustGetCache } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { parseServerDate } from '@/lib/dates';
 import {
-  Phone, MessageSquare, Globe, ArrowLeftRight, Clock, Filter,
+  Phone, MessageSquare, Globe, Clock, Filter,
   Users, TrendingUp, ChevronRight,
 } from 'lucide-react';
 import Spinner from '@/components/Spinner';
@@ -17,9 +16,65 @@ const CONTACT_CONFIG: Record<string, { icon: any; color: string; label: string; 
   whatsapp:{ icon: Globe,         color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'WhatsApp' },
 };
 
+const ELIMU: Record<string, string> = {
+  certificate: 'Cheti', diploma: 'Diploma', degree: 'Shahada',
+  masters: 'Uzamili', phd: 'PhD', primary: 'Msingi', secondary: 'Sekondari',
+};
+
+function UserPanel({ label, accent, u, prefix }: { label: string; accent: 'grey' | 'blue'; u: any; prefix: string }) {
+  const bg = accent === 'blue' ? 'bg-brand-blue-50' : 'bg-brand-grey-50';
+  const hd = accent === 'blue' ? 'text-brand-blue font-semibold' : 'text-brand-grey-500 font-semibold';
+  const dests: string[] = u[`${prefix}destinations`] || [];
+  return (
+    <div className={`${bg} px-3 py-2.5 space-y-1`}>
+      <div className={`text-[9px] uppercase tracking-wider ${hd} mb-1`}>{label}</div>
+      <div className="font-bold text-brand-grey-900 text-[13px] leading-snug">{u[`${prefix}full_name`] || '—'}</div>
+      <div className="text-[11px] text-brand-grey-600">{u[`${prefix}cadre`] || '—'}</div>
+      {/* Kituo cha sasa */}
+      <div className="text-[11px] text-brand-grey-700 flex items-center gap-1 flex-wrap">
+        <span className="font-semibold">Yuko:</span>
+        <span>{u[`${prefix}region`] || '—'}{u[`${prefix}district`] ? ` · ${u[`${prefix}district`]}` : ''}{u[`${prefix}facility`] ? ` · ${u[`${prefix}facility`]}` : ''}</span>
+      </div>
+      {/* Anataka kwenda */}
+      {dests.length > 0 && (
+        <div className="text-[11px] text-brand-grey-700 flex items-center gap-1 flex-wrap">
+          <span className="font-semibold">Kwenda:</span>
+          <span>{dests.join(' / ')}</span>
+        </div>
+      )}
+      {/* Ngazi + Elimu */}
+      <div className="flex flex-wrap gap-1.5 mt-1">
+        {u[`${prefix}salary_grade`] && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 font-semibold">
+            {u[`${prefix}salary_grade`]}
+          </span>
+        )}
+        {u[`${prefix}education_level`] && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-semibold">
+            {ELIMU[u[`${prefix}education_level`]] || u[`${prefix}education_level`]}
+          </span>
+        )}
+        <span className={`text-[10px] px-1.5 py-0.5 rounded-full border font-semibold ${
+          u[`${prefix}has_match`] === 'amepata'
+            ? 'bg-green-50 text-green-700 border-green-200'
+            : 'bg-amber-50 text-amber-700 border-amber-200'
+        }`}>
+          {u[`${prefix}has_match`] === 'amepata' ? '✓ Amepata' : '✗ Hajapata'}
+        </span>
+        <span className={`text-[10px] px-1.5 py-0.5 rounded-full border font-semibold ${
+          u[`${prefix}is_verified`]
+            ? 'bg-green-50 text-green-700 border-green-200'
+            : 'bg-red-50 text-red-600 border-red-200'
+        }`}>
+          {u[`${prefix}is_verified`] ? '✓ Amelipa' : '✗ Hajalipia'}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminContactsPage() {
   const t = useT();
-  const { user } = useAuth();
   const [contacts, setContacts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('');
@@ -175,129 +230,44 @@ export default function AdminContactsPage() {
         <Filter size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-brand-grey-400" />
       </div>
 
-      {/* ─── Mobile cards — md:hidden ─── */}
-      <div className="md:hidden">
-        {pageItems.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-brand-grey-200 p-8 text-center">
-            <Phone size={28} className="mx-auto text-brand-grey-300 mb-2" />
-            <p className="text-sm text-brand-grey-500 font-medium">Hakuna mawasiliano bado</p>
-            <p className="text-[11px] text-brand-grey-400 mt-1">Watumiaji wataonekana hapa wanapotuma SIMU, SMS, au WhatsApp</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {pageItems.map((c, i) => {
-              const ci = CONTACT_CONFIG[c.contact_type] || CONTACT_CONFIG.call;
-              const Icon = ci.icon;
-              return (
-                <div key={c.call_id} className="bg-white rounded-2xl border border-brand-grey-200 p-3 shadow-sm">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full font-semibold border ${ci.bg} ${ci.color}`}>
-                      <Icon size={11} /> {ci.label}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-brand-grey-400">
-                      <Clock size={10} />
-                      {formatTime(c.initiated_at)}
+      {/* ─── Cards (mobile + desktop) ─── */}
+      {pageItems.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-brand-grey-200 p-8 text-center">
+          <Phone size={28} className="mx-auto text-brand-grey-300 mb-2" />
+          <p className="text-sm text-brand-grey-500 font-medium">Hakuna mawasiliano bado</p>
+          <p className="text-[11px] text-brand-grey-400 mt-1">Watumiaji wataonekana hapa wanapotuma SIMU, SMS, au WhatsApp</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {pageItems.map((c, i) => {
+            const ci = CONTACT_CONFIG[c.contact_type] || CONTACT_CONFIG.call;
+            const Icon = ci.icon;
+            return (
+              <div key={c.call_id} className="bg-white rounded-2xl border border-brand-grey-200 shadow-sm overflow-hidden">
+                {/* Header row */}
+                <div className="flex items-center justify-between gap-2 px-3 py-2 bg-brand-grey-50 border-b border-brand-grey-100">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold text-brand-grey-400">{(safePage - 1) * PAGE_SIZE + i + 1}</span>
+                    <span className={`inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full font-semibold border ${ci.bg} ${ci.color}`}>
+                      <Icon size={10} /> {ci.label}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="bg-brand-grey-50 rounded-lg px-2.5 py-2">
-                      <div className="text-[10px] text-brand-grey-400 font-semibold uppercase mb-0.5">Mtumaji</div>
-                      <div className="font-bold text-brand-grey-900 truncate">{c.from_full_name || '—'}</div>
-                      <div className="text-[10px] text-brand-grey-500 mt-0.5">
-                        {c.from_category === 'education' ? 'Elimu' : 'Afya'} · {c.from_cadre || '—'}
-                      </div>
-                      <div className="text-[10px] text-brand-blue font-medium mt-0.5">{c.from_region || '—'}</div>
-                    </div>
-                    <div className="bg-brand-blue-50 rounded-lg px-2.5 py-2">
-                      <div className="text-[10px] text-brand-blue font-semibold uppercase mb-0.5">Mpokeaji</div>
-                      <div className="font-bold text-brand-grey-900 truncate">{c.to_full_name || '—'}</div>
-                      <div className="text-[10px] text-brand-grey-500 mt-0.5">
-                        {c.to_category === 'education' ? 'Elimu' : 'Afya'} · {c.to_cadre || '—'}
-                      </div>
-                      <div className="text-[10px] text-brand-blue font-medium mt-0.5">{c.to_region || '—'}</div>
-                    </div>
-                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-brand-grey-400">
+                    <Clock size={10} /> {formatTime(c.initiated_at)}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* ─── Desktop table — hidden md:block ─── */}
-      <div className="hidden md:block bg-white rounded-2xl border border-brand-grey-200 overflow-hidden overflow-x-auto">
-        {pageItems.length === 0 ? (
-          <div className="p-8 text-center">
-            <Phone size={28} className="mx-auto text-brand-grey-300 mb-2" />
-            <p className="text-sm text-brand-grey-500 font-medium">Hakuna mawasiliano bado</p>
-            <p className="text-[11px] text-brand-grey-400 mt-1">Watumiaji wataonekana hapa wanapotuma SIMU, SMS, au WhatsApp</p>
-          </div>
-        ) : (
-          <table className="w-full text-sm min-w-[800px]">
-            <thead className="bg-brand-grey-50 text-[10px] uppercase tracking-wider font-bold text-brand-grey-500">
-              <tr>
-                <th className="px-3 py-2 text-center w-8">#</th>
-                <th className="px-3 py-2 text-left">Aina</th>
-                <th className="px-3 py-2 text-left">Mtumaji</th>
-                <th className="px-3 py-2 text-left">Mpokeaji</th>
-                <th className="px-3 py-2 text-left">Mikoa</th>
-                <th className="px-3 py-2 text-left">Wakati</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-brand-grey-100">
-              {pageItems.map((c, i) => {
-                const ci = CONTACT_CONFIG[c.contact_type] || CONTACT_CONFIG.call;
-                const Icon = ci.icon;
-                return (
-                  <tr key={c.call_id} className="hover:bg-brand-grey-50 align-top">
-                    <td className="px-3 py-2.5 text-center text-xs font-bold text-brand-grey-400">{(safePage - 1) * PAGE_SIZE + i + 1}</td>
-
-                    {/* Aina */}
-                    <td className="px-3 py-2.5">
-                      <span className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-semibold border ${ci.bg} ${ci.color}`}>
-                        <Icon size={11} /> {ci.label}
-                      </span>
-                    </td>
-
-                    {/* Mtumaji */}
-                    <td className="px-3 py-2.5">
-                      <div className="font-medium text-brand-grey-900 text-xs">{c.from_full_name}</div>
-                      <div className="text-[10px] text-brand-grey-500 mt-0.5">
-                        {c.from_category === 'education' ? 'Elimu' : 'Afya'} · {c.from_cadre || '—'}
-                      </div>
-                    </td>
-
-                    {/* Mpokeaji */}
-                    <td className="px-3 py-2.5">
-                      <div className="font-medium text-brand-grey-900 text-xs">{c.to_full_name}</div>
-                      <div className="text-[10px] text-brand-grey-500 mt-0.5">
-                        {c.to_category === 'education' ? 'Elimu' : 'Afya'} · {c.to_cadre || '—'}
-                      </div>
-                    </td>
-
-                    {/* Mikoa */}
-                    <td className="px-3 py-2.5 text-[11px] text-brand-grey-600">
-                      <div className="flex items-center gap-1">
-                        <ArrowLeftRight size={10} className="text-brand-grey-400 flex-shrink-0" />
-                        <span className="truncate max-w-[120px]">{c.from_region || '—'}</span>
-                      </div>
-                      <div className="text-[10px] text-brand-grey-400 mt-0.5 pl-4">→ {c.to_region || '—'}</div>
-                    </td>
-
-                    {/* Wakati */}
-                    <td className="px-3 py-2.5 text-[11px] text-brand-grey-500 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock size={10} className="text-brand-grey-400" />
-                        {formatTime(c.initiated_at)}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+                {/* User panels */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-brand-grey-100">
+                  {/* Mtumaji */}
+                  <UserPanel label="Mtumaji" accent="grey" u={c} prefix="from_" />
+                  {/* Mpokeaji */}
+                  <UserPanel label="Mpokeaji" accent="blue" u={c} prefix="to_" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Pagination — numbers + Next */}
       {totalPages > 1 && (
