@@ -184,7 +184,7 @@ function ViewItemModal({ title, icon, fields, onClose, onEdit }: {
     <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center p-4 overflow-y-auto" onClick={onClose}>
       <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 my-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-xl font-bold">{icon} {title}</h2>
+          <h2 className="text-xl font-bold">{icon ? `${icon} ` : ''}{title}</h2>
           <button onClick={onClose} className="text-brand-grey-400 hover:text-brand-grey-700 text-lg px-1">✕</button>
         </div>
         <div className="rounded-xl border border-brand-grey-100 p-3 divide-y divide-brand-grey-100">
@@ -261,7 +261,7 @@ function DepartmentsTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?
           <div key={d.code} className={`flex items-center gap-3 px-4 py-3 ${d.status === 'disabled' ? 'opacity-50' : ''}`}>
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-xs text-brand-grey-500">{d.icon ? `${d.icon} ` : ''}{d.code}</span>
+                <span className="font-mono text-xs text-brand-grey-500">{d.code}</span>
                 {d.status === 'disabled'
                   ? <span className="text-[10px] font-bold bg-brand-red-50 text-brand-red px-1.5 py-0.5 rounded">{t('admin.status_disabled')}</span>
                   : <span className="text-[10px] font-bold bg-green-50 text-green-600 px-1.5 py-0.5 rounded">● {t('admin.status_active')}</span>}
@@ -292,7 +292,7 @@ function DepartmentsTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?
           <tbody className="divide-y divide-brand-grey-100">
             {data.map((d: any) => (
               <tr key={d.code} className={`hover:bg-brand-grey-50 ${d.status === 'disabled' ? 'opacity-50' : ''}`}>
-                <td className="px-3 py-2 font-mono text-xs">{d.icon ? `${d.icon} ` : ''}{d.code}</td>
+                <td className="px-3 py-2 font-mono text-xs">{d.code}</td>
                 <td className="px-3 py-2 font-medium">{d.name}</td>
                 <td className="px-3 py-2">
                   {d.status === 'disabled'
@@ -316,7 +316,7 @@ function DepartmentsTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?
       {viewing && (
         <ViewItemModal
           title={viewing.name}
-          icon={viewing.icon || '🏢'}
+          icon=""
           onClose={() => setViewing(null)}
           onEdit={() => { setEditing(viewing); setViewing(null); }}
           fields={[
@@ -330,7 +330,7 @@ function DepartmentsTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?
       )}
       {(editing || creating) && (
         <DepartmentModal
-          initial={editing || { code: '', name: '', status: 'active', icon: '' }}
+          initial={editing || { code: '', name: '', status: 'active' }}
           onClose={() => { setEditing(null); setCreating(false); }}
           onSaved={async (body) => {
             try {
@@ -354,7 +354,6 @@ function DepartmentModal({ initial, onClose, onSaved }: { initial: any; onClose:
   const [code, setCode] = useState(initial.code);
   const [name, setName] = useState(initial.name);
   const [status, setStatus] = useState(initial.status || 'active');
-  const [icon, setIcon] = useState(initial.icon || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -373,13 +372,12 @@ function DepartmentModal({ initial, onClose, onSaved }: { initial: any; onClose:
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '_')
             .replace(/^_+|_+$/g, '');
-          await onSaved({ code: slug, name, status, icon: icon || undefined });
+          await onSaved({ code: slug, name, status });
         } catch (e) { setError(await errText(e)); }
         finally { setBusy(false); }
       }}>
       <div><label className="label">{t('data.code')}</label><input className="input font-mono lowercase" value={code} onChange={(e) => setCode(e.target.value)} disabled={busy} placeholder="health" /></div>
       <div><label className="label">{t('data.name')}</label><input className="input" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} placeholder="Afya" /></div>
-      <div><label className="label">{t('data.icon')}</label><input className="input" value={icon} onChange={(e) => setIcon(e.target.value)} disabled={busy} placeholder="" /></div>
       <div><label className="label">{t('admin.status')}</label>
         <select className="input" value={status} onChange={(e) => setStatus(e.target.value)} disabled={busy}>
           <option value="active">{t('admin.status_active')}</option>
@@ -693,7 +691,7 @@ function CadreModal({ initial, onClose, onSaved }: { initial: any; onClose: () =
           {/* placeholder — hivyo admin anaona wazi kwamba LAZIMA achague idara */}
           <option value="">-- {t('admin.department')} --</option>
           {departments.map((d) => (
-            <option key={d.code} value={d.code}>{d.icon ? `${d.icon} ` : ''}{d.name}</option>
+            <option key={d.code} value={d.code}>{d.name}</option>
           ))}
         </select>
       </div>
