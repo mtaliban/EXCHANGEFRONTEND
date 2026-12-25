@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   sendAnnouncement, previewAnnouncement, adminListAnnouncements, adminUsers,
   adminDeleteAnnouncement, adminResendAnnouncement, adminDeleteAllAnnouncements,
+  extractErrorMessage,
   type AnnouncementPayload,
 } from '@/lib/api';
 import { conversationTime } from '@/lib/dates';
@@ -254,7 +255,7 @@ export default function AdminAnnouncementsPage() {
       setPreviewCount(null);
       reload();
     } catch (e: any) {
-      setResult({ type: 'error', msg: `Imeshindwa: ${e?.response?.data?.detail || t('msg.try_again')}` });
+      setResult({ type: 'error', msg: extractErrorMessage(e, 'Imeshindwa kutuma SMS — jaribu tena') });
     } finally { setSending(false); }
   }
 
@@ -264,7 +265,7 @@ export default function AdminAnnouncementsPage() {
       const res = await adminResendAnnouncement(a.announcement_id);
       setResult({ type: 'success', msg: `SMS ${res.sent_to} walengwa` });
       reload();
-    } catch { setResult({ type: 'error', msg: 'Imeshindwa' }); }
+    } catch (e: any) { setResult({ type: 'error', msg: extractErrorMessage(e, 'Imeshindwa kutuma tena') }); }
     finally { setBusyId(null); }
   }
 

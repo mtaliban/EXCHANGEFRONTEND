@@ -9,9 +9,15 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const isChunkError = error?.name === 'ChunkLoadError' || error?.message?.includes('Loading chunk');
+
   useEffect(() => {
+    if (isChunkError) {
+      window.location.reload();
+      return;
+    }
     console.error('[GlobalError]', error);
-  }, [error]);
+  }, [error, isChunkError]);
 
   return (
     <div className="min-h-[50vh] flex items-center justify-center px-4">

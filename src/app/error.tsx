@@ -10,9 +10,15 @@ export default function RootError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const isChunkError = error?.name === 'ChunkLoadError' || error?.message?.includes('Loading chunk');
+
   useEffect(() => {
+    if (isChunkError) {
+      window.location.reload();
+      return;
+    }
     console.error('[RootError]', error);
-  }, [error]);
+  }, [error, isChunkError]);
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
