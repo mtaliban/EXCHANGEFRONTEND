@@ -211,8 +211,7 @@ export default function RealMatchesPage() {
       a.download = `match-za-kweli-${new Date().toISOString().slice(0, 10)}.txt`;
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
     } catch { } finally { setTxtLoading(false); }
   }
 
