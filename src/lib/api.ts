@@ -551,10 +551,22 @@ export const getAdminContacts = (limit = 100, bypass = false) =>
 export const getPresence = (bypassCache = false) =>
   client.get<{ online_user_ids: string[]; count: number }>(`${MSG}/messages/presence`, { bypassCache } as any).then((r) => r.data);
 
-export const previewContactsSms = (body: { period: string; contact_type?: string }) =>
+export interface ContactsSmsFilters {
+  period?: string;
+  date_from?: string;
+  date_to?: string;
+  lengo?: string;
+  contact_type?: string;
+  category?: string;
+  employment_sector_filter?: string;
+  cadre_codes_filter?: string;
+  has_match_filter?: string;
+  is_verified_filter?: boolean;
+}
+export const previewContactsSms = (body: ContactsSmsFilters) =>
   client.post<{ count: number; phone_count: number }>(`${MSG}/messages/admin/contacts-sms/preview`, body).then((r) => r.data);
 
-export const sendContactsSms = (body: { period: string; contact_type?: string; message: string; link?: string }) =>
+export const sendContactsSms = (body: ContactsSmsFilters & { message: string; link?: string }) =>
   client.post<{ sent: number; recipients: number }>(`${MSG}/messages/admin/contacts-sms/send`, body).then((r) => r.data);
 
 /* ── Admin ────────────────────────────────────────── */
@@ -894,8 +906,9 @@ export const adminDeleteAllAnnouncements = () =>
   client.delete<{ ok: boolean; deleted: number }>(`${API}/admin/announcements`).then((r) => r.data);
 
 export const getWaliopata = (params?: {
-  category?: string; cadre_code?: string; region_id?: number;
-  district_id?: number; q?: string; page?: number; limit?: number;
+  category?: string; employment_sector_filter?: string; cadre_codes_filter?: string;
+  region_id?: number; district_id?: number; registered_from?: string; registered_to?: string;
+  is_verified_filter?: boolean; q?: string; page?: number; limit?: number;
 }, bypassCache = false) =>
   client.get<{ total: number; page: number; limit: number; pages: number; users: any[] }>(`${USER}/users/waliopata`, {
     params, bypassCache, ttl: 30_000,

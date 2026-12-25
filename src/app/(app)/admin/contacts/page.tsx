@@ -6,7 +6,8 @@ import { useT } from '@/lib/i18n';
 import { parseServerDate } from '@/lib/dates';
 import {
   Phone, MessageSquare, Globe, Clock, Filter,
-  Users, TrendingUp, ChevronRight, ChevronDown,
+  Users, TrendingUp, ChevronRight, ChevronDown, ChevronUp,
+  Calendar, Link2, Send,
 } from 'lucide-react';
 import Spinner from '@/components/Spinner';
 
@@ -15,6 +16,57 @@ const CONTACT_CONFIG: Record<string, { icon: any; color: string; label: string; 
   sms:     { icon: MessageSquare, color: 'text-blue-700',    bg: 'bg-blue-50 border-blue-200',     label: 'SMS' },
   whatsapp:{ icon: Globe,         color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', label: 'WhatsApp' },
 };
+
+/* ── SMS panel: same MAIN_AUDS + SUB_OPTS as matangazo ── */
+type SubOptC =
+  | { type: 'sector'; value: string; label: string }
+  | { type: 'cadres'; values: string[]; label: string };
+
+const MAIN_AUDS_C = [
+  { v: '', label: 'Wote' },
+  { v: 'health', label: 'Afya' },
+  { v: 'education', label: 'Elimu (Msingi/Sek)' },
+  { v: 'tcu', label: 'TCU' },
+  { v: 'nactvet', label: 'NACTVET' },
+  { v: 'veta', label: 'VETA' },
+  { v: 'kilimo', label: 'Kilimo & Ufugaji' },
+  { v: 'utawala', label: 'Watumishi wa Umma' },
+];
+const SUB_OPTS_C: Record<string, SubOptC[]> = {
+  health: [
+    { type: 'sector', value: '', label: 'Zote (Afya)' },
+    { type: 'sector', value: 'wizara_afya', label: 'Wizara ya Afya' },
+    { type: 'sector', value: 'tamisemi', label: 'TAMISEMI' },
+  ],
+  education: [
+    { type: 'cadres', values: [], label: 'Zote (Msingi/Sek/Lab)' },
+    { type: 'cadres', values: ['TEACHER_PRIMARY', 'TEACHER_SPECIAL'], label: 'Elimu ya Msingi' },
+    { type: 'cadres', values: ['TEACHER_SECONDARY'], label: 'Elimu ya Sekondari' },
+    { type: 'cadres', values: ['LAB_TECH_SCHOOL'], label: 'Lab Tech (Shule)' },
+  ],
+  kilimo: [
+    { type: 'cadres', values: [], label: 'Zote (Kilimo)' },
+    { type: 'cadres', values: ['AFISA_KILIMO'], label: 'Afisa Kilimo' },
+    { type: 'cadres', values: ['AFISA_MIFUGO'], label: 'Afisa Mifugo' },
+    { type: 'cadres', values: ['BVM'], label: 'Bwana Mifugo (BVM)' },
+    { type: 'cadres', values: ['AFISA_UVUVI'], label: 'Afisa Uvuvi' },
+    { type: 'cadres', values: ['AFISA_USHIRIKA'], label: 'Afisa Ushirika' },
+    { type: 'cadres', values: ['MHANDISI_KILIMO'], label: 'Mhandisi Kilimo' },
+    { type: 'cadres', values: ['AFISA_MAZINGIRA'], label: 'Afisa Mazingira' },
+  ],
+  utawala: [
+    { type: 'cadres', values: [], label: 'Zote (Umma)' },
+    { type: 'cadres', values: ['VEO'], label: 'VEO' },
+    { type: 'cadres', values: ['MEO'], label: 'MEO' },
+    { type: 'cadres', values: ['WEO'], label: 'WEO' },
+    { type: 'cadres', values: ['HRO'], label: 'HRO' },
+    { type: 'cadres', values: ['AO'], label: 'AO' },
+  ],
+};
+const QUICK_LINKS_C = [
+  { label: 'Malizia Wasifu', url: '/profile' },
+  { label: 'Dashboard', url: '/dashboard' },
+];
 
 const ELIMU: Record<string, string> = {
   certificate: 'Cheti', diploma: 'Diploma', degree: 'Shahada',
@@ -173,54 +225,79 @@ export default function AdminContactsPage() {
 
   // ── SMS Panel state ───────────────────────────────────────────────────────
   const [smsOpen, setSmsOpen] = useState(false);
+  // Kipindi
   const [smsPeriod, setSmsPeriod] = useState('all');
+  const [smsDateFrom, setSmsDateFrom] = useState('');
+  const [smsDateTo, setSmsDateTo] = useState('');
+  // Walengwa
+  const [smsLengo, setSmsLengo] = useState('both');
   const [smsContactType, setSmsContactType] = useState('');
+  // Idara + sub-idara
+  const [smsAudience, setSmsAudience] = useState('');
+  const [smsSubOpt, setSmsSubOpt] = useState<SubOptC | null>(null);
+  // Vichujio vya ziada
+  const [smsHasMatch, setSmsHasMatch] = useState('');
+  const [smsIsVerified, setSmsIsVerified] = useState('');
+  const [showSmsFilters, setShowSmsFilters] = useState(false);
+  // Ujumbe
   const [smsMessage, setSmsMessage] = useState('');
   const [smsLink, setSmsLink] = useState('');
+  // UI state
   const [smsPreview, setSmsPreview] = useState<{ count: number; phone_count: number } | null>(null);
   const [smsPreviewing, setSmsPreviewing] = useState(false);
   const [smsSending, setSmsSending] = useState(false);
   const [smsSendResult, setSmsSendResult] = useState<string | null>(null);
   const [smsSendError, setSmsSendError] = useState<string | null>(null);
 
+  function buildSmsFilters() {
+    const f: any = { period: smsPeriod, lengo: smsLengo };
+    if (smsDateFrom) f.date_from = smsDateFrom;
+    if (smsDateTo) f.date_to = smsDateTo;
+    if (smsContactType) f.contact_type = smsContactType;
+    if (smsAudience) f.category = smsAudience;
+    if (smsSubOpt?.type === 'sector' && (smsSubOpt as any).value) {
+      f.employment_sector_filter = (smsSubOpt as any).value;
+    } else if (smsSubOpt?.type === 'cadres' && (smsSubOpt as any).values?.length > 0) {
+      f.cadre_codes_filter = (smsSubOpt as any).values.join(',');
+    }
+    if (smsHasMatch) f.has_match_filter = smsHasMatch;
+    if (smsIsVerified !== '') f.is_verified_filter = smsIsVerified === 'true';
+    return f;
+  }
+
+  function pickSmsAudience(v: string) { setSmsAudience(v); setSmsSubOpt(null); setSmsPreview(null); }
+
   async function handleSmsPreview() {
-    setSmsPreviewing(true);
-    setSmsPreview(null);
-    setSmsSendResult(null);
-    setSmsSendError(null);
+    setSmsPreviewing(true); setSmsPreview(null); setSmsSendResult(null); setSmsSendError(null);
     try {
-      const res = await previewContactsSms({
-        period: smsPeriod,
-        ...(smsContactType ? { contact_type: smsContactType } : {}),
-      });
+      const res = await previewContactsSms(buildSmsFilters());
       setSmsPreview(res);
     } catch (e) {
       setSmsSendError(extractErrorMessage(e, 'Imeshindikana kupata idadi'));
-    } finally {
-      setSmsPreviewing(false);
-    }
+    } finally { setSmsPreviewing(false); }
   }
 
   async function handleSmsSend() {
     if (!smsMessage.trim() || smsMessage.trim().length < 3) return;
-    setSmsSending(true);
-    setSmsSendResult(null);
-    setSmsSendError(null);
+    setSmsSending(true); setSmsSendResult(null); setSmsSendError(null);
     try {
       const res = await sendContactsSms({
-        period: smsPeriod,
-        ...(smsContactType ? { contact_type: smsContactType } : {}),
+        ...buildSmsFilters(),
         message: smsMessage.trim(),
         ...(smsLink.trim() ? { link: smsLink.trim() } : {}),
       });
-      setSmsSendResult(`SMS ${res.sent} zimetumwa kwa watu ${res.recipients}`);
+      if (res.sent === 0 && res.recipients > 0) {
+        setSmsSendError(`⚠️ Watumiaji ${res.recipients} wanapatikana lakini SMS 0 zilitumwa — angalia salio la Africa's Talking.`);
+      } else {
+        setSmsSendResult(`✅ SMS ${res.sent} zimetumwa kwa watumiaji ${res.recipients}`);
+      }
       setSmsPreview(null);
     } catch (e) {
       setSmsSendError(extractErrorMessage(e, 'Imeshindikana kutuma SMS'));
-    } finally {
-      setSmsSending(false);
-    }
+    } finally { setSmsSending(false); }
   }
+
+  const hasSmsFilters = !!(smsDateFrom || smsDateTo || smsAudience || smsSubOpt || smsHasMatch || smsIsVerified || smsContactType || smsLengo !== 'both');
 
   function formatTime(ts: string) {
     if (!ts) return '—';
@@ -343,28 +420,25 @@ export default function AdminContactsPage() {
 
       {/* ─── SMS Panel ─── */}
       <div className="bg-white rounded-2xl border border-brand-grey-200 shadow-sm overflow-hidden">
-        {/* Toggle header */}
-        <button
-          type="button"
-          onClick={() => setSmsOpen((v) => !v)}
-          className="w-full flex items-center justify-between px-4 py-3 hover:bg-brand-blue-50 transition"
-        >
+        <button type="button" onClick={() => setSmsOpen((v) => !v)}
+          className="w-full flex items-center justify-between px-4 py-3 hover:bg-brand-blue-50 transition">
           <span className="text-sm font-bold text-brand-grey-900 flex items-center gap-2">
             <MessageSquare size={16} className="text-brand-blue" />
             Tuma SMS kwa Waliopigiana
+            {hasSmsFilters && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-brand-blue text-white font-bold">filter</span>}
           </span>
-          <ChevronDown
-            size={16}
-            className={`text-brand-grey-400 transition-transform ${smsOpen ? 'rotate-180' : ''}`}
-          />
+          <ChevronDown size={16} className={`text-brand-grey-400 transition-transform ${smsOpen ? 'rotate-180' : ''}`} />
         </button>
 
         {smsOpen && (
           <div className="border-t border-brand-grey-100 px-4 py-4 space-y-4">
-            {/* Period chips */}
+
+            {/* ── Kipindi ── */}
             <div>
-              <p className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider mb-2">Kipindi</p>
-              <div className="flex flex-wrap gap-2">
+              <p className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider mb-2 flex items-center gap-1">
+                <Calendar size={11} /> Kipindi cha Mawasiliano
+              </p>
+              <div className="flex flex-wrap gap-2 mb-2">
                 {[
                   { value: 'all', label: 'Zote' },
                   { value: 'today', label: 'Leo' },
@@ -372,23 +446,63 @@ export default function AdminContactsPage() {
                   { value: 'this_week', label: 'Wiki hii' },
                   { value: 'this_month', label: 'Mwezi huu' },
                 ].map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => { setSmsPeriod(opt.value); setSmsPreview(null); }}
+                  <button key={opt.value} type="button"
+                    onClick={() => { setSmsPeriod(opt.value); setSmsDateFrom(''); setSmsDateTo(''); setSmsPreview(null); }}
                     className={`text-xs px-3 py-1.5 rounded-full border font-semibold transition ${
-                      smsPeriod === opt.value
+                      smsPeriod === opt.value && !smsDateFrom && !smsDateTo
                         ? 'bg-brand-blue-50 border-brand-blue text-brand-blue'
                         : 'bg-white border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue'
-                    }`}
-                  >
+                    }`}>
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              {/* Custom date pickers */}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia (maalum)</span>
+                  <input type="date" className="input text-sm"
+                    value={smsDateFrom}
+                    onChange={(e) => { setSmsDateFrom(e.target.value); setSmsPreview(null); }} />
+                </div>
+                <div>
+                  <span className="text-[10px] text-brand-grey-500 mb-1 block">Hadi (maalum)</span>
+                  <input type="date" className="input text-sm"
+                    value={smsDateTo}
+                    onChange={(e) => { setSmsDateTo(e.target.value); setSmsPreview(null); }} />
+                </div>
+              </div>
+              {(smsDateFrom || smsDateTo) && (
+                <button type="button" onClick={() => { setSmsDateFrom(''); setSmsDateTo(''); setSmsPreview(null); }}
+                  className="mt-1 text-[10px] text-brand-grey-500 hover:text-brand-red transition">
+                  ✕ Futa tarehe maalum
+                </button>
+              )}
+            </div>
+
+            {/* ── Lengo (nani wa kujumuisha) ── */}
+            <div>
+              <p className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider mb-2">Lengo — Watumaji / Wapokeaji</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { value: 'both', label: 'Watumaji + Wapokeaji' },
+                  { value: 'senders', label: 'Watumaji tu' },
+                  { value: 'receivers', label: 'Wapokeaji tu' },
+                ].map((opt) => (
+                  <button key={opt.value} type="button"
+                    onClick={() => { setSmsLengo(opt.value); setSmsPreview(null); }}
+                    className={`text-xs px-3 py-1.5 rounded-full border font-semibold transition ${
+                      smsLengo === opt.value
+                        ? 'bg-brand-blue-50 border-brand-blue text-brand-blue'
+                        : 'bg-white border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue'
+                    }`}>
                     {opt.label}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Contact type chips */}
+            {/* ── Aina ya Mawasiliano ── */}
             <div>
               <p className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider mb-2">Aina ya Mawasiliano</p>
               <div className="flex flex-wrap gap-2">
@@ -398,92 +512,170 @@ export default function AdminContactsPage() {
                   { value: 'sms', label: 'SMS' },
                   { value: 'whatsapp', label: 'WhatsApp' },
                 ].map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
+                  <button key={opt.value} type="button"
                     onClick={() => { setSmsContactType(opt.value); setSmsPreview(null); }}
                     className={`text-xs px-3 py-1.5 rounded-full border font-semibold transition ${
                       smsContactType === opt.value
                         ? 'bg-brand-blue-50 border-brand-blue text-brand-blue'
                         : 'bg-white border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue'
-                    }`}
-                  >
+                    }`}>
                     {opt.label}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Preview button + result */}
+            {/* ── Walengwa — idara (kama matangazo) ── */}
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider">Walengwa — chagua idara</p>
+              <div className="flex flex-wrap gap-1.5">
+                {MAIN_AUDS_C.map((o) => (
+                  <button key={o.v} type="button" onClick={() => pickSmsAudience(o.v)}
+                    className={`text-[11px] px-2.5 py-1 rounded-full font-semibold transition border ${
+                      smsAudience === o.v
+                        ? 'bg-brand-blue text-white border-brand-blue'
+                        : 'border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
+                    }`}>
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Sub-idara */}
+              {SUB_OPTS_C[smsAudience] && (
+                <div className="pl-2 border-l-2 border-brand-blue-200 ml-1">
+                  <div className="text-[10px] text-brand-grey-500 mb-1 font-semibold uppercase tracking-wider">Kuchagua zaidi ↓</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SUB_OPTS_C[smsAudience].map((so, i) => {
+                      const isActive = smsSubOpt === so || (!smsSubOpt && i === 0);
+                      return (
+                        <button key={i} type="button"
+                          onClick={() => { setSmsSubOpt(i === 0 ? null : so); setSmsPreview(null); }}
+                          className={`text-[11px] px-2.5 py-1 rounded-full font-semibold transition border ${
+                            isActive
+                              ? 'bg-brand-blue-100 text-brand-blue-800 border-brand-blue-300'
+                              : 'border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
+                          }`}>
+                          {so.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* ── Vichujio vya Ziada (collapsible) ── */}
+            <div className="border border-brand-grey-200 rounded-xl overflow-hidden">
+              <button type="button" onClick={() => setShowSmsFilters(!showSmsFilters)}
+                className="w-full flex items-center justify-between px-3 py-2.5 bg-brand-grey-50 hover:bg-brand-grey-100 transition text-sm font-semibold text-brand-grey-700">
+                <span className="flex items-center gap-2">
+                  <Filter size={14} className={(smsHasMatch || smsIsVerified) ? 'text-brand-blue' : 'text-brand-grey-400'} />
+                  Vichujio vya Ziada
+                  {(smsHasMatch || smsIsVerified) && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-brand-blue text-white font-bold">ipo</span>}
+                </span>
+                {showSmsFilters ? <ChevronUp size={14} className="text-brand-grey-400" /> : <ChevronDown size={14} className="text-brand-grey-400" />}
+              </button>
+              {showSmsFilters && (
+                <div className="p-3 space-y-3 border-t border-brand-grey-200">
+                  {/* Hali ya kupata mwenzi */}
+                  <div>
+                    <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">Hali ya Kupata Mwenzi</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[{ v: '', label: 'Wote' }, { v: 'hajapata', label: '✗ Hajapata' }, { v: 'amepata', label: '✓ Amepata' }].map((o) => (
+                        <button key={o.v} type="button"
+                          onClick={() => { setSmsHasMatch(o.v); setSmsPreview(null); }}
+                          className={`text-[11px] px-2.5 py-1 rounded-full font-semibold transition border ${
+                            smsHasMatch === o.v
+                              ? 'bg-brand-blue text-white border-brand-blue'
+                              : 'border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
+                          }`}>
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {/* Hali ya malipo */}
+                  <div>
+                    <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">Hali ya Malipo</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[{ v: '', label: 'Wote' }, { v: 'true', label: '✅ Wamelipa' }, { v: 'false', label: '❌ Hawajalipa' }].map((o) => (
+                        <button key={o.v} type="button"
+                          onClick={() => { setSmsIsVerified(o.v); setSmsPreview(null); }}
+                          className={`text-[11px] px-2.5 py-1 rounded-full font-semibold transition border ${
+                            smsIsVerified === o.v
+                              ? 'bg-brand-blue text-white border-brand-blue'
+                              : 'border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
+                          }`}>
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* ── Preview ── */}
             <div className="flex items-center gap-3 flex-wrap">
-              <button
-                type="button"
-                onClick={handleSmsPreview}
-                disabled={smsPreviewing}
-                className="text-xs px-4 py-2 rounded-full border border-brand-blue text-brand-blue font-semibold hover:bg-brand-blue-50 transition disabled:opacity-50 flex items-center gap-2"
-              >
-                {smsPreviewing && <Spinner />}
+              <button type="button" onClick={handleSmsPreview} disabled={smsPreviewing}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-grey-700 border border-brand-grey-200 px-3 py-2 rounded-xl hover:border-brand-blue hover:text-brand-blue transition disabled:opacity-40">
+                {smsPreviewing ? <Spinner /> : <Users size={14} />}
                 Angalia wangapi
               </button>
               {smsPreview && (
-                <span className="text-xs font-bold text-brand-grey-700 bg-brand-grey-50 border border-brand-grey-200 rounded-full px-3 py-1.5">
-                  Watu {smsPreview.count} ({smsPreview.phone_count} namba)
+                <span className="text-[12px] font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200">
+                  👥 Watumiaji {smsPreview.count} ({smsPreview.phone_count} namba)
                 </span>
               )}
             </div>
 
-            {/* Message textarea */}
+            {/* ── Ujumbe ── */}
             <div>
-              <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">
-                Ujumbe <span className="text-red-500">*</span>
+              <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center justify-between mb-1">
+                <span>Ujumbe wa SMS <span className="text-red-500">*</span></span>
+                <span className={`text-[11px] font-semibold ${smsMessage.length > 160 ? 'text-orange-600' : 'text-brand-grey-400'}`}>
+                  {smsMessage.length}/460 · {Math.ceil((smsMessage.length || 1) / 160)} SMS
+                </span>
               </label>
-              <textarea
-                className="input w-full text-sm resize-none"
-                rows={4}
-                maxLength={460}
-                placeholder="Andika ujumbe hapa... (hadi herufi 460)"
-                value={smsMessage}
-                onChange={(e) => setSmsMessage(e.target.value)}
-              />
-              <p className="text-[10px] text-brand-grey-400 mt-0.5 text-right">{smsMessage.length}/460</p>
+              <textarea className="input w-full text-sm resize-none" rows={4} maxLength={460}
+                placeholder="Andika ujumbe hapa... (160 herufi = SMS moja)"
+                value={smsMessage} onChange={(e) => setSmsMessage(e.target.value)} />
             </div>
 
-            {/* Link input */}
+            {/* ── Link ── */}
             <div>
-              <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">
-                Kiungo (hiari)
+              <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1">
+                <Link2 size={11} /> Kiungo (hiari) — itaongezwa mwishoni mwa SMS
               </label>
-              <input
-                type="url"
-                className="input w-full text-sm"
-                placeholder="https://..."
-                value={smsLink}
-                onChange={(e) => setSmsLink(e.target.value)}
-                maxLength={300}
-              />
+              <input type="url" className="input w-full text-sm"
+                placeholder="https://esstranfer.com/..." maxLength={300}
+                value={smsLink} onChange={(e) => setSmsLink(e.target.value)} />
+              <div className="flex flex-wrap gap-1.5 mt-1.5">
+                <span className="text-[10px] text-brand-grey-400 self-center">Haraka:</span>
+                {QUICK_LINKS_C.map((ql) => (
+                  <button key={ql.url} type="button"
+                    onClick={() => setSmsLink(`https://esstranfer.com${ql.url}`)}
+                    className="text-[10px] px-2 py-0.5 rounded-full border border-brand-blue-200 text-brand-blue-700 bg-brand-blue-50 hover:bg-brand-blue-100 transition font-semibold">
+                    {ql.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Send button */}
-            <button
-              type="button"
-              onClick={handleSmsSend}
+            {/* ── Send ── */}
+            <button type="button" onClick={handleSmsSend}
               disabled={smsSending || smsMessage.trim().length < 3 || !smsPreview}
-              className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {smsSending && <Spinner />}
+              className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50">
+              {smsSending ? <Spinner /> : <Send size={15} />}
               Tuma SMS
             </button>
 
-            {/* Result / error */}
             {smsSendResult && (
-              <div className="text-sm font-semibold text-green-700 bg-green-50 border border-green-200 rounded-xl px-4 py-3">
-                {smsSendResult}
-              </div>
+              <div className="text-sm font-semibold text-green-700 bg-green-50 border border-green-200 rounded-xl px-4 py-3">{smsSendResult}</div>
             )}
             {smsSendError && (
-              <div className="text-sm font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-                {smsSendError}
-              </div>
+              <div className="text-sm font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{smsSendError}</div>
             )}
           </div>
         )}

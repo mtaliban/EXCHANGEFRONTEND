@@ -1,136 +1,175 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getWaliopata, getRegions, bustGetCache } from '@/lib/api';
-import { useAuth } from '@/lib/auth';
+import { getWaliopata, getRegions } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
   CheckCircle2, Search, X, Download, Printer, MapPin, ArrowRightLeft, Users,
+  Filter, Calendar, ChevronDown, ChevronUp,
 } from 'lucide-react';
 import clsx from 'clsx';
 
-/* ── Helpers ────────────────────────────────────────────────── */
-function catLabel(c: string) {
-  if (c === 'health') return 'Afya';
-  if (c === 'education') return 'Elimu';
-  if (c === 'tcu') return 'TCU';
-  if (c === 'nactvet') return 'NACTVET';
-  if (c === 'veta') return 'VETA';
-  if (c === 'kilimo') return 'Kilimo';
-  if (c === 'utawala') return 'Utawala';
-  return c || '—';
-}
+/* ── Types ───────────────────────────────────────── */
+type SubOpt =
+  | { type: 'sector'; value: string; label: string }
+  | { type: 'cadres'; values: string[]; label: string };
 
+/* ── MAIN_AUDS — exact same as matangazo page ────── */
+const MAIN_AUDS = [
+  { v: '', label: 'Wote' },
+  { v: 'health', label: 'Afya' },
+  { v: 'education', label: 'Elimu (Msingi/Sek)' },
+  { v: 'tcu', label: 'TCU' },
+  { v: 'nactvet', label: 'NACTVET' },
+  { v: 'veta', label: 'VETA' },
+  { v: 'kilimo', label: 'Kilimo & Ufugaji' },
+  { v: 'utawala', label: 'Watumishi wa Umma' },
+];
+
+/* ── SUB_OPTS — exact same as matangazo page ─────── */
+const SUB_OPTS: Record<string, SubOpt[]> = {
+  health: [
+    { type: 'sector', value: '', label: 'Zote (Afya)' },
+    { type: 'sector', value: 'wizara_afya', label: 'Wizara ya Afya' },
+    { type: 'sector', value: 'tamisemi', label: 'TAMISEMI' },
+  ],
+  education: [
+    { type: 'cadres', values: [], label: 'Zote (Msingi/Sek/Lab)' },
+    { type: 'cadres', values: ['TEACHER_PRIMARY', 'TEACHER_SPECIAL'], label: 'Elimu ya Msingi' },
+    { type: 'cadres', values: ['TEACHER_SECONDARY'], label: 'Elimu ya Sekondari' },
+    { type: 'cadres', values: ['LAB_TECH_SCHOOL'], label: 'Lab Tech (Shule)' },
+  ],
+  kilimo: [
+    { type: 'cadres', values: [], label: 'Zote (Kilimo)' },
+    { type: 'cadres', values: ['AFISA_KILIMO'], label: 'Afisa Kilimo' },
+    { type: 'cadres', values: ['AFISA_MIFUGO'], label: 'Afisa Mifugo' },
+    { type: 'cadres', values: ['BVM'], label: 'Bwana Mifugo (BVM)' },
+    { type: 'cadres', values: ['AFISA_UVUVI'], label: 'Afisa Uvuvi' },
+    { type: 'cadres', values: ['AFISA_USHIRIKA'], label: 'Afisa Ushirika' },
+    { type: 'cadres', values: ['MHANDISI_KILIMO'], label: 'Mhandisi Kilimo' },
+    { type: 'cadres', values: ['AFISA_MAZINGIRA'], label: 'Afisa Mazingira' },
+  ],
+  utawala: [
+    { type: 'cadres', values: [], label: 'Zote (Umma)' },
+    { type: 'cadres', values: ['VEO'], label: 'VEO' },
+    { type: 'cadres', values: ['MEO'], label: 'MEO' },
+    { type: 'cadres', values: ['WEO'], label: 'WEO' },
+    { type: 'cadres', values: ['HRO'], label: 'HRO' },
+    { type: 'cadres', values: ['AO'], label: 'AO' },
+  ],
+};
+
+/* ── Helpers ─────────────────────────────────────── */
+function getInitials(name: string) {
+  return (name || '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+}
+function stationText(st: any) {
+  if (!st) return '—';
+  return [st.region_name, st.district_name].filter(Boolean).join(' · ') || '—';
+}
+function destsText(dests: any[]) {
+  if (!dests || dests.length === 0) return '—';
+  return dests.map((d: any) => [d.region_name, d.district_name].filter(Boolean).join(', ')).filter(Boolean).join(' / ');
+}
 function catColor(c: string) {
   if (c === 'health') return 'bg-red-50 text-red-700 border-red-200';
   if (c === 'education') return 'bg-blue-50 text-blue-700 border-blue-200';
   if (c === 'kilimo') return 'bg-lime-50 text-lime-700 border-lime-200';
+  if (c === 'tcu' || c === 'nactvet' || c === 'veta') return 'bg-purple-50 text-purple-700 border-purple-200';
+  if (c === 'utawala') return 'bg-orange-50 text-orange-700 border-orange-200';
   return 'bg-brand-grey-100 text-brand-grey-700 border-brand-grey-200';
 }
-
-function getInitials(name: string) {
-  return (name || '?')
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+function catLabel(c: string) {
+  const found = MAIN_AUDS.find((a) => a.v === c);
+  return found ? found.label : c || '—';
 }
 
-function stationText(st: any) {
-  if (!st) return '—';
-  const parts = [st.region_name, st.district_name].filter(Boolean);
-  return parts.join(' · ') || '—';
-}
-
-function destsText(dests: any[]) {
-  if (!dests || dests.length === 0) return '—';
-  return dests
-    .map((d: any) => [d.region_name, d.district_name].filter(Boolean).join(', '))
-    .filter(Boolean)
-    .join(' / ');
-}
-
-/* ── CATEGORIES filter chips ────────────────────────────────── */
-const CAT_CHIPS = [
-  { value: '', label: 'Zote' },
-  { value: 'education', label: 'Elimu' },
-  { value: 'health', label: 'Afya' },
-  { value: 'utawala', label: 'Watumishi' },
-  { value: 'kilimo', label: 'Kilimo' },
-];
-
-/* ── Page ────────────────────────────────────────────────────── */
+/* ── Page ────────────────────────────────────────── */
 export default function WaliopataPage() {
   const t = useT();
-  const { user } = useAuth();
 
   const [users, setUsers] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
 
-  const [q, setQ] = useState('');
-  const [category, setCategory] = useState('');
+  /* Vichujio kuu (kama matangazo) */
+  const [audience, setAudience] = useState('');
+  const [subOpt, setSubOpt] = useState<SubOpt | null>(null);
+  /* Vichujio vya ziada */
+  const [registeredFrom, setRegisteredFrom] = useState('');
+  const [registeredTo, setRegisteredTo] = useState('');
+  const [isVerifiedFilter, setIsVerifiedFilter] = useState('');
   const [regionId, setRegionId] = useState<number | undefined>();
+  const [showFilters, setShowFilters] = useState(false);
+  /* Search + pagination */
+  const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
 
   const [regions, setRegions] = useState<{ id: number; name: string }[]>([]);
-
-  // Debounce ref for search
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /* Load regions once */
-  useEffect(() => {
-    getRegions().then(setRegions).catch(() => setRegions([]));
-  }, []);
+  useEffect(() => { getRegions().then(setRegions).catch(() => setRegions([])); }, []);
 
-  /* Load waliopata */
+  /* Jenga params kutoka kwa vichujio */
+  function buildParams(pg: number) {
+    const params: any = { page: pg, limit: 50 };
+    if (audience) params.category = audience;
+    if (subOpt?.type === 'sector' && (subOpt as any).value) {
+      params.employment_sector_filter = (subOpt as any).value;
+    } else if (subOpt?.type === 'cadres' && (subOpt as any).values?.length > 0) {
+      params.cadre_codes_filter = (subOpt as any).values.join(',');
+    }
+    if (registeredFrom) params.registered_from = registeredFrom;
+    if (registeredTo) params.registered_to = registeredTo;
+    if (isVerifiedFilter !== '') params.is_verified_filter = isVerifiedFilter === 'true';
+    if (regionId) params.region_id = regionId;
+    if (q.trim()) params.q = q.trim();
+    return params;
+  }
+
   const load = useCallback(async (pg = page) => {
     setLoading(true);
     try {
-      const params: any = { page: pg, limit: 50 };
-      if (category) params.category = category;
-      if (regionId) params.region_id = regionId;
-      if (q.trim()) params.q = q.trim();
-      const data = await getWaliopata(params, true);
+      const data = await getWaliopata(buildParams(pg), true);
       setUsers(data.users);
       setTotal(data.total);
       setPages(data.pages);
     } catch {
-      setUsers([]);
-      setTotal(0);
+      setUsers([]); setTotal(0);
     } finally {
       setLoading(false);
     }
-  }, [category, regionId, q, page]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audience, subOpt, registeredFrom, registeredTo, isVerifiedFilter, regionId, q, page]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => { load(1); setPage(1); }, 350);
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, category, regionId]);
+  }, [audience, subOpt, registeredFrom, registeredTo, isVerifiedFilter, regionId, q]);
 
   useEffect(() => { load(page); }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* Reset page on filter change */
-  function applyCategory(c: string) { setCategory(c); setPage(1); }
-  function applyRegion(id: number | undefined) { setRegionId(id); setPage(1); }
-  function clearFilters() { setQ(''); setCategory(''); setRegionId(undefined); setPage(1); }
-  const hasFilters = !!(q || category || regionId);
+  function pickAudience(v: string) { setAudience(v); setSubOpt(null); setPage(1); }
 
-  /* ── Export TXT ─────────────────────────────────────────────── */
+  function clearFilters() {
+    setAudience(''); setSubOpt(null);
+    setRegisteredFrom(''); setRegisteredTo('');
+    setIsVerifiedFilter(''); setRegionId(undefined);
+    setQ(''); setPage(1);
+  }
+
+  const hasFilters = !!(audience || subOpt || registeredFrom || registeredTo || isVerifiedFilter || regionId || q);
+  const hasExtraFilters = !!(registeredFrom || registeredTo || isVerifiedFilter || regionId);
+
+  /* ── Export TXT ─────────────────────────────────── */
   async function exportTxt() {
-    // Fetch ALL pages for export
     setLoading(true);
     try {
-      const params: any = { page: 1, limit: 200 };
-      if (category) params.category = category;
-      if (regionId) params.region_id = regionId;
-      if (q.trim()) params.q = q.trim();
-      const data = await getWaliopata(params, true);
+      const data = await getWaliopata({ ...buildParams(1), limit: 500 }, true);
       const lines = [
         `Waliopata Mwenzi wa Kubadilishana — ${new Date().toLocaleDateString('sw-TZ')}`,
         `Jumla: ${data.total}`,
@@ -139,34 +178,20 @@ export default function WaliopataPage() {
         '─'.repeat(80),
         ...data.users.map((u: any) => {
           const st = u.current_station;
-          const mkoa = st?.region_name || '—';
-          const dests = destsText(u.desired_destinations);
-          return `${u.full_name} | ${u.cadre_display || u.cadre_code || '—'} | ${mkoa} | ${dests}`;
+          return `${u.full_name} | ${u.cadre_display || u.cadre_code || '—'} | ${st?.region_name || '—'} | ${destsText(u.desired_destinations)}`;
         }),
       ];
       const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
+      const a = document.createElement('a'); a.href = url;
       a.download = `waliopata-${new Date().toISOString().slice(0, 10)}.txt`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      /* puuza */
-    } finally {
-      setLoading(false);
-    }
+      a.click(); URL.revokeObjectURL(url);
+    } catch { /* puuza */ } finally { setLoading(false); }
   }
 
-  /* ── Export PDF via window.print() ─────────────────────────── */
-  function printPdf() { window.print(); }
-
-  /* ── Page range helper ──────────────────────────────────────── */
   function pageNumbers() {
     const nums: number[] = [];
-    const start = Math.max(1, page - 2);
-    const end = Math.min(pages, page + 2);
-    for (let i = start; i <= end; i++) nums.push(i);
+    for (let i = Math.max(1, page - 2); i <= Math.min(pages, page + 2); i++) nums.push(i);
     return nums;
   }
 
@@ -184,23 +209,16 @@ export default function WaliopataPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {/* Count badge */}
           <span className="inline-flex items-center gap-1.5 bg-green-50 text-green-700 border border-green-200 rounded-full px-3 py-1 text-sm font-semibold">
             <Users size={14} />
             {loading ? '...' : total} watu
           </span>
-          {/* Export buttons */}
-          <button
-            onClick={exportTxt}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition disabled:opacity-50"
-          >
+          <button onClick={exportTxt} disabled={loading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition disabled:opacity-50">
             <Download size={14} /> Pakua TXT
           </button>
-          <button
-            onClick={printPdf}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition"
-          >
+          <button onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition">
             <Printer size={14} /> Chapisha PDF
           </button>
         </div>
@@ -212,122 +230,169 @@ export default function WaliopataPage() {
         <p className="text-sm text-gray-500">Tarehe: {new Date().toLocaleDateString('sw-TZ')} · Jumla: {total}</p>
       </div>
 
-      {/* ═══ Filters ═══ */}
-      <div className="space-y-2 print:hidden">
-        {/* Category chips */}
-        <div className="flex flex-wrap gap-2">
-          {CAT_CHIPS.map((c) => (
-            <button
-              key={c.value}
-              onClick={() => applyCategory(c.value)}
-              className={clsx(
-                'px-3 py-1 rounded-full text-xs font-semibold border transition-colors',
-                category === c.value
-                  ? 'bg-brand-blue text-white border-brand-blue'
-                  : 'bg-white text-brand-grey-600 border-brand-grey-200 hover:border-brand-blue'
-              )}
-            >
-              {c.label}
-            </button>
-          ))}
+      {/* ═══ Filters — kama matangazo ═══ */}
+      <div className="bg-white rounded-2xl border border-brand-grey-200 p-4 space-y-3 shadow-sm print:hidden">
+
+        {/* Idara chips (MAIN_AUDS) */}
+        <div>
+          <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-2">Idara — chagua kikundi</label>
+          <div className="flex flex-wrap gap-1.5">
+            {MAIN_AUDS.map((o) => (
+              <button key={o.v} type="button" onClick={() => pickAudience(o.v)}
+                className={clsx(
+                  'text-[11px] px-2.5 py-1 rounded-full font-semibold transition border',
+                  audience === o.v
+                    ? 'bg-brand-blue text-white border-brand-blue'
+                    : 'border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
+                )}>
+                {o.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Search + Region */}
-        <div className="flex flex-col sm:flex-row gap-2">
-          <div className="relative flex-1">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-grey-400" />
-            <input
-              className="input pl-9 w-full"
-              placeholder="Tafuta kwa jina, kada..."
-              value={q}
-              onChange={(e) => { setQ(e.target.value); }}
-            />
+        {/* Sub-idara chips — huonekana audience ikiwa na SUB_OPTS */}
+        {SUB_OPTS[audience] && (
+          <div className="pl-2 border-l-2 border-brand-blue-200 ml-1">
+            <div className="text-[10px] text-brand-grey-500 mb-1 font-semibold uppercase tracking-wider">
+              Kuchagua zaidi ↓
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {SUB_OPTS[audience].map((so, i) => {
+                const isActive = subOpt === so || (!subOpt && i === 0);
+                return (
+                  <button key={i} type="button"
+                    onClick={() => { setSubOpt(i === 0 ? null : so); setPage(1); }}
+                    className={clsx(
+                      'text-[11px] px-2.5 py-1 rounded-full font-semibold transition border',
+                      isActive
+                        ? 'bg-brand-blue-100 text-brand-blue-800 border-brand-blue-300'
+                        : 'border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
+                    )}>
+                    {so.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <select
-            className="input sm:w-52"
-            value={regionId ?? ''}
-            onChange={(e) => applyRegion(e.target.value ? Number(e.target.value) : undefined)}
-          >
-            <option value="">Mikoa Yote</option>
-            {regions.map((r) => (
-              <option key={r.id} value={r.id}>{r.name}</option>
-            ))}
-          </select>
-          {hasFilters && (
-            <button
-              onClick={clearFilters}
-              className="btn-outline text-xs flex items-center gap-1 whitespace-nowrap"
-            >
-              <X size={14} /> Futa
-            </button>
+        )}
+
+        {/* Search */}
+        <div className="relative">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-brand-grey-400" />
+          <input className="input pl-9 w-full text-sm" placeholder="Tafuta kwa jina, kada..."
+            value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+
+        {/* Vichujio vya Ziada — collapsible */}
+        <div className="border border-brand-grey-200 rounded-xl overflow-hidden">
+          <button type="button" onClick={() => setShowFilters(!showFilters)}
+            className="w-full flex items-center justify-between px-3 py-2.5 bg-brand-grey-50 hover:bg-brand-grey-100 transition text-sm font-semibold text-brand-grey-700">
+            <span className="flex items-center gap-2">
+              <Filter size={14} className={hasExtraFilters ? 'text-brand-blue' : 'text-brand-grey-400'} />
+              Vichujio vya Ziada
+              {hasExtraFilters && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-brand-blue text-white font-bold">ipo</span>}
+            </span>
+            {showFilters ? <ChevronUp size={14} className="text-brand-grey-400" /> : <ChevronDown size={14} className="text-brand-grey-400" />}
+          </button>
+
+          {showFilters && (
+            <div className="p-3 space-y-3 border-t border-brand-grey-200">
+              {/* Tarehe za usajili */}
+              <div>
+                <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1">
+                  <Calendar size={12} /> Waliojisajili kati ya tarehe
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia</span>
+                    <input type="date" className="input text-sm"
+                      value={registeredFrom} onChange={(e) => { setRegisteredFrom(e.target.value); setPage(1); }} />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Hadi</span>
+                    <input type="date" className="input text-sm"
+                      value={registeredTo} onChange={(e) => { setRegisteredTo(e.target.value); setPage(1); }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Hali ya malipo */}
+              <div>
+                <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">Hali ya Malipo</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {[{ v: '', label: 'Wote' }, { v: 'true', label: '✅ Wamelipa' }, { v: 'false', label: '❌ Hawajalipa' }].map((o) => (
+                    <button key={o.v} type="button"
+                      onClick={() => { setIsVerifiedFilter(o.v); setPage(1); }}
+                      className={clsx(
+                        'text-[11px] px-2.5 py-1 rounded-full font-semibold transition border',
+                        isVerifiedFilter === o.v
+                          ? 'bg-brand-blue text-white border-brand-blue'
+                          : 'border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
+                      )}>
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Mkoa */}
+              <div>
+                <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">Mkoa wa Kituo</label>
+                <select className="input w-full text-sm"
+                  value={regionId ?? ''}
+                  onChange={(e) => { setRegionId(e.target.value ? Number(e.target.value) : undefined); setPage(1); }}>
+                  <option value="">Mikoa Yote</option>
+                  {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                </select>
+              </div>
+            </div>
           )}
         </div>
+
+        {/* Futa filters button */}
+        {hasFilters && (
+          <button onClick={clearFilters}
+            className="inline-flex items-center gap-1 text-xs text-brand-grey-500 hover:text-brand-red transition">
+            <X size={13} /> Futa vichujio vyote
+          </button>
+        )}
       </div>
 
       {/* ═══ Content ═══ */}
       {loading ? (
-        <div className="py-12">
-          <Spinner label={t('action.loading')} />
-        </div>
+        <div className="py-12"><Spinner label={t('action.loading')} /></div>
       ) : users.length === 0 ? (
-        /* Empty state */
         <div className="card text-center py-14">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-green-50 flex items-center justify-center">
             <CheckCircle2 size={28} className="text-green-400" />
           </div>
           <p className="font-semibold text-brand-grey-700">Hakuna mtumiaji aliyepatikana</p>
           <p className="text-xs text-brand-grey-400 mt-1">
-            {hasFilters
-              ? 'Jaribu kuchagua vichujio tofauti'
-              : 'Watumiaji watakaoripoti "Nimepata mtu" wataonekana hapa'}
+            {hasFilters ? 'Jaribu kuchagua vichujio tofauti' : 'Watumiaji watakaoripoti "Nimepata mtu" wataonekana hapa'}
           </p>
-          {hasFilters && (
-            <button onClick={clearFilters} className="mt-4 btn-outline text-xs">Futa vichujio</button>
-          )}
+          {hasFilters && <button onClick={clearFilters} className="mt-4 btn-outline text-xs">Futa vichujio</button>}
         </div>
       ) : (
         <>
-          {/* ═══ Cards grid ═══ */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 print:grid-cols-2 print:gap-2">
-            {users.map((u) => (
-              <WaliopataCard key={u.user_id} user={u} />
-            ))}
+            {users.map((u) => <WaliopataCard key={u.user_id} user={u} />)}
           </div>
 
-          {/* ═══ Pagination ═══ */}
           {pages > 1 && (
             <div className="flex items-center justify-center gap-1.5 pt-4 print:hidden flex-wrap">
-              <button
-                disabled={page <= 1}
-                onClick={() => setPage(page - 1)}
-                className="min-w-[40px] min-h-[40px] px-3 rounded-xl border border-brand-grey-200 text-sm font-semibold text-brand-grey-700 disabled:opacity-40 hover:border-brand-blue hover:text-brand-blue transition"
-              >
-                ←
-              </button>
+              <button disabled={page <= 1} onClick={() => setPage(page - 1)}
+                className="min-w-[40px] min-h-[40px] px-3 rounded-xl border border-brand-grey-200 text-sm font-semibold text-brand-grey-700 disabled:opacity-40 hover:border-brand-blue hover:text-brand-blue transition">←</button>
               {pageNumbers().map((n) => (
-                <button
-                  key={n}
-                  onClick={() => setPage(n)}
-                  className={clsx(
-                    'min-w-[40px] min-h-[40px] px-3 rounded-xl border text-sm font-semibold transition',
-                    n === page
-                      ? 'bg-brand-blue text-white border-brand-blue'
-                      : 'border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue'
-                  )}
-                >
+                <button key={n} onClick={() => setPage(n)}
+                  className={clsx('min-w-[40px] min-h-[40px] px-3 rounded-xl border text-sm font-semibold transition',
+                    n === page ? 'bg-brand-blue text-white border-brand-blue' : 'border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue')}>
                   {n}
                 </button>
               ))}
-              <button
-                disabled={page >= pages}
-                onClick={() => setPage(page + 1)}
-                className="min-w-[40px] min-h-[40px] px-3 rounded-xl border border-brand-grey-200 text-sm font-semibold text-brand-grey-700 disabled:opacity-40 hover:border-brand-blue hover:text-brand-blue transition"
-              >
-                →
-              </button>
-              <span className="text-xs text-brand-grey-500 ml-2">
-                Ukurasa {page} / {pages} · Jumla: {total}
-              </span>
+              <button disabled={page >= pages} onClick={() => setPage(page + 1)}
+                className="min-w-[40px] min-h-[40px] px-3 rounded-xl border border-brand-grey-200 text-sm font-semibold text-brand-grey-700 disabled:opacity-40 hover:border-brand-blue hover:text-brand-blue transition">→</button>
+              <span className="text-xs text-brand-grey-500 ml-2">Ukurasa {page} / {pages} · Jumla: {total}</span>
             </div>
           )}
         </>
@@ -336,19 +401,17 @@ export default function WaliopataPage() {
   );
 }
 
-/* ═══ WaliopataCard ═══════════════════════════════════════════ */
+/* ═══ WaliopataCard ════════════════════════════════ */
 function WaliopataCard({ user: u }: { user: any }) {
   const initials = getInitials(u.full_name);
   const st = u.current_station || {};
 
   return (
     <div className="relative bg-white rounded-xl border border-brand-grey-200 p-4 shadow-sm hover:border-green-400 hover:shadow-md transition space-y-3 print:shadow-none print:border print:break-inside-avoid">
-      {/* Green "Amepata" badge — top right */}
       <span className="absolute top-3 right-3 inline-flex items-center gap-1 bg-green-50 text-green-700 border border-green-200 rounded-full px-2 py-0.5 text-[10px] font-bold">
         <CheckCircle2 size={10} /> Amepata Mwenzi
       </span>
 
-      {/* Avatar + name + category */}
       <div className="flex items-start gap-3 pr-28">
         <div className="w-11 h-11 rounded-full bg-brand-blue text-white flex items-center justify-center text-sm font-bold flex-shrink-0">
           {initials}
@@ -364,13 +427,14 @@ function WaliopataCard({ user: u }: { user: any }) {
         </div>
       </div>
 
-      {/* Location */}
       <div className="bg-brand-grey-50 rounded-lg px-3 py-2 space-y-1 text-xs">
         <div className="flex items-start gap-1.5 text-brand-grey-700">
           <MapPin size={11} className="mt-0.5 flex-shrink-0 text-brand-grey-400" />
           <span>
             <span className="text-brand-grey-500">Kituo sasa: </span>
-            <b className="text-brand-grey-900">{stationText(st)}</b>
+            <b className="text-brand-grey-900">
+              {[st.region_name, st.district_name, st.facility_name].filter(Boolean).join(' · ') || '—'}
+            </b>
           </span>
         </div>
         <div className="flex items-start gap-1.5 text-brand-blue">
@@ -382,42 +446,30 @@ function WaliopataCard({ user: u }: { user: any }) {
         </div>
       </div>
 
-      {/* Subjects (kama zipo) */}
       {u.subjects && u.subjects.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {u.subjects.slice(0, 4).map((s: string) => (
-            <span key={s} className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-brand-blue-50 text-brand-blue-700 border border-brand-blue/10">
-              {s}
-            </span>
+            <span key={s} className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-brand-blue-50 text-brand-blue-700 border border-brand-blue/10">{s}</span>
           ))}
           {u.subjects.length > 4 && (
-            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-brand-grey-100 text-brand-grey-500">
-              +{u.subjects.length - 4}
-            </span>
+            <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-brand-grey-100 text-brand-grey-500">+{u.subjects.length - 4}</span>
           )}
         </div>
       )}
 
-      {/* Footer chips */}
       <div className="flex flex-wrap gap-1.5 items-center">
         {u.salary_grade && (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-blue-50 text-brand-blue-700 border border-brand-blue/20">
-            {u.salary_grade}
-          </span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-blue-50 text-brand-blue-700 border border-brand-blue/20">{u.salary_grade}</span>
         )}
         {u.is_verified ? (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <CheckCircle2 size={9} /> Amelipa
           </span>
         ) : (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-500 border border-red-100">
-            Hajalipia
-          </span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-500 border border-red-100">Hajalipia</span>
         )}
         {u.years_of_service && (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-grey-100 text-brand-grey-600">
-            Miaka {u.years_of_service}
-          </span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-grey-100 text-brand-grey-600">Miaka {u.years_of_service}</span>
         )}
       </div>
     </div>

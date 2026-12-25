@@ -59,7 +59,7 @@ export const PUBLIC_SHELL_ROUTES = ['/', '/about', '/services', '/projects', '/c
 
 export const APP_ROUTES = [
   '/dashboard', '/wasifu', '/changia', '/admin',
-  '/changia', '/maoni', '/wasifu',
+  '/changia', '/maoni', '/wasifu', '/waliopata',
   '/notifications', '/announcements', '/maoni',
   // Login/Register pia hazina header/footer — page safi (mshale wa kurudi tu).
   '/login', '/register', '/forgot-password', '/forgot-number', '/reset-password',
