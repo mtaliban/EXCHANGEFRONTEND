@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { updateMyProfile, setMatchStatus } from '@/lib/api';
+import { updateMyProfile, setMatchStatus, bustGetCache, getMe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { getMe } from '@/lib/api';
 import { CheckCircle2, Loader2, UserCheck, XCircle } from 'lucide-react';
 
 interface ProfileGateModalProps {
@@ -129,6 +128,7 @@ export function HasMatchPromptModal({ onDone }: HasMatchPromptModalProps) {
     setSaving(val);
     try {
       await setMatchStatus(val);
+      bustGetCache(); // futa cache ili getNeedsPrompt() ipate data mpya ukiingia ukurasa mwingine
       const me = await getMe(true);
       setUser(me);
       onDone();

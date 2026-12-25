@@ -484,7 +484,7 @@ export const resetPassword = (phone: string, new_password: string) =>
   client.post(`${AUTH}/auth/reset-password`, { phone, new_password }).then((r) => r.data);
 
 /* ── Profile ──────────────────────────────────────── */
-export const getMyProfile = () => client.get(`${USER}/users/me`).then((r) => r.data);
+export const getMyProfile = (bypassCache = false) => client.get(`${USER}/users/me`, { bypassCache } as any).then((r) => r.data);
 export const updateProfile = (body: {
   full_name?: string;
   phone_primary?: string;

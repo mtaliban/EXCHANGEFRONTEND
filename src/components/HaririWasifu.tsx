@@ -89,7 +89,7 @@ export default function HaririWasifu() {
 
   /* ── Pakia wasifu ── */
   useEffect(() => {
-    getMyProfile()
+    getMyProfile(true) // bypass cache — thamani za hivi karibuni kila wakati
       .then((p: any) => {
         setProfile(p);
         setJina(p.full_name || "");

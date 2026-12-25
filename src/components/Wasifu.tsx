@@ -52,7 +52,7 @@ export default function Wasifu() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getMyProfile()
+    getMyProfile(true) // bypass cache — daima pata data mpya ukiingia ukurasa huu
       .then(setProfile)
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -105,9 +105,9 @@ export default function Wasifu() {
           ...(p.fani            ? [["Fani / Utaalamu",   p.fani] as [string, React.ReactNode]] : []),
           ...(isElimuJuu && p.institution_name ? [["Jina la Chuo", p.institution_name] as [string, React.ReactNode]] : []),
           ...(p.years_of_service != null ? [["Miaka ya Kazi", p.years_of_service >= 3 ? "3+" : String(p.years_of_service)] as [string, React.ReactNode]] : []),
-          ["Hali ya Kubadilishana", p.has_match === "amepata"
+          ["Hali ya Kubadilishana", ((user as any)?.has_match ?? p.has_match) === "amepata"
             ? <b style={{ color: "#059669" }}>✓ Amepata</b>
-            : p.has_match === "hajapata"
+            : ((user as any)?.has_match ?? p.has_match) === "hajapata"
               ? <b style={{ color: "#d97706" }}>✗ Hajapata</b>
               : <em className={s.pNone}>Haijawekwa</em>] as [string, React.ReactNode],
           ["Malipo", p.is_verified === true
