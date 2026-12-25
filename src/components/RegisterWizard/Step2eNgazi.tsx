@@ -14,73 +14,18 @@ interface Props {
   onNext: (data: any) => void;
 }
 
-const TGTS_ALL = ['A','B','C','D','E','F','G','H'];
-const TGHS_ALL = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'];
-const TGS_ALL  = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'];
+/* Ngazi zote — HAKUNA kuchuja kwa elimu au kada */
+const TGTS_GRADES = ['A','B','C','D','E','F','G','H'].map((g) => ({ value: `TGTS ${g}`, label: `TGTS ${g}` }));
+const TGHS_GRADES = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].map((g) => ({ value: `TGHS ${g}`, label: `TGHS ${g}` }));
+const TGS_GRADES  = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].map((g) => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
 
-function sliceTGTS(level: string): string[] {
-  if (level === 'certificate') return TGTS_ALL.slice(0, 7); // A–G
-  if (level === 'diploma')     return TGTS_ALL.slice(2, 8); // C–H
-  if (level === 'degree')      return TGTS_ALL.slice(3, 8); // D–H
-  if (level === 'masters' || level === 'phd') return TGTS_ALL.slice(4, 8); // E–H
-  return TGTS_ALL;
-}
-
-function sliceTGS_LabTech(level: string): string[] {
-  if (level === 'certificate') return ['B','C'];
-  if (level === 'diploma')     return ['C','D'];
-  if (level === 'degree')      return ['D','E','F'];
-  if (level === 'masters' || level === 'phd') return ['F','G'];
-  return ['B','C','D','E','F','G'];
-}
-
-const KILIMO_CADRES = new Set([
-  'AFISA_KILIMO','AFISA_MIFUGO','AFISA_UVUVI','AFISA_USHIRIKA','AFISA_MAZINGIRA','MTAALAMU_MBEGU',
-]);
-
-function sliceTGS_General(cadreCode: string | undefined, level: string): string[] {
-  if (cadreCode === 'VEO' || cadreCode === 'MEO') {
-    if (level === 'certificate') return ['B'];
-    if (level === 'diploma')     return ['C','D','E'];
-    if (level === 'degree')      return ['D','E','F'];
-    if (level === 'masters' || level === 'phd') return ['E','F','G'];
-  }
-  if (cadreCode === 'WEO') {
-    if (level === 'diploma')     return ['C','D'];
-    if (level === 'degree')      return ['D','E','F'];
-    if (level === 'masters' || level === 'phd') return ['E','F','G'];
-  }
-  if (cadreCode === 'HRO' || cadreCode === 'AO') {
-    if (level === 'degree' || level === 'masters' || level === 'phd') return ['D','E','F','G'];
-  }
-  if (cadreCode === 'BVM' || cadreCode === 'DAKTARI_MIFUGO' || cadreCode === 'MHANDISI_KILIMO') {
-    if (level === 'degree')      return ['E','F','G','H'];
-    if (level === 'masters' || level === 'phd') return ['F','G','H','I'];
-  }
-  if (cadreCode && KILIMO_CADRES.has(cadreCode)) {
-    if (level === 'certificate') return ['B'];
-    if (level === 'diploma')     return ['C','D'];
-    if (level === 'degree')      return ['D','E','F','G'];
-    if (level === 'masters' || level === 'phd') return ['E','F','G','H'];
-  }
-  if (level === 'certificate') return ['B','C'];
-  if (level === 'diploma')     return ['C','D','E'];
-  if (level === 'degree')      return ['D','E','F','G'];
-  if (level === 'masters' || level === 'phd') return ['E','F','G','H'];
-  return ['B','C','D','E','F','G','H'];
-}
-
-function getGrades(category: string, cadreCode: string | undefined, level: string) {
-  if (category === 'health') {
-    return TGHS_ALL.map((g) => ({ value: `TGHS ${g}`, label: `TGHS ${g}` }));
-  }
+function getGrades(category: string, cadreCode: string | undefined) {
+  if (category === 'health') return TGHS_GRADES;
   if (category === 'education') {
-    if (cadreCode === 'LAB_TECH_SCHOOL') {
-      return sliceTGS_LabTech(level).map((g) => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
-    }
-    return sliceTGTS(level).map((g) => ({ value: `TGTS ${g}`, label: `TGTS ${g}` }));
+    if (cadreCode === 'LAB_TECH_SCHOOL') return TGS_GRADES;
+    return TGTS_GRADES;
   }
-  return sliceTGS_General(cadreCode, level).map((g) => ({ value: `TGS ${g}`, label: `TGS ${g}` }));
+  return TGS_GRADES;
 }
 
 function getSchemeLabel(category: string, cadreCode?: string) {
@@ -90,14 +35,6 @@ function getSchemeLabel(category: string, cadreCode?: string) {
     return 'Ngazi ya Mshahara (TGTS)';
   }
   return 'Ngazi ya Mshahara (TGS)';
-}
-
-// Filter elimu options based on cadre (some cadres restrict available levels)
-function filterByCadre(options: EducationLevel[], cadreCode?: string): EducationLevel[] {
-  if (cadreCode === 'WEO') return options.filter((o) => ['diploma','degree','masters','phd'].includes(o.code));
-  if (cadreCode === 'HRO' || cadreCode === 'AO') return options.filter((o) => ['degree','masters','phd'].includes(o.code));
-  if (cadreCode === 'BVM' || cadreCode === 'DAKTARI_MIFUGO' || cadreCode === 'MHANDISI_KILIMO') return options.filter((o) => ['degree','masters','phd'].includes(o.code));
-  return options;
 }
 
 export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
@@ -116,19 +53,12 @@ export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
     if (!category) return;
     setLoadingElimii(true);
     getEducationLevels(category, true)
-      .then((list) => setElimuOptions(filterByCadre(list, initial.cadre_code)))
+      .then(setElimuOptions)
       .catch(() => setElimuOptions([]))
       .finally(() => setLoadingElimii(false));
-  }, [category, initial.cadre_code, dv]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [category, dv]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const grades = getGrades(category, initial.cadre_code, education_level);
-
-  function onEducationChange(val: string) {
-    setEducationLevel(val);
-    setSalaryGrade('');
-    setElimErr(null);
-    setGradeErr(null);
-  }
+  const grades = getGrades(category, initial.cadre_code);
 
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
@@ -145,9 +75,6 @@ export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div>
         <StepTitle t={t} kind="cadre" data={initial} />
-        <p className="text-sm text-brand-grey-500 mt-1">
-          Jaza kiwango cha elimu na ngazi yako ya mshahara.
-        </p>
       </div>
 
       {/* Kiwango cha Elimu */}
@@ -163,7 +90,7 @@ export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
             <select
               className={`input ${elimuErr ? 'is-error' : ''}`}
               value={education_level}
-              onChange={(e) => onEducationChange(e.target.value)}
+              onChange={(e) => { setEducationLevel(e.target.value); setElimErr(null); }}
             >
               <option value="">-- Chagua Kiwango --</option>
               {elimuOptions.map((e) => (
@@ -175,26 +102,20 @@ export default function Step2eNgazi({ initial, onBack, onNext }: Props) {
         )}
       </div>
 
-      {/* Ngazi ya Mshahara */}
+      {/* Ngazi ya Mshahara — ZOTE zinaonyeshwa bila filter */}
       <div>
         <label className="label">{getSchemeLabel(category, initial.cadre_code)}</label>
-        {!education_level ? (
-          <p className="text-xs text-brand-grey-400 italic px-1">Chagua kiwango cha elimu kwanza ili uone ngazi zinazolingana</p>
-        ) : (
-          <>
-            <select
-              className={`input ${gradeErr ? 'is-error' : ''}`}
-              value={salary_grade}
-              onChange={(e) => { setSalaryGrade(e.target.value); setGradeErr(null); }}
-            >
-              <option value="">-- Chagua Ngazi --</option>
-              {grades.map((g) => (
-                <option key={g.value} value={g.value}>{g.label}</option>
-              ))}
-            </select>
-            <InlineError message={gradeErr} />
-          </>
-        )}
+        <select
+          className={`input ${gradeErr ? 'is-error' : ''}`}
+          value={salary_grade}
+          onChange={(e) => { setSalaryGrade(e.target.value); setGradeErr(null); }}
+        >
+          <option value="">-- Chagua Ngazi --</option>
+          {grades.map((g) => (
+            <option key={g.value} value={g.value}>{g.label}</option>
+          ))}
+        </select>
+        <InlineError message={gradeErr} />
       </div>
 
       <div className="flex flex-col-reverse sm:flex-row justify-between gap-2 pt-3">
