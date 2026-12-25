@@ -11,7 +11,7 @@ import { useLive } from '@/lib/liveSocket';
 import { getInitial } from '@/lib/initials';
 import { ConfirmHost } from '@/components/confirm';
 import {
-  BarChart3, Bell, Crown, Database, GitMerge, HandCoins, Heart, LayoutDashboard,
+  BarChart3, Bell, CheckCircle2, Crown, Database, GitMerge, HandCoins, Heart, LayoutDashboard,
   LogOut, Megaphone as MegaphoneIcon, ClipboardList, MessageSquareText, Phone, Settings, User, Users, Wallet, Zap,
 } from 'lucide-react';
 
@@ -36,6 +36,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         { href: '/admin/users', label: t('nav.users'), icon: Users },
         { href: '/admin/matches', label: t('nav.matches', 'Waliopata Wenzao'), icon: GitMerge },
         { href: '/admin/real-matches', label: t('nav.real_matches', 'Match za Kweli'), icon: Heart },
+        { href: '/waliopata', label: 'Waliopata', icon: CheckCircle2 },
         { href: '/admin/data', label: t('nav.data'), icon: Database },
         { href: '/admin/announcements', label: t('nav.announcements'), icon: MegaphoneIcon },
         { href: '/admin/payments', label: t('nav.payments'), icon: Wallet },
@@ -46,6 +47,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       ]
     : [
         { href: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+        { href: '/waliopata', label: 'Waliopata', icon: CheckCircle2 },
         { href: '/changia', label: t('nav.donate'), icon: HandCoins },
         { href: '/maoni', label: t('nav.feedback'), icon: MessageSquareText },
         { href: '/wasifu', label: t('nav.profile'), icon: User },
@@ -155,6 +157,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 /** Jina la ukurasa linaloonekana pembeni ya ☰ */
 const TITLES: Record<string, string> = {
   '/dashboard': 'Dashibodi',
+  '/waliopata': 'Waliopata Mwenzi',
   '/changia': 'Changia',
   '/maoni': 'Maoni na Malalamiko',
   '/wasifu': 'Wasifu',
