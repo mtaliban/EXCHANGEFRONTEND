@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminIncoming, getRegions } from '@/lib/api';
+import { adminIncoming, getRegions, getDistricts } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
@@ -78,6 +78,8 @@ export default function AdminMatchesPage() {
   const [pdfLoading, setPdfLoading] = useState(false);
 
   const [regionId, setRegionId] = useState<number | ''>('');
+  const [districtId, setDistrictId] = useState<number | ''>('');
+  const [districts, setDistricts] = useState<any[]>([]);
   const [audience, setAudience] = useState('');
   const [subOpt, setSubOpt] = useState<SubOptWW | null>(null);
   const [q, setQ] = useState('');
@@ -93,6 +95,11 @@ export default function AdminMatchesPage() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => { getRegions().then(setRegions).catch(() => {}); }, []);
+  useEffect(() => {
+    setDistrictId('');
+    setDistricts([]);
+    if (regionId) getDistricts(Number(regionId)).then(setDistricts).catch(() => {});
+  }, [regionId]);
 
   function buildParams(allData = false) {
     if (!regionId) return null;
@@ -104,6 +111,7 @@ export default function AdminMatchesPage() {
       params.cadre_codes_filter = (subOpt as any).values.join(',');
     }
     if (sourceRegionId) params.source_region_id = sourceRegionId;
+    if (districtId) params.destination_district_id = districtId;
     if (isVerifiedFilter !== '') params.is_verified_filter = isVerifiedFilter === 'true';
     if (registeredFrom) params.registered_from = registeredFrom;
     if (registeredTo) params.registered_to = registeredTo;
@@ -123,14 +131,14 @@ export default function AdminMatchesPage() {
     } catch { setUsers([]); setTotal(0); }
     finally { setLoading(false); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [regionId, audience, subOpt, sourceRegionId, isVerifiedFilter, registeredFrom, registeredTo]);
+  }, [regionId, districtId, audience, subOpt, sourceRegionId, isVerifiedFilter, registeredFrom, registeredTo]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => { load(); setPage(1); }, q ? 350 : 0);
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [regionId, audience, subOpt, q, sourceRegionId, isVerifiedFilter, registeredFrom, registeredTo]);
+  }, [regionId, districtId, audience, subOpt, q, sourceRegionId, isVerifiedFilter, registeredFrom, registeredTo]);
 
   const totalPages = Math.max(1, Math.ceil(users.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -289,6 +297,13 @@ export default function AdminMatchesPage() {
           <option value="">— Chagua Mkoa wa Lengo —</option>
           {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
+        {regionId && districts.length > 0 && (
+          <select className="input mt-2" value={districtId}
+            onChange={(e) => { setDistrictId(e.target.value ? Number(e.target.value) : ''); setPage(1); }}>
+            <option value="">— Wilaya Zote —</option>
+            {districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        )}
       </div>
 
       {/* ═══ Vichujio — kama matangazo ═══ */}
