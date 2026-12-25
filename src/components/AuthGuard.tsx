@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { getMe, getNeedsPrompt } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
-import { HasMatchPromptModal } from '@/components/PromptModals';
+import { ProfileGateModal, HasMatchPromptModal } from '@/components/PromptModals';
 
 /**
  * Optimistic auth: if we have token+user in the store, render children immediately.
@@ -44,7 +44,6 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated || token) return;
     const path = window.location.pathname;
-    // Don't save /login as return URL (causes redirect loop)
     if (path && path !== '/login' && path !== '/register' && path !== '/forgot-password' && path !== '/reset-password') {
       try { sessionStorage.setItem('kv_return_to', path); } catch {}
     }
@@ -52,8 +51,6 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [hydrated, token, router]);
 
   // Admin guard: mtu wa kawaida haingii kwenye /admin/*
-  // NB: TUMA render-time check pamoja na useEffect ili isionekane content
-  // kabla ya ku-redirect.
   const isAdminPath = hydrated && pathname?.startsWith('/admin');
   const isAdmin = (user as any)?.is_admin;
   useEffect(() => {
@@ -68,12 +65,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     if (!token || verifiedRef.current) return;
     verifiedRef.current = true;
     getMe()
-      .then((me) => {
-        setUser(me);
-        if (!me.is_admin) {
-          getNeedsPrompt().then(setPromptData).catch(() => {});
-        }
-      })
+      .then((me) => { setUser(me); })
       .catch(() => {
         verifiedRef.current = false;
         logout();
@@ -81,7 +73,14 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
       });
   }, [token, setUser, logout, router]);
 
-  // Show spinner while hydration is in progress — NOT a redirect
+  // Re-fetch prompt settings kila pathname inabadilika — admin akizima gate
+  // inaathiri PAPO HAPO bila logout (siyo WebSocket — ni re-fetch tu ya API).
+  useEffect(() => {
+    if (!token || !user || isAdmin) return;
+    getNeedsPrompt().then(setPromptData).catch(() => {});
+  }, [token, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Show spinner while hydration is in progress
   if (!hydrated) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
@@ -90,7 +89,6 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Only block the render if we truly have nothing yet (after hydration)
   if (!token) return null;
   if (!user) {
     return (
@@ -100,7 +98,6 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Block rendering kabla ya ku-redirect — mtu wa kawaida haioni admin content
   if (isAdminPath && !isAdmin) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
@@ -109,11 +106,21 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const showHasMatchPrompt = !!promptData?.needs_has_match_prompt;
+  // Profile gate: inazuia dashboard KABISA — children hazionekani nyuma yake.
+  // Admin akizima gate kwenye settings → pathname inabadilika → getNeedsPrompt()
+  // inaitwa tena → modal inatoweka PAPO HAPO bila logout.
+  const showProfileGate = !!(promptData?.needs_profile_completion && promptData.missing_fields.length > 0);
+  const showHasMatchPrompt = !showProfileGate && !!promptData?.needs_has_match_prompt;
 
   return (
     <>
       {children}
+      {showProfileGate && (
+        <ProfileGateModal
+          missingFields={promptData!.missing_fields}
+          onDone={() => setPromptData((p) => p ? { ...p, needs_profile_completion: false, missing_fields: [] } : p)}
+        />
+      )}
       {showHasMatchPrompt && (
         <HasMatchPromptModal
           onDone={() => setPromptData((p) => p ? { ...p, needs_has_match_prompt: false } : p)}

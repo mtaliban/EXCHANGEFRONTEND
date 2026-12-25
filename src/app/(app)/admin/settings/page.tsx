@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   getContactSettings, updateContactSettings,
+  getProfileGateSettings, updateProfileGateSettings,
   getHasMatchPromptSettings, updateHasMatchPromptSettings,
   getBoardFilterSettings, updateBoardFilterSettings,
 } from '@/lib/api';
@@ -36,6 +37,11 @@ export default function AdminSettingsPage() {
   const [contactResult, setContactResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const contactTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // ── Profile gate ──
+  const [gateEnabled, setGateEnabled] = useState(false);
+  const [savingGate, setSavingGate] = useState(false);
+  const [gateResult, setGateResult] = useState<{ ok: boolean; msg: string } | null>(null);
+
   // ── has_match prompt ──
   const [hmpEnabled, setHmpEnabled] = useState(false);
   const [savingHmp, setSavingHmp] = useState(false);
@@ -51,6 +57,7 @@ export default function AdminSettingsPage() {
       setRequirePayment(d.require_payment);
       if (d.contact_price) setContactPrice(d.contact_price);
     }).catch(() => {});
+    getProfileGateSettings().then((d) => setGateEnabled(d.enabled)).catch(() => {});
     getHasMatchPromptSettings().then((d) => setHmpEnabled(d.enabled)).catch(() => {});
     getBoardFilterSettings().then((d) => setHideWamepata(d.hide_wamepata)).catch(() => {});
   }, []);
@@ -73,6 +80,17 @@ export default function AdminSettingsPage() {
 
   function onPriceBlur() {
     saveContact(requirePayment, contactPrice);
+  }
+
+  async function toggleGate(val: boolean) {
+    setGateEnabled(val);
+    setSavingGate(true); setGateResult(null);
+    try {
+      await updateProfileGateSettings({ enabled: val });
+      setGateResult({ ok: true, msg: 'Imehifadhiwa ✓' });
+      setTimeout(() => setGateResult(null), 3000);
+    } catch { setGateResult({ ok: false, msg: 'Imeshindwa kuhifadhi' }); }
+    finally { setSavingGate(false); }
   }
 
   async function toggleHmp(val: boolean) {
@@ -141,6 +159,27 @@ export default function AdminSettingsPage() {
           </div>
         )}
         {!requirePayment && <StatusMsg result={contactResult} />}
+      </section>
+
+      {/* ── Profile Gate ── */}
+      <section className="bg-white rounded-2xl border border-brand-grey-200 p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2 mb-1">
+          <Shield size={18} className="text-orange-500" />
+          <h2 className="font-bold text-brand-grey-900">Profile Gate (Lazima Jaza Wasifu)</h2>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <div className="text-sm font-semibold text-brand-grey-800">Zuia app hadi wasifu ukamilike</div>
+            <div className="text-xs text-brand-grey-500 mt-0.5">
+              Kama imewashwa: watumiaji hawataweza kutumia app hadi wajaze taarifa zote muhimu. Admin akizima → inaathiri PAPO HAPO bila logout.
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {savingGate && <Loader2 size={13} className="animate-spin text-brand-grey-400" />}
+            <Toggle enabled={gateEnabled} onChange={toggleGate} disabled={savingGate} />
+          </div>
+        </div>
+        <StatusMsg result={gateResult} />
       </section>
 
       {/* ── has_match Prompt ── */}
