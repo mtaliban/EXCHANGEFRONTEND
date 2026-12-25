@@ -11,7 +11,7 @@ function catLabel(c: string) {
   if (c === 'nactvet') return 'NACTVET';
   if (c === 'veta') return 'VETA';
   if (c === 'kilimo') return 'Kilimo';
-  if (c === 'utawala') return 'Utawala';
+  if (c === 'watumishi_wa_umma') return 'Utawala';
   return c || '—';
 }
 
@@ -49,7 +49,7 @@ export default function WamepataPage() {
 
       {/* Filter */}
       <div className="flex flex-wrap gap-2">
-        {['', 'health', 'education', 'tcu', 'nactvet', 'veta', 'kilimo', 'utawala'].map((c) => (
+        {['', 'health', 'education', 'tcu', 'nactvet', 'veta', 'kilimo', 'watumishi_wa_umma'].map((c) => (
           <button
             key={c}
             onClick={() => setCategoryFilter(c)}

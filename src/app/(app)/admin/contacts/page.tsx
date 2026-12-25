@@ -30,7 +30,7 @@ const MAIN_AUDS_C = [
   { v: 'nactvet', label: 'NACTVET' },
   { v: 'veta', label: 'VETA' },
   { v: 'kilimo', label: 'Kilimo & Ufugaji' },
-  { v: 'utawala', label: 'Watumishi wa Umma' },
+  { v: 'watumishi_wa_umma', label: 'Watumishi wa Umma' },
 ];
 const SUB_OPTS_C: Record<string, SubOptC[]> = {
   health: [
@@ -54,7 +54,7 @@ const SUB_OPTS_C: Record<string, SubOptC[]> = {
     { type: 'cadres', values: ['MHANDISI_KILIMO'], label: 'Mhandisi Kilimo' },
     { type: 'cadres', values: ['AFISA_MAZINGIRA'], label: 'Afisa Mazingira' },
   ],
-  utawala: [
+  watumishi_wa_umma: [
     { type: 'cadres', values: [], label: 'Zote (Umma)' },
     { type: 'cadres', values: ['VEO'], label: 'VEO' },
     { type: 'cadres', values: ['MEO'], label: 'MEO' },

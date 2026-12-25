@@ -36,7 +36,7 @@ const MAIN_AUDS_U = [
   { v: 'nactvet', label: 'NACTVET' },
   { v: 'veta', label: 'VETA' },
   { v: 'kilimo', label: 'Kilimo & Ufugaji' },
-  { v: 'utawala', label: 'Watumishi wa Umma' },
+  { v: 'watumishi_wa_umma', label: 'Watumishi wa Umma' },
 ];
 
 /* ── SUB_OPTS — kama matangazo page ──────────────── */
@@ -62,7 +62,7 @@ const SUB_OPTS_U: Record<string, SubOptU[]> = {
     { type: 'cadres', values: ['MHANDISI_KILIMO'], label: 'Mhandisi Kilimo' },
     { type: 'cadres', values: ['AFISA_MAZINGIRA'], label: 'Afisa Mazingira' },
   ],
-  utawala: [
+  watumishi_wa_umma: [
     { type: 'cadres', values: [], label: 'Zote (Umma)' },
     { type: 'cadres', values: ['VEO'], label: 'VEO' },
     { type: 'cadres', values: ['MEO'], label: 'MEO' },
