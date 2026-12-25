@@ -6,7 +6,7 @@ import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
   Search, Phone, ArrowLeftRight, MapPin, Filter, Calendar,
-  ChevronDown, ChevronUp, Download, FileText, Loader2, Users, X,
+  ChevronDown, ChevronUp, FileText, Loader2, Users, X,
 } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -75,7 +75,6 @@ export default function AdminMatchesPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [txtLoading, setTxtLoading] = useState(false);
-  const [pdfLoading, setPdfLoading] = useState(false);
 
   const [regionId, setRegionId] = useState<number | ''>('');
   const [districtId, setDistrictId] = useState<number | ''>('');
@@ -180,77 +179,8 @@ export default function AdminMatchesPage() {
       a.download = `wanaohamia-${regionName.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}.txt`;
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 200);
     } catch { } finally { setTxtLoading(false); }
-  }
-
-  /* ── Export PDF ─────────────────────────────────── */
-  async function exportPdf() {
-    if (!regionId) return;
-    setPdfLoading(true);
-    try {
-      const params = buildParams(true);
-      if (!params) return;
-      const data = await adminIncoming(params, true);
-      const rows = (data.users || []).map((u: any) => {
-        const from = [u.current_region, u.current_district].filter(Boolean).join(', ') || '—';
-        const verified = u.is_verified
-          ? '<span style="color:#166534">✓ Amelipa</span>'
-          : '<span style="color:#dc2626">✗</span>';
-        const subs = (u.subjects || []).slice(0, 4).join(', ') || '—';
-        return `<tr>
-          <td>${u.full_name || '—'}</td>
-          <td>${u.phone_primary || '—'}</td>
-          <td><span style="font-size:8px;padding:2px 5px;border-radius:9px;background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd">${categoryLabel(u.category)}</span></td>
-          <td>${u.cadre_display || u.cadre_code || '—'}</td>
-          <td>${from}</td>
-          <td>${u.destination_region || regionName}${u.destination_district ? ', ' + u.destination_district : ''}</td>
-          <td>${subs}</td>
-          <td>${verified}</td>
-        </tr>`;
-      }).join('');
-
-      const html = `<!DOCTYPE html>
-<html lang="sw">
-<head>
-<meta charset="UTF-8">
-<title>Wanaohamia ${regionName} — Kubadilishana Portal</title>
-<style>
-  @page { size: A4 landscape; margin: 1.2cm; }
-  * { box-sizing: border-box; }
-  body { font-family: Arial, sans-serif; font-size: 9px; color: #111; margin: 0; }
-  .header { margin-bottom: 12px; }
-  .header h1 { font-size: 16px; color: #1e40af; margin: 0 0 3px; }
-  .header p { color: #6b7280; margin: 0; }
-  table { width: 100%; border-collapse: collapse; }
-  thead th { background: #dbeafe; color: #1e3a8a; padding: 5px 7px; text-align: left;
-             font-size: 8px; text-transform: uppercase; letter-spacing: 0.03em;
-             border-bottom: 2px solid #93c5fd; }
-  tbody td { padding: 4px 7px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
-  tbody tr:nth-child(even) td { background: #f8faff; }
-  .footer { margin-top: 10px; color: #9ca3af; font-size: 7.5px; }
-</style>
-</head>
-<body>
-<div class="header">
-  <h1>&#8646; Wanaohamia ${regionName}</h1>
-  <p>Tarehe: <strong>${new Date().toLocaleDateString('sw-TZ', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong> &nbsp;&middot;&nbsp; Jumla: <strong>${data.total}</strong></p>
-</div>
-<table>
-  <thead><tr>
-    <th>Jina</th><th>Simu</th><th>Idara</th><th>Kada</th>
-    <th>Kutoka</th><th>Anataka Kuja</th><th>Masomo</th><th>Amelipa</th>
-  </tr></thead>
-  <tbody>${rows}</tbody>
-</table>
-<div class="footer">Kubadilishana Portal &middot; Chapishwa: ${new Date().toISOString()}</div>
-<script>window.onload = function() { setTimeout(function() { window.print(); }, 300); };</script>
-</body></html>`;
-
-      const win = window.open('', '_blank');
-      if (win) { win.document.open(); win.document.write(html); win.document.close(); }
-    } catch { } finally { setPdfLoading(false); }
   }
 
   return (
@@ -277,11 +207,6 @@ export default function AdminMatchesPage() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition disabled:opacity-50">
               {txtLoading ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
               Pakua TXT
-            </button>
-            <button onClick={exportPdf} disabled={pdfLoading || loading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition disabled:opacity-50">
-              {pdfLoading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-              Pakua PDF
             </button>
           </div>
         )}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getAdminWamepata } from '@/lib/api';
-import { CheckCircle2, Loader2, Users, FileText, Download } from 'lucide-react';
+import { CheckCircle2, Loader2, Users, FileText } from 'lucide-react';
 
 function catLabel(c: string) {
   if (c === 'health') return 'Afya';
@@ -20,7 +20,6 @@ export default function WamepataPage() {
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [txtLoading, setTxtLoading] = useState(false);
-  const [pdfLoading, setPdfLoading] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -60,83 +59,8 @@ export default function WamepataPage() {
       a.download = `waliopata-mwenzi-${new Date().toISOString().slice(0, 10)}.txt`;
       document.body.appendChild(a);
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 200);
     } finally { setTxtLoading(false); }
-  }
-
-  /* ── Export PDF ─────────────────────────────────── */
-  async function exportPdf() {
-    setPdfLoading(true);
-    try {
-      const tableRows = rows.map((u: any) => {
-        const loc = [u.facility_name, u.district_name, u.region_name].filter(Boolean).join(', ') || '—';
-        const dest = u.destinations?.join(', ') || '—';
-        const paid = u.is_verified
-          ? '<span style="color:#166534;font-weight:700">✓ Amelipa</span>'
-          : '<span style="color:#9ca3af">—</span>';
-        return `<tr>
-          <td>${u.full_name || '—'}</td>
-          <td style="font-family:monospace;font-size:11px">${u.phone_primary || '—'}</td>
-          <td><span class="chip">${catLabel(u.category)}</span>${u.cadre_display ? `<br><span style="font-size:10px;color:#6b7280">${u.cadre_display}</span>` : ''}</td>
-          <td>${loc}</td>
-          <td>${dest}</td>
-          <td style="font-size:11px">${u.salary_grade || '—'}</td>
-          <td>${paid}</td>
-        </tr>`;
-      }).join('');
-
-      const html = `<!DOCTYPE html>
-<html lang="sw">
-<head>
-<meta charset="UTF-8">
-<title>Waliopata Mwenzi — Kubadilishana Portal</title>
-<style>
-  @page { size: A4 landscape; margin: 1.5cm; }
-  * { box-sizing: border-box; }
-  body { font-family: Arial, sans-serif; font-size: 10px; color: #111; margin: 0; }
-  .header { margin-bottom: 14px; }
-  .header h1 { font-size: 18px; color: #166534; margin: 0 0 4px; }
-  .header p { color: #6b7280; margin: 0; font-size: 11px; }
-  table { width: 100%; border-collapse: collapse; }
-  thead th { background: #dcfce7; color: #14532d; padding: 7px 9px; text-align: left;
-    font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #86efac; }
-  tbody td { padding: 6px 9px; border-bottom: 1px solid #f0fdf4; vertical-align: top; font-size: 11px; }
-  tbody tr:nth-child(even) { background: #f0fdf4; }
-  .chip { display:inline-block; padding:2px 7px; border-radius:10px;
-    background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:9px; font-weight:700; }
-  .footer { margin-top: 12px; color: #9ca3af; font-size: 9px; }
-</style>
-</head>
-<body>
-<div class="header">
-  <h1>✓ Waliopata Mwenzi wa Kubadilishana</h1>
-  <p>Tarehe: ${new Date().toLocaleDateString('sw-TZ')} &nbsp;|&nbsp; Jumla: ${data?.total ?? rows.length} watu${categoryFilter ? ' &nbsp;|&nbsp; Idara: ' + catLabel(categoryFilter) : ''}</p>
-</div>
-<table>
-  <thead>
-    <tr>
-      <th style="width:18%">Jina</th>
-      <th style="width:13%">Simu</th>
-      <th style="width:16%">Idara / Kada</th>
-      <th style="width:18%">Kituo Sasa</th>
-      <th style="width:18%">Anataka Kwenda</th>
-      <th style="width:8%">Daraja</th>
-      <th style="width:9%">Amelipa</th>
-    </tr>
-  </thead>
-  <tbody>${tableRows}</tbody>
-</table>
-<div class="footer">Kubadilishana Portal · ${new Date().toISOString()}</div>
-</body>
-</html>`;
-
-      const w = window.open('', '_blank', 'width=900,height=650');
-      if (!w) return;
-      w.document.write(html);
-      w.document.close();
-      w.onload = () => setTimeout(() => { w.print(); setPdfLoading(false); }, 400);
-    } catch { setPdfLoading(false); }
   }
 
   return (
@@ -161,11 +85,6 @@ export default function WamepataPage() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-grey-100 text-brand-grey-700 hover:bg-brand-grey-200 disabled:opacity-40 transition">
             {txtLoading ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
             Pakua TXT
-          </button>
-          <button onClick={exportPdf} disabled={pdfLoading || !rows.length}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-600 text-white hover:bg-green-700 disabled:opacity-40 transition">
-            {pdfLoading ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
-            Pakua PDF
           </button>
         </div>
       </div>
