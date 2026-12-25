@@ -51,6 +51,7 @@ export default function HaririWasifu() {
   const [gDistrict, setGDistrict] = useState<string | null>(null);
 
   // Sehemu D — taarifa za kitaaluma
+  const [yearsOfService, setYearsOfService] = useState<number | null>(null);
   const [salaryGrade, setSalaryGrade] = useState("");
   const [cheo, setCheo] = useState("");
   const [fani, setFani] = useState("");
@@ -103,6 +104,7 @@ export default function HaririWasifu() {
             district_name: d.district_name ?? null,
           }))
         );
+        setYearsOfService(p.years_of_service ?? null);
         setSalaryGrade(p.salary_grade || "");
         setCheo(p.cheo || "");
         setFani(p.fani || "");
@@ -211,6 +213,7 @@ export default function HaririWasifu() {
           facility_name: null,
           notes: null,
         })),
+        years_of_service: yearsOfService,
         salary_grade: salaryGrade.trim() || null,
         cheo: cheo.trim() || null,
         fani: fani.trim() || null,
@@ -382,6 +385,20 @@ export default function HaririWasifu() {
         </Section>
 
         <Section title="D. Taarifa za Kitaaluma">
+          <p className={s.eLabel}>Miaka ya Kazi</p>
+          <div className={s.eSeg}>
+            {([1, 2, 3] as const).map((y) => (
+              <button
+                type="button"
+                key={y}
+                className={cx(yearsOfService === y && s.eSegOn)}
+                onClick={() => setYearsOfService(yearsOfService === y ? null : y)}
+              >
+                {y === 3 ? "3+" : String(y)}
+              </button>
+            ))}
+          </div>
+
           <div className={s.eGrid}>
             <div>
               <p className={s.eLabel}>Daraja la Mshahara <em>(hiari)</em></p>
