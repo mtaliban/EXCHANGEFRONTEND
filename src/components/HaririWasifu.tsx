@@ -143,9 +143,14 @@ export default function HaririWasifu() {
   const salaryScheme = (selectedCadre as any)?.salary_scheme as string | undefined;
   const isFixedGrade = !!salaryScheme && FIXED_GRADE_SCHEMES.has(salaryScheme);
   useEffect(() => {
-    if (!salaryScheme || isFixedGrade) { setGradeOpts([]); return; }
-    getSalaryGrades(salaryScheme).then(setGradeOpts).catch(() => setGradeOpts([]));
-  }, [salaryScheme, isFixedGrade]);
+    if (isFixedGrade) { setGradeOpts([]); return; }
+    // Kama kada haina salary_scheme kwenye DB → tumia fallback ya category
+    const scheme = salaryScheme || (
+      profile?.category === 'education' ? 'TGTS' :
+      profile?.category === 'health' ? 'TGHS' : 'TGS'
+    );
+    getSalaryGrades(scheme).then(setGradeOpts).catch(() => setGradeOpts([]));
+  }, [salaryScheme, isFixedGrade, profile?.category]);
 
   /* ── Wilaya / vituo vya kituo cha sasa ── */
   useEffect(() => {
