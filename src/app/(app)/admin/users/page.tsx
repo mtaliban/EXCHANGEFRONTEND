@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from 'react';import { adminUsers, adminUpdateUser, adminDeleteUser, adminBulkUsers, adminGrant, adminRevoke,
   adminCreateUser, adminMigrateDefaultNames, adminCleanupDepartments, adminTrashList, adminTrashRestore, adminTrashPurge, adminTrashPurgeBulk, adminTrashRestoreBulk,
   getRegions, getDistricts, getFacilities, getCadres, getDepartments, getSubjects,
+  getEducationLevels,
   adminUserMatches, toggleUserContact, extractErrorMessage,
-  type Region, type District, type Cadre, type Subject,
+  type Region, type District, type Cadre, type Subject, type EducationLevel,
 } from '@/lib/api';
 import {
   Users, Shield, ShieldCheck, Trash2, Eye, Pencil, Plus, Ban, CheckCircle2,
@@ -1227,6 +1228,23 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
   );
 }
 
+/* ── Salary grade helpers (kama registration flow) ───── */
+const ELIMU_JUU_CATS = ['tcu', 'nactvet', 'veta'];
+const _MK = (g: string) => ({ value: g, label: g });
+const TGTS_GRADES = ['A','B','C','D','E','F','G','H'].map((g) => _MK(`TGTS ${g}`));
+const TGHS_GRADES = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].map((g) => _MK(`TGHS ${g}`));
+const TGS_GRADES  = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P'].map((g) => _MK(`TGS ${g}`));
+function getGradesList(cat: string, code?: string) {
+  if (cat === 'health') return TGHS_GRADES;
+  if (cat === 'education') return code === 'LAB_TECH_SCHOOL' ? TGS_GRADES : TGTS_GRADES;
+  return TGS_GRADES;
+}
+function getSalaryLabel(cat: string, code?: string) {
+  if (cat === 'health') return 'Ngazi ya Mshahara (TGHS)';
+  if (cat === 'education') return code === 'LAB_TECH_SCHOOL' ? 'Ngazi ya Mshahara (TGS)' : 'Ngazi ya Mshahara (TGTS)';
+  return 'Ngazi ya Mshahara (TGS)';
+}
+
 function EditUserModal({ user, onClose, onSaved }: any) {
   const t = useT();
   const [full_name, setName] = useState(user.full_name);
@@ -1247,6 +1265,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [education_level, setEducationLevel] = useState(user.education_level || '');
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
+  const [educationLevels, setEducationLevels] = useState<EducationLevel[]>([]);
   const [saving, setSaving] = useState(false);
   // Kituo cha sasa + destinations — admin anaweza kubadilisha TAARIFA ZOTE
   // za mtumiaji (real-time: mtumiaji anaona mabadiliko papo hapo kwenye WS).
@@ -1263,9 +1282,13 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   // REAL-TIME: admin akibadilisha data (masomo/kada/mikoa) → form inajirefresh
   // PAPO HAPO bila refresh ya page (event-driven).
   const dv = useDataVersion();
+  const isElimuJuuEdit = ELIMU_JUU_CATS.includes(category);
 
   useEffect(() => { getDepartments().then(setDepartments).catch(() => {}); }, [dv]);
   useEffect(() => { getCadres(category).then(setCadres).catch(() => {}); }, [category, dv]);
+  useEffect(() => {
+    if (!isElimuJuuEdit) getEducationLevels(category, true).then(setEducationLevels).catch(() => {});
+  }, [category, dv]); // eslint-disable-line
   useEffect(() => { getRegions(true).then(setRegions).catch(() => {}); }, [dv]);
   useEffect(() => {
     if (region_id) {
@@ -1430,18 +1453,38 @@ function EditUserModal({ user, onClose, onSaved }: any) {
               </div>
 
               {/* Taarifa za Kitaaluma */}
-              <div><label className="label">Daraja la Mshahara</label><input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" /></div>
-              <div><label className="label">Fani / Utaalamu</label><input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" /></div>
-              <div><label className="label">Taasisi / Chuo</label><input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la taasisi" /></div>
-              <div><label className="label">Kiwango cha Elimu</label>
-                <select className="input" value={education_level} onChange={(e) => setEducationLevel(e.target.value)}>
-                  <option value="">--</option>
-                  <option value="diploma">Stashahada</option>
-                  <option value="degree">Shahada</option>
-                  <option value="masters">Uzamili</option>
-                  <option value="phd">Uzamivu (PhD)</option>
-                </select>
+              <div className="col-span-2 pt-1 border-t border-brand-grey-100">
+                <p className="text-xs font-bold text-brand-grey-500 uppercase tracking-wide mb-1">Taarifa za Kitaaluma</p>
               </div>
+              {/* Ngazi ya Mshahara */}
+              <div>
+                <label className="label">{isElimuJuuEdit ? 'Ngazi ya Mshahara' : getSalaryLabel(category, cadre_code)}</label>
+                {isElimuJuuEdit ? (
+                  <input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
+                ) : (
+                  <select className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)}>
+                    <option value="">-- Chagua Ngazi --</option>
+                    {getGradesList(category, cadre_code).map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                  </select>
+                )}
+              </div>
+              {/* Kiwango cha Elimu — tu kwa zisizo elimu juu */}
+              {!isElimuJuuEdit && (
+                <div>
+                  <label className="label">Kiwango cha Elimu</label>
+                  <select className="input" value={education_level} onChange={(e) => setEducationLevel(e.target.value)}>
+                    <option value="">-- Chagua --</option>
+                    {educationLevels.map((e) => <option key={e.code} value={e.code}>{e.label}</option>)}
+                  </select>
+                </div>
+              )}
+              {/* Taasisi + Fani — tu kwa elimu juu */}
+              {isElimuJuuEdit && (
+                <>
+                  <div><label className="label">Taasisi / Chuo</label><input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la taasisi" /></div>
+                  <div><label className="label">Fani / Utaalamu</label><input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" /></div>
+                </>
+              )}
             </>
           )}
         </div>
@@ -1480,19 +1523,23 @@ function CreateUserModal({ onClose, onCreated }: any) {
   const [status, setStatus] = useState('active');
   const [employment_sector, setEmploymentSector] = useState<string>('');
   const [salary_grade, setSalaryGrade] = useState('');
-  const [cheo, setCheo] = useState('');
   const [fani, setFani] = useState('');
   const [institution_name, setInstitutionName] = useState('');
   const [education_level, setEducationLevel] = useState('');
+  const [educationLevels, setEducationLevels] = useState<EducationLevel[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // REAL-TIME: admin akibadilisha data (masomo/kada/mikoa) → form inajirefresh
   // PAPO HAPO bila refresh ya page (event-driven).
   const dv = useDataVersion();
+  const isElimuJuuCreate = ELIMU_JUU_CATS.includes(category);
 
   useEffect(() => { getRegions(true).then(setRegions).catch(() => {}); }, [dv]);
   useEffect(() => { getDepartments().then(setDepartments).catch(() => {}); }, [dv]);
   useEffect(() => { getCadres(category).then(setCadres).catch(() => {}); }, [category, dv]);
+  useEffect(() => {
+    if (!isElimuJuuCreate) getEducationLevels(category, true).then(setEducationLevels).catch(() => {});
+  }, [category, dv]); // eslint-disable-line
   useEffect(() => {
     if (region_id) {
       setDistricts([]); setDistrictId(''); setFacilityId('');
@@ -1554,10 +1601,10 @@ function CreateUserModal({ onClose, onCreated }: any) {
         desired_destinations: desired_destinations.length ? desired_destinations : undefined,
         is_admin, status,
         salary_grade: salary_grade || undefined,
-        cheo: cheo || undefined,
-        fani: fani || undefined,
-        institution_name: institution_name || undefined,
-        education_level: education_level || undefined,
+        cheo: cadres.find((c) => c.code === cadre_code)?.display_name || undefined,
+        fani: (isElimuJuuCreate && fani) ? fani : undefined,
+        institution_name: (isElimuJuuCreate && institution_name) ? institution_name : undefined,
+        education_level: (!isElimuJuuCreate && education_level) ? education_level : undefined,
       } as any);
       // Fetch real user with _id
       let createdUser: any = null;
@@ -1669,19 +1716,35 @@ function CreateUserModal({ onClose, onCreated }: any) {
           <div className="col-span-2 pt-1 border-t border-brand-grey-100">
             <p className="text-xs font-bold text-brand-grey-500 uppercase tracking-wide mb-2">Taarifa za Kitaaluma</p>
           </div>
-          <div><label className="label">Daraja la Mshahara</label><input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" /></div>
-          <div><label className="label">Cheo / Wadhifa</label><input className="input" value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Mwalimu Mwandamizi" /></div>
-          <div><label className="label">Fani / Utaalamu</label><input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" /></div>
-          <div><label className="label">Taasisi / Chuo</label><input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la taasisi" /></div>
-          <div><label className="label">Kiwango cha Elimu</label>
-            <select className="input" value={education_level} onChange={(e) => setEducationLevel(e.target.value)}>
-              <option value="">--</option>
-              <option value="diploma">Stashahada</option>
-              <option value="degree">Shahada</option>
-              <option value="masters">Uzamili</option>
-              <option value="phd">Uzamivu (PhD)</option>
-            </select>
+          {/* Ngazi ya Mshahara */}
+          <div>
+            <label className="label">{isElimuJuuCreate ? 'Ngazi ya Mshahara' : getSalaryLabel(category, cadre_code)}</label>
+            {isElimuJuuCreate ? (
+              <input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
+            ) : (
+              <select className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)}>
+                <option value="">-- Chagua Ngazi --</option>
+                {getGradesList(category, cadre_code).map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+              </select>
+            )}
           </div>
+          {/* Kiwango cha Elimu — tu kwa zisizo elimu juu */}
+          {!isElimuJuuCreate && (
+            <div>
+              <label className="label">Kiwango cha Elimu</label>
+              <select className="input" value={education_level} onChange={(e) => setEducationLevel(e.target.value)}>
+                <option value="">-- Chagua --</option>
+                {educationLevels.map((e) => <option key={e.code} value={e.code}>{e.label}</option>)}
+              </select>
+            </div>
+          )}
+          {/* Taasisi + Fani — tu kwa elimu juu (TCU/NACTVET/VETA) */}
+          {isElimuJuuCreate && (
+            <>
+              <div><label className="label">Taasisi / Chuo</label><input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la taasisi" /></div>
+              <div><label className="label">Fani / Utaalamu <span className="text-brand-grey-400 font-normal">(hiari)</span></label><input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" /></div>
+            </>
+          )}
         </div>
         <div className="flex gap-2 pt-3 border-t">
           <button onClick={onClose} className="btn-outline px-5">{t('admin.cancel')}</button>
