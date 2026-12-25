@@ -875,7 +875,7 @@ export interface AnnouncementPayload {
   cadre_codes_filter?: string[];       // ["VEO","MEO"] | ["TEACHER_PRIMARY"] etc.
 }
 export const sendAnnouncement = (body: AnnouncementPayload) =>
-  client.post<{ announcement_id: string; sent_to: number }>(`${API}/admin/announcements`, body).then((r) => r.data);
+  client.post<{ announcement_id: string; sent_to: number; sms_sent?: number }>(`${API}/admin/announcements`, body).then((r) => r.data);
 export const previewAnnouncement = (body: AnnouncementPayload) =>
   client.post<{ count: number }>(`${API}/admin/announcements/preview`, body).then((r) => r.data);
 export const getActiveAnnouncements = (bypassCache = false) =>
@@ -887,7 +887,7 @@ export const dismissAnnouncement = (announcement_id: string) =>
 export const adminListAnnouncements = () =>
   client.get<{ total: number; announcements: any[] }>(`${API}/admin/announcements`).then((r) => r.data);
 export const adminResendAnnouncement = (announcement_id: string) =>
-  client.post<{ announcement_id: string; sent_to: number }>(`${API}/admin/announcements/${announcement_id}/resend`).then((r) => r.data);
+  client.post<{ announcement_id: string; sent_to: number; sms_sent?: number }>(`${API}/admin/announcements/${announcement_id}/resend`).then((r) => r.data);
 export const adminDeleteAnnouncement = (announcement_id: string) =>
   client.delete<{ ok: boolean }>(`${API}/admin/announcements/${announcement_id}`).then((r) => r.data);
 export const adminDeleteAllAnnouncements = () =>
