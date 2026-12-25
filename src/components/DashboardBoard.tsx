@@ -161,7 +161,8 @@ export default function DashboardBoard() {
   useEffect(() => {
     getMe(true).then((me: any) => useAuth.getState().setUser(me)).catch(() => {});
   }, []);
-  const { messages, connected } = useLiveEvents(['match.found', 'user.registered', 'user.profile_updated', 'user.changed', 'user.removed', 'contact.toggled']);
+  const [hasMatchFilter, setHasMatchFilter] = useState<'all' | 'amepata' | 'hajapata'>('all');
+  const { messages, connected } = useLiveEvents(['match.found', 'user.registered', 'user.profile_updated', 'user.changed', 'user.removed', 'contact.toggled', 'user.match_status_set']);
   // ONLINE status LIVE: presence events (WS) zinabroadcast kwa wote — board
   // inatumia hii (sio `c.online` stale ya fetch) ili mtu akitoka/kuingia
   // aonekane PAPO HAPO bila refresh ya page.
@@ -302,7 +303,7 @@ export default function DashboardBoard() {
     // Profile ikibadilika (mkoa/masomo/kada ya mtumiaji) → board ijirefresh yenyewe
     // Admin akibadilisha/kusitisha/kufuta mtumiaji → boards zote zijirefresh PAPO
     // HAPO bila refresh ya page (event-driven kama WebSocket).
-    if (latest.topic === 'user.profile_updated' || latest.topic === 'user.changed' || latest.topic === 'user.removed') {
+    if (latest.topic === 'user.match_status_set' || latest.topic === 'user.profile_updated' || latest.topic === 'user.changed' || latest.topic === 'user.removed') {
       bustGetCache();
       setPage(1);
       // Refresh me data (contact_enabled/is_verified) — real-time
@@ -329,6 +330,7 @@ export default function DashboardBoard() {
     setSubjectFilter('off');
     setSubjectQ('');
     setCadreCode('');
+    setHasMatchFilter('all');
   };
 
   const currentRegionName = useMemo(() => {
@@ -378,8 +380,9 @@ export default function DashboardBoard() {
   // kuonekana mara ya kwanza) anashuka chini — wapya wasiojulikana wabaki juu.
   // `online` ina-overriden na presence LIVE (WS) — siyo `c.online` stale ya fetch.
   const candidates = useMemo(() => {
-    const list = [...((board?.candidates as any[]) || [])];
+    let list = [...((board?.candidates as any[]) || [])];
     list.forEach((c) => { c.online = liveOnline.has(c.user_id) || !!c.online; });
+    if (hasMatchFilter !== 'all') list = list.filter((c) => c.has_match === hasMatchFilter);
     list.sort((a, b) => {
       const ta = a.created_at ? (parseServerDate(a.created_at)?.getTime() ?? 0) : 0;
       const tb = b.created_at ? (parseServerDate(b.created_at)?.getTime() ?? 0) : 0;
@@ -535,6 +538,19 @@ export default function DashboardBoard() {
               </select>
             </div>
           )}
+          {/* Kichujio cha hali ya kupata mwenzi */}
+          <div className="mt-2 flex items-center gap-1 flex-wrap">
+            <span className="text-[11px] font-semibold text-brand-grey-600 dark:text-brand-grey-300 mr-1">Hali:</span>
+            {([['all', 'Wote'], ['hajapata', '✗ Hawajapata'], ['amepata', '✓ Wamepata']] as const).map(([val, label]) => (
+              <button key={val} type="button"
+                onClick={() => { setHasMatchFilter(val); setPage(1); }}
+                className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold transition ${
+                  hasMatchFilter === val
+                    ? 'border-brand-blue bg-brand-blue text-white'
+                    : 'border-brand-grey-300 text-brand-grey-600 hover:border-brand-blue dark:border-brand-grey-600 dark:text-brand-grey-300'
+                }`}>{label}</button>
+            ))}
+          </div>
       </div>
 
 
@@ -635,10 +651,13 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
   // Badge: onyesha kama mtu anaweza kupigwa — default name = PAID, admin aliye-permit = PAID
   const targetPaid = !!(c as any).is_verified || isDefaultName(c.full_name || '') || contactEnabled;
 
+  const contactPrice = (me as any)?.contact_price || 2500;
+  const fmtPrice = contactPrice.toLocaleString('sw-TZ');
+
   async function onCall() {
     if (!c.phone_primary) return;
     if (!canContact) {
-      showCardToast('Changia TZS 2,500 upate namba', c.user_id);
+      showCardToast(`Changia TZS ${fmtPrice} upate namba`, c.user_id);
       return;
     }
     showCardToast(`Piga ${c.full_name}`, c.user_id);
@@ -649,7 +668,7 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
   async function onSMS() {
     if (!c.phone_primary) return;
     if (!canContact) {
-      showCardToast('Changia TZS 2,500 upate namba', c.user_id);
+      showCardToast(`Changia TZS ${fmtPrice} upate namba`, c.user_id);
       return;
     }
     showCardToast(`SMS kwa ${c.full_name}`, c.user_id);
@@ -660,7 +679,7 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
   async function onWhatsApp() {
     if (!c.phone_alt) return;
     if (!canContact) {
-      showCardToast('Changia TZS 2,500 upate namba', c.user_id);
+      showCardToast(`Changia TZS ${fmtPrice} upate namba`, c.user_id);
       return;
     }
     showCardToast(`WhatsApp kwa ${c.full_name}`, c.user_id);
@@ -887,12 +906,14 @@ function TrueMatchCard({ m, now, lang, mySubjects, me, myRegionName, isVerified,
   const contactEnabled = !!(me as any)?.contact_enabled;
   const canContact = !requirePayment || !!isVerified || contactEnabled;
   const targetPaid = !!(m as any).is_verified || isDefaultName(m.full_name || '') || contactEnabled;
+  const contactPrice = (me as any)?.contact_price || 2500;
+  const fmtPrice = contactPrice.toLocaleString('sw-TZ');
 
   const introMsg = `Habari ${m.full_name?.split(' ')[0] || ''}, nina furaha kukupata hapa. Nina hamu ya kubadilishana nafasi na wewe.`;
 
   async function onCall() {
     if (!m.phone_primary) return;
-    if (!canContact) { showCardToast('Changia TZS 2,500 upate namba', m.user_id); return; }
+    if (!canContact) { showCardToast(`Changia TZS ${fmtPrice} upate namba`, m.user_id); return; }
     showCardToast(`Piga ${m.full_name}`, m.user_id);
     try { await logContact(m.user_id, 'call', 'initiated'); } catch {}
     window.location.href = `tel:${m.phone_primary}`;
@@ -900,7 +921,7 @@ function TrueMatchCard({ m, now, lang, mySubjects, me, myRegionName, isVerified,
 
   async function onSMS() {
     if (!m.phone_primary) return;
-    if (!canContact) { showCardToast('Changia TZS 2,500 upate namba', m.user_id); return; }
+    if (!canContact) { showCardToast(`Changia TZS ${fmtPrice} upate namba`, m.user_id); return; }
     showCardToast(`SMS kwa ${m.full_name}`, m.user_id);
     try { await logContact(m.user_id, 'sms', 'initiated'); } catch {}
     window.location.href = `sms:${m.phone_primary}?body=${encodeURIComponent(introMsg)}`;

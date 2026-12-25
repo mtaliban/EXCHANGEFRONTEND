@@ -71,6 +71,7 @@ export default function HaririWasifu() {
   const [gradeOpts, setGradeOpts] = useState<SalaryGrade[]>([]);
 
   const [saving, setSaving] = useState(false);
+  const [savingMatch, setSavingMatch] = useState(false);
   const [error, setError] = useState("");
 
   const category = (profile?.category || "education") as string;
@@ -188,6 +189,17 @@ export default function HaririWasifu() {
     setGDistrict(null);
   }
 
+  async function autoSaveHasMatch(val: "amepata" | "hajapata") {
+    setHasMatch(val);
+    setSavingMatch(true);
+    try {
+      await setMatchStatus(val);
+      bustGetCache();
+      getMe(true).then((me: any) => useAuth.getState().setUser(me)).catch(() => {});
+    } catch {}
+    finally { setSavingMatch(false); }
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -233,9 +245,6 @@ export default function HaririWasifu() {
         education_level: educationLevel || null,
       });
 
-      if (hasMatch) {
-        try { await setMatchStatus(hasMatch); } catch {}
-      }
       bustGetCache();
       getMe(true).then((me: any) => useAuth.getState().setUser(me)).catch(() => {});
       router.push("/wasifu");
@@ -472,14 +481,15 @@ export default function HaririWasifu() {
             </>
           )}
 
-          <p className={s.eLabel}>Hali ya Kubadilishana</p>
+          <p className={s.eLabel}>Hali ya Kubadilishana {savingMatch && <em style={{ fontSize: 10, color: '#6b7280' }}>inaweka...</em>}</p>
           <div className={s.eSeg}>
             {[
-              { v: "amepata", l: "✓ Amepata" },
-              { v: "hajapata", l: "✗ Hajapata" },
+              { v: "amepata" as const, l: "✓ Amepata" },
+              { v: "hajapata" as const, l: "✗ Hajapata" },
             ].map(({ v, l }) => (
               <button type="button" key={v} className={cx(hasMatch === v && s.eSegOn)}
-                onClick={() => setHasMatch(hasMatch === v ? "" : v as "amepata" | "hajapata")}>{l}</button>
+                disabled={savingMatch}
+                onClick={() => autoSaveHasMatch(v)}>{l}</button>
             ))}
           </div>
         </Section>

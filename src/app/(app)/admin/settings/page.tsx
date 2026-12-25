@@ -1,14 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   getContactSettings, updateContactSettings,
-  getProfileGateSettings, updateProfileGateSettings,
-  notifyIncompleteProfiles,
   getHasMatchPromptSettings, updateHasMatchPromptSettings,
   getBoardFilterSettings, updateBoardFilterSettings,
 } from '@/lib/api';
-import { Settings, Shield, Bell, CheckCircle2, AlertTriangle, Loader2, Send, Users } from 'lucide-react';
+import { Settings, Shield, CheckCircle2, AlertTriangle, Loader2, Users } from 'lucide-react';
 
 function Toggle({ enabled, onChange, disabled }: { enabled: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
@@ -20,21 +18,23 @@ function Toggle({ enabled, onChange, disabled }: { enabled: boolean; onChange: (
   );
 }
 
+function StatusMsg({ result }: { result: { ok: boolean; msg: string } | null }) {
+  if (!result) return null;
+  return (
+    <span className={`text-xs font-semibold flex items-center gap-1 ${result.ok ? 'text-green-600' : 'text-brand-red'}`}>
+      {result.ok ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+      {result.msg}
+    </span>
+  );
+}
+
 export default function AdminSettingsPage() {
   // ── Contact settings ──
   const [requirePayment, setRequirePayment] = useState(true);
+  const [contactPrice, setContactPrice] = useState(2500);
   const [savingContact, setSavingContact] = useState(false);
   const [contactResult, setContactResult] = useState<{ ok: boolean; msg: string } | null>(null);
-
-  // ── Profile gate ──
-  const [gateEnabled, setGateEnabled] = useState(false);
-  const [gateMessage, setGateMessage] = useState('');
-  const [savingGate, setSavingGate] = useState(false);
-  const [gateResult, setGateResult] = useState<{ ok: boolean; msg: string } | null>(null);
-
-  // ── Notify incomplete ──
-  const [notifying, setNotifying] = useState(false);
-  const [notifyResult, setNotifyResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const contactTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ── has_match prompt ──
   const [hmpEnabled, setHmpEnabled] = useState(false);
@@ -47,55 +47,54 @@ export default function AdminSettingsPage() {
   const [bfResult, setBfResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
   useEffect(() => {
-    getContactSettings().then((d) => setRequirePayment(d.require_payment)).catch(() => {});
-    getProfileGateSettings().then((d) => { setGateEnabled(d.enabled); setGateMessage(d.message || ''); }).catch(() => {});
+    getContactSettings().then((d: any) => {
+      setRequirePayment(d.require_payment);
+      if (d.contact_price) setContactPrice(d.contact_price);
+    }).catch(() => {});
     getHasMatchPromptSettings().then((d) => setHmpEnabled(d.enabled)).catch(() => {});
     getBoardFilterSettings().then((d) => setHideWamepata(d.hide_wamepata)).catch(() => {});
   }, []);
 
-  async function saveContact() {
+  async function saveContact(rp: boolean, price: number) {
     setSavingContact(true); setContactResult(null);
     try {
-      await updateContactSettings(requirePayment);
+      await updateContactSettings(rp, price);
       setContactResult({ ok: true, msg: 'Imehifadhiwa ✓' });
+      setTimeout(() => setContactResult(null), 3000);
     } catch { setContactResult({ ok: false, msg: 'Imeshindwa kuhifadhi' }); }
     finally { setSavingContact(false); }
   }
 
-  async function saveGate() {
-    setSavingGate(true); setGateResult(null);
-    try {
-      await updateProfileGateSettings({ enabled: gateEnabled, message: gateMessage });
-      setGateResult({ ok: true, msg: 'Imehifadhiwa ✓' });
-    } catch { setGateResult({ ok: false, msg: 'Imeshindwa kuhifadhi' }); }
-    finally { setSavingGate(false); }
+  function onTogglePayment(val: boolean) {
+    setRequirePayment(val);
+    if (contactTimer.current) clearTimeout(contactTimer.current);
+    contactTimer.current = setTimeout(() => saveContact(val, contactPrice), 600);
   }
 
-  async function saveHmp() {
+  function onPriceBlur() {
+    saveContact(requirePayment, contactPrice);
+  }
+
+  async function toggleHmp(val: boolean) {
+    setHmpEnabled(val);
     setSavingHmp(true); setHmpResult(null);
     try {
-      await updateHasMatchPromptSettings(hmpEnabled);
+      await updateHasMatchPromptSettings(val);
       setHmpResult({ ok: true, msg: 'Imehifadhiwa ✓' });
+      setTimeout(() => setHmpResult(null), 3000);
     } catch { setHmpResult({ ok: false, msg: 'Imeshindwa kuhifadhi' }); }
     finally { setSavingHmp(false); }
   }
 
-  async function saveBf() {
+  async function toggleBf(val: boolean) {
+    setHideWamepata(val);
     setSavingBf(true); setBfResult(null);
     try {
-      await updateBoardFilterSettings(hideWamepata);
+      await updateBoardFilterSettings(val);
       setBfResult({ ok: true, msg: 'Imehifadhiwa ✓' });
+      setTimeout(() => setBfResult(null), 3000);
     } catch { setBfResult({ ok: false, msg: 'Imeshindwa kuhifadhi' }); }
     finally { setSavingBf(false); }
-  }
-
-  async function sendNotifyIncomplete() {
-    setNotifying(true); setNotifyResult(null);
-    try {
-      const r = await notifyIncompleteProfiles();
-      setNotifyResult({ ok: true, msg: `SMS ${r.sent} kati ya watumiaji ${r.total_users} wasiomaliza profile` });
-    } catch { setNotifyResult({ ok: false, msg: 'Imeshindwa kutuma' }); }
-    finally { setNotifying(false); }
   }
 
   return (
@@ -123,84 +122,25 @@ export default function AdminSettingsPage() {
               Kama imewashwa: watumiaji wanahitaji kuthibitisha malipo kabla ya kupata namba za wengine.
             </div>
           </div>
-          <Toggle enabled={requirePayment} onChange={setRequirePayment} disabled={savingContact} />
-        </div>
-        <div className="flex items-center gap-3">
-          <button onClick={saveContact} disabled={savingContact}
-            className="btn-primary text-sm px-4 flex items-center gap-1.5">
-            {savingContact ? <Loader2 size={14} className="animate-spin" /> : null}
-            Hifadhi
-          </button>
-          {contactResult && (
-            <span className={`text-xs font-semibold flex items-center gap-1 ${contactResult.ok ? 'text-green-600' : 'text-brand-red'}`}>
-              {contactResult.ok ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
-              {contactResult.msg}
-            </span>
-          )}
-        </div>
-      </section>
-
-      {/* ── Profile Gate ── */}
-      <section className="bg-white rounded-2xl border border-brand-grey-200 p-5 shadow-sm space-y-4">
-        <div className="flex items-center gap-2 mb-1">
-          <Shield size={18} className="text-orange-500" />
-          <h2 className="font-bold text-brand-grey-900">Profile Gate (Lazima Jaza Wasifu)</h2>
-        </div>
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <div className="text-sm font-semibold text-brand-grey-800">Zuia app hadi wasifu ukamilike</div>
-            <div className="text-xs text-brand-grey-500 mt-0.5">
-              Kama imewashwa: watumiaji hawataweza kutumia app hadi wajaze taarifa zote muhimu.
-            </div>
+          <div className="flex items-center gap-2">
+            {savingContact && <Loader2 size={13} className="animate-spin text-brand-grey-400" />}
+            <Toggle enabled={requirePayment} onChange={onTogglePayment} disabled={savingContact} />
           </div>
-          <Toggle enabled={gateEnabled} onChange={setGateEnabled} disabled={savingGate} />
         </div>
-        <div>
-          <label className="label">Ujumbe wa Profile Gate <span className="text-brand-grey-400 font-normal">(hiari)</span></label>
-          <input type="text" className="input text-sm"
-            value={gateMessage}
-            onChange={(e) => setGateMessage(e.target.value)}
-            placeholder="Tafadhali kamilisha taarifa zako ili uweze kutumia mfumo."
-            maxLength={300}
-          />
-        </div>
-        <div className="flex items-center gap-3">
-          <button onClick={saveGate} disabled={savingGate}
-            className="btn-primary text-sm px-4 flex items-center gap-1.5">
-            {savingGate ? <Loader2 size={14} className="animate-spin" /> : null}
-            Hifadhi
-          </button>
-          {gateResult && (
-            <span className={`text-xs font-semibold flex items-center gap-1 ${gateResult.ok ? 'text-green-600' : 'text-brand-red'}`}>
-              {gateResult.ok ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
-              {gateResult.msg}
-            </span>
-          )}
-        </div>
-      </section>
-
-      {/* ── Notify Incomplete Profiles ── */}
-      <section className="bg-white rounded-2xl border border-brand-grey-200 p-5 shadow-sm space-y-3">
-        <div className="flex items-center gap-2 mb-1">
-          <Bell size={18} className="text-amber-500" />
-          <h2 className="font-bold text-brand-grey-900">Arifu Wasifu Usio Kamili</h2>
-        </div>
-        <p className="text-sm text-brand-grey-600">
-          Tuma SMS kwa watumiaji wote ambao hawajakamilisha taarifa zao (profile_complete = false).
-        </p>
-        <div className="flex items-center gap-3">
-          <button onClick={sendNotifyIncomplete} disabled={notifying}
-            className="btn-primary text-sm px-4 flex items-center gap-1.5">
-            {notifying ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-            Tuma SMS
-          </button>
-          {notifyResult && (
-            <span className={`text-xs font-semibold flex items-center gap-1 ${notifyResult.ok ? 'text-green-600' : 'text-brand-red'}`}>
-              {notifyResult.ok ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
-              {notifyResult.msg}
-            </span>
-          )}
-        </div>
+        {requirePayment && (
+          <div className="flex items-center gap-3">
+            <label className="text-sm font-semibold text-brand-grey-700 whitespace-nowrap">Bei ya Malipo (TZS)</label>
+            <input
+              type="number" min={100} step={100}
+              className="input text-sm w-32"
+              value={contactPrice}
+              onChange={(e) => setContactPrice(Number(e.target.value))}
+              onBlur={onPriceBlur}
+            />
+            <StatusMsg result={contactResult} />
+          </div>
+        )}
+        {!requirePayment && <StatusMsg result={contactResult} />}
       </section>
 
       {/* ── has_match Prompt ── */}
@@ -213,24 +153,15 @@ export default function AdminSettingsPage() {
           <div>
             <div className="text-sm font-semibold text-brand-grey-800">Uliza &quot;Umepata mtu wa kubadilishana?&quot; akiingia</div>
             <div className="text-xs text-brand-grey-500 mt-0.5">
-              Kama imewashwa: watumiaji wanaoingia kwa mara ya kwanza (au ambao hawakujibu) wataulizwa kama wamepata mtu wa kubadilishana.
+              Kama imewashwa: watumiaji wanaoingia kwa mara ya kwanza wataulizwa kama wamepata mtu wa kubadilishana.
             </div>
           </div>
-          <Toggle enabled={hmpEnabled} onChange={setHmpEnabled} disabled={savingHmp} />
+          <div className="flex items-center gap-2">
+            {savingHmp && <Loader2 size={13} className="animate-spin text-brand-grey-400" />}
+            <Toggle enabled={hmpEnabled} onChange={toggleHmp} disabled={savingHmp} />
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <button onClick={saveHmp} disabled={savingHmp}
-            className="btn-primary text-sm px-4 flex items-center gap-1.5">
-            {savingHmp ? <Loader2 size={14} className="animate-spin" /> : null}
-            Hifadhi
-          </button>
-          {hmpResult && (
-            <span className={`text-xs font-semibold flex items-center gap-1 ${hmpResult.ok ? 'text-green-600' : 'text-brand-red'}`}>
-              {hmpResult.ok ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
-              {hmpResult.msg}
-            </span>
-          )}
-        </div>
+        <StatusMsg result={hmpResult} />
       </section>
 
       {/* ── Board Filter ── */}
@@ -246,21 +177,12 @@ export default function AdminSettingsPage() {
               Kama imewashwa: watumiaji walioweka &quot;Nimepata mtu&quot; hawataonekana kwenye orodha ya dashboard ya wengine.
             </div>
           </div>
-          <Toggle enabled={hideWamepata} onChange={setHideWamepata} disabled={savingBf} />
+          <div className="flex items-center gap-2">
+            {savingBf && <Loader2 size={13} className="animate-spin text-brand-grey-400" />}
+            <Toggle enabled={hideWamepata} onChange={toggleBf} disabled={savingBf} />
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <button onClick={saveBf} disabled={savingBf}
-            className="btn-primary text-sm px-4 flex items-center gap-1.5">
-            {savingBf ? <Loader2 size={14} className="animate-spin" /> : null}
-            Hifadhi
-          </button>
-          {bfResult && (
-            <span className={`text-xs font-semibold flex items-center gap-1 ${bfResult.ok ? 'text-green-600' : 'text-brand-red'}`}>
-              {bfResult.ok ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
-              {bfResult.msg}
-            </span>
-          )}
-        </div>
+        <StatusMsg result={bfResult} />
       </section>
     </div>
   );

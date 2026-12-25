@@ -794,9 +794,9 @@ export const adminRejectPasswordReset = (resetId: string) =>
 
 /* ── Admin: Contact Permission Settings ─────────────── */
 export const getContactSettings = () =>
-  client.get<{ require_payment: boolean }>(`${ADMIN}/admin/settings/contact`).then((r) => r.data);
-export const updateContactSettings = (require_payment: boolean) =>
-  client.put<{ ok: boolean; require_payment: boolean }>(`${ADMIN}/admin/settings/contact`, { require_payment }).then((r) => r.data);
+  client.get<{ require_payment: boolean; contact_price?: number }>(`${ADMIN}/admin/settings/contact`).then((r) => r.data);
+export const updateContactSettings = (require_payment: boolean, contact_price?: number) =>
+  client.put<{ ok: boolean; require_payment: boolean; contact_price?: number }>(`${ADMIN}/admin/settings/contact`, { require_payment, contact_price }).then((r) => r.data);
 export const toggleUserContact = (user_id: string) =>
   client.patch<{ ok: boolean; contact_enabled: boolean }>(`${ADMIN}/admin/users/${user_id}/contact-toggle`).then((r) => r.data);
 export const getProfileGateSettings = () =>

@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth';
 import { getMe, getNeedsPrompt } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
-import { ProfileGateModal, HasMatchPromptModal } from '@/components/PromptModals';
+import { HasMatchPromptModal } from '@/components/PromptModals';
 
 /**
  * Optimistic auth: if we have token+user in the store, render children immediately.
@@ -109,19 +109,11 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Show profile gate modal first, then has_match prompt
-  const showProfileGate = !!(promptData?.needs_profile_completion && promptData.missing_fields.length > 0);
-  const showHasMatchPrompt = !showProfileGate && !!promptData?.needs_has_match_prompt;
+  const showHasMatchPrompt = !!promptData?.needs_has_match_prompt;
 
   return (
     <>
       {children}
-      {showProfileGate && (
-        <ProfileGateModal
-          missingFields={promptData!.missing_fields}
-          onDone={() => setPromptData((p) => p ? { ...p, needs_profile_completion: false, missing_fields: [] } : p)}
-        />
-      )}
       {showHasMatchPrompt && (
         <HasMatchPromptModal
           onDone={() => setPromptData((p) => p ? { ...p, needs_has_match_prompt: false } : p)}
