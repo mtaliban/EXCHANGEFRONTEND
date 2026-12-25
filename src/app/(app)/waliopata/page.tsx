@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { getWaliopata, getRegions } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
@@ -88,6 +90,12 @@ function catLabel(c: string) {
 /* ── Page ────────────────────────────────────────── */
 export default function WaliopataPage() {
   const t = useT();
+  const { user: me } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (me && !me.is_admin) router.replace('/dashboard');
+  }, [me, router]);
 
   const [users, setUsers] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
