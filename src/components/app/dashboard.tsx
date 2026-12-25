@@ -239,6 +239,7 @@ export function TeacherCard({
   toast,
   payTick,
   match,
+  contactPrice = 2500,
 }: {
   c: any;
   myRegionName: string;
@@ -252,6 +253,7 @@ export function TeacherCard({
   toast?: string | null;
   payTick?: number;
   match?: Matokeo | null;
+  contactPrice?: number;
 }) {
   const mtikisikoRef = useSautiMechi<HTMLDivElement>();
   const from = c.current_station || {};
@@ -474,7 +476,7 @@ export function TeacherCard({
       )}
 
       {/* Bila malipo: notisi ya kuchangia inatokea ndani ya kadi, mara tu baada ya kubofya */}
-      {!canContact && !!payTick && <ChangiaTaarifa key={payTick} kiasi={2500} />}
+      {!canContact && !!payTick && <ChangiaTaarifa key={payTick} kiasi={contactPrice} />}
     </div>
   );
 }

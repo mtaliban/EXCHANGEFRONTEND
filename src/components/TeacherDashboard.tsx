@@ -448,6 +448,7 @@ export default function TeacherDashboard() {
                 toast={cardToast && cardToast.uid === c.user_id ? cardToast.msg : null}
                 payTick={cardToast && cardToast.uid === c.user_id ? cardToast.tick : 0}
                 match={m}
+                contactPrice={(user as any)?.contact_price || 2500}
               />
             );
           })}
