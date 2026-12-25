@@ -145,6 +145,12 @@ export default function LiveProvider({ children }: { children: React.ReactNode }
       bustGetCache();
       getMe(true).then((me) => setUser(me)).catch(() => {});
     });
+    // REAL-TIME: admin amebadilisha mipangilio (bei/require_payment...) → auth
+    // store inasasishwa PAPO HAPO — DashboardBoard inaonyesha bei mpya mara moja
+    const unsubSettings = subscribe('settings.changed', () => {
+      bustGetCache();
+      getMe(true).then((me) => setUser(me)).catch(() => {});
+    });
     // REAL-TIME: password reset imekamilika → onyesha taarifa
     const unsubResetCompleted = subscribe('user.password_reset_completed', (p: any) => {
       if (p.user_id && p.user_id !== uid) return;
@@ -175,7 +181,7 @@ export default function LiveProvider({ children }: { children: React.ReactNode }
         }
       });
     });
-    return () => { unsub1(); unsub2(); unsubAcc(); unsubDel(); unsubUpd(); unsubData(); unsubVerified(); unsubContact(); unsubMatchStatus(); unsubResetCompleted(); unsub4(); };
+    return () => { unsub1(); unsub2(); unsubAcc(); unsubDel(); unsubUpd(); unsubData(); unsubVerified(); unsubContact(); unsubMatchStatus(); unsubSettings(); unsubResetCompleted(); unsub4(); };
   }, [user, subscribe, router, pathname, logout, setUser]);
 
   return <>{children}</>;
