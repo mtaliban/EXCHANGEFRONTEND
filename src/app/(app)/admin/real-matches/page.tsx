@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminRealMatches } from '@/lib/api';
+import { adminRealMatches, getRegions, getDistricts, Region, District } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
-  ArrowLeftRight, Phone, MapPin, Star, Search, X, Filter, Calendar,
-  ChevronDown, ChevronUp, Download, FileText, Loader2, Users,
+  ArrowLeftRight, MapPin, Star, Search, X, Filter, Calendar,
+  ChevronDown, ChevronUp, FileText, Loader2, Users, Copy, Check,
 } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -76,7 +76,6 @@ export default function RealMatchesPage() {
   const [matches, setMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [txtLoading, setTxtLoading] = useState(false);
-  const [pdfLoading, setPdfLoading] = useState(false);
 
   const [audience, setAudience] = useState('');
   const [subOpt, setSubOpt] = useState<SubOptRM | null>(null);
@@ -88,6 +87,11 @@ export default function RealMatchesPage() {
   const [showExtraFilters, setShowExtraFilters] = useState(false);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 20;
+
+  const [regionId, setRegionId] = useState<number | ''>('');
+  const [districtId, setDistrictId] = useState<number | ''>('');
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -102,8 +106,20 @@ export default function RealMatchesPage() {
     if (isVerifiedFilter !== '') params.is_verified_filter = isVerifiedFilter === 'true';
     if (registeredFrom) params.registered_from = registeredFrom;
     if (registeredTo) params.registered_to = registeredTo;
+    if (regionId) params.region_id = regionId;
+    if (districtId) params.district_id = districtId;
     return params;
   }
+
+  useEffect(() => { getRegions().then(setRegions).catch(() => {}); }, []);
+  useEffect(() => {
+    if (regionId) {
+      getDistricts(regionId as number).then(setDistricts).catch(() => setDistricts([]));
+    } else {
+      setDistricts([]);
+      setDistrictId('');
+    }
+  }, [regionId]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -116,14 +132,14 @@ export default function RealMatchesPage() {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audience, subOpt, isVerifiedFilter, registeredFrom, registeredTo]);
+  }, [audience, subOpt, isVerifiedFilter, registeredFrom, registeredTo, regionId, districtId]);
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => { load(); setPage(1); }, 300);
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audience, subOpt, isVerifiedFilter, registeredFrom, registeredTo]);
+  }, [audience, subOpt, isVerifiedFilter, registeredFrom, registeredTo, regionId, districtId]);
 
   // Client-side search filter
   const filtered = matches.filter((m) => {
@@ -160,7 +176,7 @@ export default function RealMatchesPage() {
   const safePage = Math.min(page, totalPages);
   const pageItems = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const hasExtraFilters = !!(isVerifiedFilter || registeredFrom || registeredTo);
+  const hasExtraFilters = !!(isVerifiedFilter || registeredFrom || registeredTo || regionId || districtId);
 
   /* ── Export TXT ─────────────────────────────────── */
   async function exportTxt() {
@@ -200,72 +216,6 @@ export default function RealMatchesPage() {
     } catch { } finally { setTxtLoading(false); }
   }
 
-  /* ── Export PDF ─────────────────────────────────── */
-  async function exportPdf() {
-    setPdfLoading(true);
-    try {
-      const data = await adminRealMatches({ ...buildParams(), limit: 1000 }, true);
-      const rows = ((data.matches || []) as any[]).map((m: any) => {
-        const a = m.user_a;
-        const b = m.user_b;
-        const sb = scoreBadge(m.score);
-        const common = (m.common_subjects || []).join(', ') || '—';
-        return `<tr>
-          <td><span style="font-size:8px;padding:2px 5px;border-radius:9px;font-weight:700;border:1px solid;${sb.color.includes('green') ? 'background:#dcfce7;color:#15803d;border-color:#86efac' : sb.color.includes('blue') ? 'background:#dbeafe;color:#1d4ed8;border-color:#93c5fd' : 'background:#fef9c3;color:#a16207;border-color:#fde047'}">${sb.label}</span></td>
-          <td>${m.cadre_display || m.cadre_code || '—'}</td>
-          <td>${a.full_name || '—'}</td>
-          <td>${a.phone_primary || '—'}</td>
-          <td>${a.current_region || '—'}${a.current_district ? ', ' + a.current_district : ''}</td>
-          <td>${b.full_name || '—'}</td>
-          <td>${b.phone_primary || '—'}</td>
-          <td>${b.current_region || '—'}${b.current_district ? ', ' + b.current_district : ''}</td>
-          <td>${common}</td>
-        </tr>`;
-      }).join('');
-
-      const html = `<!DOCTYPE html>
-<html lang="sw">
-<head>
-<meta charset="UTF-8">
-<title>Match za Kweli — Kubadilishana Portal</title>
-<style>
-  @page { size: A4 landscape; margin: 1cm; }
-  * { box-sizing: border-box; }
-  body { font-family: Arial, sans-serif; font-size: 8px; color: #111; margin: 0; }
-  .header { margin-bottom: 10px; }
-  .header h1 { font-size: 15px; color: #15803d; margin: 0 0 2px; }
-  .header p { color: #6b7280; margin: 0; font-size: 9px; }
-  table { width: 100%; border-collapse: collapse; }
-  thead th { background: #dcfce7; color: #14532d; padding: 4px 5px; text-align: left;
-             font-size: 7.5px; text-transform: uppercase; letter-spacing: 0.03em;
-             border-bottom: 2px solid #86efac; }
-  tbody td { padding: 3px 5px; border-bottom: 1px solid #e5e7eb; vertical-align: top; font-size: 8px; }
-  tbody tr:nth-child(even) td { background: #f0fdf4; }
-  .footer { margin-top: 8px; color: #9ca3af; font-size: 7px; }
-</style>
-</head>
-<body>
-<div class="header">
-  <h1>&#8646; Match za Kweli — Kubadilishana Portal</h1>
-  <p>Tarehe: <strong>${new Date().toLocaleDateString('sw-TZ', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong> &nbsp;&middot;&nbsp; Jumla ya Matches: <strong>${data.total}</strong></p>
-</div>
-<table>
-  <thead><tr>
-    <th>Usahihi</th><th>Kada</th>
-    <th>Mtu A — Jina</th><th>Simu A</th><th>Kutoka A</th>
-    <th>Mtu B — Jina</th><th>Simu B</th><th>Kutoka B</th>
-    <th>Masomo Yanayofanana</th>
-  </tr></thead>
-  <tbody>${rows}</tbody>
-</table>
-<div class="footer">Kubadilishana Portal &middot; Chapishwa: ${new Date().toISOString()}</div>
-<script>window.onload = function() { setTimeout(function() { window.print(); }, 300); };</script>
-</body></html>`;
-
-      const win = window.open('', '_blank');
-      if (win) { win.document.open(); win.document.write(html); win.document.close(); }
-    } catch { } finally { setPdfLoading(false); }
-  }
 
   return (
     <div className="p-4 md:p-6 space-y-4">
@@ -289,11 +239,6 @@ export default function RealMatchesPage() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition disabled:opacity-50">
             {txtLoading ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
             Pakua TXT
-          </button>
-          <button onClick={exportPdf} disabled={pdfLoading || loading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-grey-200 text-brand-grey-700 hover:border-brand-blue hover:text-brand-blue transition disabled:opacity-50">
-            {pdfLoading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-            Pakua PDF
           </button>
         </div>
       </div>
@@ -352,8 +297,8 @@ export default function RealMatchesPage() {
           </div>
           <input className="input sm:w-36 text-sm" placeholder="Somo (mfano MATH)"
             value={subjectQ} onChange={(e) => { setSubjectQ(e.target.value.toUpperCase()); setPage(1); }} />
-          {(audience || subOpt || q || subjectQ || isVerifiedFilter || registeredFrom || registeredTo) && (
-            <button onClick={() => { setAudience(''); setSubOpt(null); setQ(''); setSubjectQ(''); setIsVerifiedFilter(''); setRegisteredFrom(''); setRegisteredTo(''); setPage(1); }}
+          {(audience || subOpt || q || subjectQ || isVerifiedFilter || registeredFrom || registeredTo || regionId || districtId) && (
+            <button onClick={() => { setAudience(''); setSubOpt(null); setQ(''); setSubjectQ(''); setIsVerifiedFilter(''); setRegisteredFrom(''); setRegisteredTo(''); setRegionId(''); setDistrictId(''); setPage(1); }}
               className="inline-flex items-center gap-1 text-xs font-semibold text-brand-grey-600 hover:text-red-600 border border-brand-grey-200 hover:border-red-300 rounded-lg px-2.5 py-1.5 transition whitespace-nowrap">
               <X size={12} /> Futa
             </button>
@@ -374,6 +319,25 @@ export default function RealMatchesPage() {
 
           {showExtraFilters && (
             <div className="p-3 space-y-3 border-t border-brand-grey-200">
+              {/* Mkoa / Wilaya */}
+              <div>
+                <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1">
+                  <MapPin size={12} /> Mkoa wa Kituo (Sasa)
+                </label>
+                <select className="input text-sm w-full" value={regionId}
+                  onChange={(e) => { setRegionId(e.target.value ? Number(e.target.value) : ''); setDistrictId(''); setPage(1); }}>
+                  <option value="">— Mikoa Yote —</option>
+                  {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                </select>
+                {regionId && districts.length > 0 && (
+                  <select className="input text-sm w-full mt-2" value={districtId}
+                    onChange={(e) => { setDistrictId(e.target.value ? Number(e.target.value) : ''); setPage(1); }}>
+                    <option value="">— Wilaya Zote —</option>
+                    {districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                )}
+              </div>
+
               {/* Tarehe */}
               <div>
                 <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1">
@@ -514,6 +478,15 @@ function MatchCard({ match: m }: { match: any }) {
 
 function UserHalf({ user: u }: { user: any }) {
   const initials = (u.full_name || '?').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase();
+  const [copied, setCopied] = useState(false);
+
+  function copyPhone() {
+    if (!u.phone_primary) return;
+    navigator.clipboard.writeText(u.phone_primary).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
 
   return (
     <div className="rounded-lg bg-brand-grey-50 border border-brand-grey-200 p-3 space-y-2">
@@ -554,10 +527,16 @@ function UserHalf({ user: u }: { user: any }) {
       )}
 
       {u.phone_primary && (
-        <a href={`tel:${u.phone_primary}`}
-          className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-white border border-brand-grey-200 text-[11px] font-semibold text-brand-grey-900 hover:border-green-400 transition w-full justify-center">
-          <Phone size={10} /> {u.phone_primary}
-        </a>
+        <button type="button" onClick={copyPhone}
+          className={clsx(
+            'inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition w-full justify-center',
+            copied
+              ? 'bg-green-50 border-green-400 text-green-700'
+              : 'bg-white border-brand-grey-200 text-brand-grey-900 hover:border-green-400'
+          )}>
+          {copied ? <Check size={10} /> : <Copy size={10} />}
+          {copied ? 'Imenakiliwa!' : u.phone_primary}
+        </button>
       )}
     </div>
   );
