@@ -551,6 +551,12 @@ export const getAdminContacts = (limit = 100, bypass = false) =>
 export const getPresence = (bypassCache = false) =>
   client.get<{ online_user_ids: string[]; count: number }>(`${MSG}/messages/presence`, { bypassCache } as any).then((r) => r.data);
 
+export const previewContactsSms = (body: { period: string; contact_type?: string }) =>
+  client.post<{ count: number; phone_count: number }>(`${MSG}/messages/admin/contacts-sms/preview`, body).then((r) => r.data);
+
+export const sendContactsSms = (body: { period: string; contact_type?: string; message: string; link?: string }) =>
+  client.post<{ sent: number; recipients: number }>(`${MSG}/messages/admin/contacts-sms/send`, body).then((r) => r.data);
+
 /* ── Admin ────────────────────────────────────────── */
 // TTL ndefu kidogo (20s) kwa admin data — kurudi kwenye admin pages hukusubirisha
 // kila mara; WS events + mutations bado zinabust cache (bustGetCache).
@@ -886,6 +892,14 @@ export const adminDeleteAnnouncement = (announcement_id: string) =>
   client.delete<{ ok: boolean }>(`${API}/admin/announcements/${announcement_id}`).then((r) => r.data);
 export const adminDeleteAllAnnouncements = () =>
   client.delete<{ ok: boolean; deleted: number }>(`${API}/admin/announcements`).then((r) => r.data);
+
+export const getWaliopata = (params?: {
+  category?: string; cadre_code?: string; region_id?: number;
+  district_id?: number; q?: string; page?: number; limit?: number;
+}, bypassCache = false) =>
+  client.get<{ total: number; page: number; limit: number; pages: number; users: any[] }>(`${USER}/users/waliopata`, {
+    params, bypassCache, ttl: 30_000,
+  } as any).then((r) => r.data);
 
 export const MSG_WS_URL = () => WS_URL;
 

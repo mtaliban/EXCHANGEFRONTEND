@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { getAdminContacts, bustGetCache } from '@/lib/api';
+import { getAdminContacts, bustGetCache, previewContactsSms, sendContactsSms, extractErrorMessage } from '@/lib/api';
 import { useT } from '@/lib/i18n';
 import { parseServerDate } from '@/lib/dates';
 import {
   Phone, MessageSquare, Globe, Clock, Filter,
-  Users, TrendingUp, ChevronRight,
+  Users, TrendingUp, ChevronRight, ChevronDown,
 } from 'lucide-react';
 import Spinner from '@/components/Spinner';
 
@@ -171,6 +171,57 @@ export default function AdminContactsPage() {
     whatsapp: contacts.filter((c) => c.contact_type === 'whatsapp').length,
   };
 
+  // ── SMS Panel state ───────────────────────────────────────────────────────
+  const [smsOpen, setSmsOpen] = useState(false);
+  const [smsPeriod, setSmsPeriod] = useState('all');
+  const [smsContactType, setSmsContactType] = useState('');
+  const [smsMessage, setSmsMessage] = useState('');
+  const [smsLink, setSmsLink] = useState('');
+  const [smsPreview, setSmsPreview] = useState<{ count: number; phone_count: number } | null>(null);
+  const [smsPreviewing, setSmsPreviewing] = useState(false);
+  const [smsSending, setSmsSending] = useState(false);
+  const [smsSendResult, setSmsSendResult] = useState<string | null>(null);
+  const [smsSendError, setSmsSendError] = useState<string | null>(null);
+
+  async function handleSmsPreview() {
+    setSmsPreviewing(true);
+    setSmsPreview(null);
+    setSmsSendResult(null);
+    setSmsSendError(null);
+    try {
+      const res = await previewContactsSms({
+        period: smsPeriod,
+        ...(smsContactType ? { contact_type: smsContactType } : {}),
+      });
+      setSmsPreview(res);
+    } catch (e) {
+      setSmsSendError(extractErrorMessage(e, 'Imeshindikana kupata idadi'));
+    } finally {
+      setSmsPreviewing(false);
+    }
+  }
+
+  async function handleSmsSend() {
+    if (!smsMessage.trim() || smsMessage.trim().length < 3) return;
+    setSmsSending(true);
+    setSmsSendResult(null);
+    setSmsSendError(null);
+    try {
+      const res = await sendContactsSms({
+        period: smsPeriod,
+        ...(smsContactType ? { contact_type: smsContactType } : {}),
+        message: smsMessage.trim(),
+        ...(smsLink.trim() ? { link: smsLink.trim() } : {}),
+      });
+      setSmsSendResult(`SMS ${res.sent} zimetumwa kwa watu ${res.recipients}`);
+      setSmsPreview(null);
+    } catch (e) {
+      setSmsSendError(extractErrorMessage(e, 'Imeshindikana kutuma SMS'));
+    } finally {
+      setSmsSending(false);
+    }
+  }
+
   function formatTime(ts: string) {
     if (!ts) return '—';
     const d = parseServerDate(ts) || new Date(ts);
@@ -289,6 +340,154 @@ export default function AdminContactsPage() {
           </button>
         </div>
       )}
+
+      {/* ─── SMS Panel ─── */}
+      <div className="bg-white rounded-2xl border border-brand-grey-200 shadow-sm overflow-hidden">
+        {/* Toggle header */}
+        <button
+          type="button"
+          onClick={() => setSmsOpen((v) => !v)}
+          className="w-full flex items-center justify-between px-4 py-3 hover:bg-brand-blue-50 transition"
+        >
+          <span className="text-sm font-bold text-brand-grey-900 flex items-center gap-2">
+            <MessageSquare size={16} className="text-brand-blue" />
+            Tuma SMS kwa Waliopigiana
+          </span>
+          <ChevronDown
+            size={16}
+            className={`text-brand-grey-400 transition-transform ${smsOpen ? 'rotate-180' : ''}`}
+          />
+        </button>
+
+        {smsOpen && (
+          <div className="border-t border-brand-grey-100 px-4 py-4 space-y-4">
+            {/* Period chips */}
+            <div>
+              <p className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider mb-2">Kipindi</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { value: 'all', label: 'Zote' },
+                  { value: 'today', label: 'Leo' },
+                  { value: 'yesterday', label: 'Jana' },
+                  { value: 'this_week', label: 'Wiki hii' },
+                  { value: 'this_month', label: 'Mwezi huu' },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => { setSmsPeriod(opt.value); setSmsPreview(null); }}
+                    className={`text-xs px-3 py-1.5 rounded-full border font-semibold transition ${
+                      smsPeriod === opt.value
+                        ? 'bg-brand-blue-50 border-brand-blue text-brand-blue'
+                        : 'bg-white border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Contact type chips */}
+            <div>
+              <p className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider mb-2">Aina ya Mawasiliano</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { value: '', label: 'Zote' },
+                  { value: 'call', label: 'Simu' },
+                  { value: 'sms', label: 'SMS' },
+                  { value: 'whatsapp', label: 'WhatsApp' },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => { setSmsContactType(opt.value); setSmsPreview(null); }}
+                    className={`text-xs px-3 py-1.5 rounded-full border font-semibold transition ${
+                      smsContactType === opt.value
+                        ? 'bg-brand-blue-50 border-brand-blue text-brand-blue'
+                        : 'bg-white border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Preview button + result */}
+            <div className="flex items-center gap-3 flex-wrap">
+              <button
+                type="button"
+                onClick={handleSmsPreview}
+                disabled={smsPreviewing}
+                className="text-xs px-4 py-2 rounded-full border border-brand-blue text-brand-blue font-semibold hover:bg-brand-blue-50 transition disabled:opacity-50 flex items-center gap-2"
+              >
+                {smsPreviewing && <Spinner />}
+                Angalia wangapi
+              </button>
+              {smsPreview && (
+                <span className="text-xs font-bold text-brand-grey-700 bg-brand-grey-50 border border-brand-grey-200 rounded-full px-3 py-1.5">
+                  Watu {smsPreview.count} ({smsPreview.phone_count} namba)
+                </span>
+              )}
+            </div>
+
+            {/* Message textarea */}
+            <div>
+              <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">
+                Ujumbe <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                className="input w-full text-sm resize-none"
+                rows={4}
+                maxLength={460}
+                placeholder="Andika ujumbe hapa... (hadi herufi 460)"
+                value={smsMessage}
+                onChange={(e) => setSmsMessage(e.target.value)}
+              />
+              <p className="text-[10px] text-brand-grey-400 mt-0.5 text-right">{smsMessage.length}/460</p>
+            </div>
+
+            {/* Link input */}
+            <div>
+              <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">
+                Kiungo (hiari)
+              </label>
+              <input
+                type="url"
+                className="input w-full text-sm"
+                placeholder="https://..."
+                value={smsLink}
+                onChange={(e) => setSmsLink(e.target.value)}
+                maxLength={300}
+              />
+            </div>
+
+            {/* Send button */}
+            <button
+              type="button"
+              onClick={handleSmsSend}
+              disabled={smsSending || smsMessage.trim().length < 3 || !smsPreview}
+              className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {smsSending && <Spinner />}
+              Tuma SMS
+            </button>
+
+            {/* Result / error */}
+            {smsSendResult && (
+              <div className="text-sm font-semibold text-green-700 bg-green-50 border border-green-200 rounded-xl px-4 py-3">
+                {smsSendResult}
+              </div>
+            )}
+            {smsSendError && (
+              <div className="text-sm font-semibold text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+                {smsSendError}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       <p className="text-[11px] text-brand-grey-400 text-center">
         Mawasiliano yote (SIMU, SMS, WhatsApp) yanaoneshwa hapa kwa real-time. Bofya aina ya kuichuja.
