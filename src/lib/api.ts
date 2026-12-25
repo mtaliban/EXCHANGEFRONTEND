@@ -764,8 +764,8 @@ export const adminDeleteSalaryGrade = (code: string) =>
 /* ── Admin: exports + cleanup ── */
 export const adminEventsExport = (event_type?: string, fmt: 'pdf' | 'docx' | 'csv' | 'xlsx' = 'pdf') =>
   client.get(`${ADMIN}/admin/events/export`, { params: { event_type, fmt }, responseType: 'blob', bypassCache: true } as any);
-export const adminReports = (days = 30, filters: { region?: string; level?: string; category?: string } = {}) =>
-  client.get(`${ADMIN}/admin/reports`, { params: { days, ...filters }, ttl: 15_000, bypassCache: !!filters.region || !!filters.level || !!filters.category } as any).then((r) => r.data);
+export const adminReports = (days = 30, filters: { region?: string; level?: string; category?: string; employment_sector_filter?: string; cadre_codes_filter?: string } = {}) =>
+  client.get(`${ADMIN}/admin/reports`, { params: { days, ...filters }, ttl: 15_000, bypassCache: Object.values(filters).some(Boolean) } as any).then((r) => r.data);
 export const adminReportsExport = (fmt: 'pdf' | 'docx' | 'csv' | 'xlsx' = 'pdf', days = 30) =>
   client.get(`${ADMIN}/admin/reports/export`, { params: { fmt, days }, responseType: 'blob', bypassCache: true } as any);
 export const adminClearEvents = () =>
