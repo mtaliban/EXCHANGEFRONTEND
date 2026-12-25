@@ -6,9 +6,12 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import {
   getMyProfile, updateProfile, setMatchStatus, getRegions, getDistricts, getFacilities, getCadres, getSubjects,
-  getMe, bustGetCache, extractErrorMessage,
-  type Region, type District, type Facility, type Cadre, type Subject,
+  getSalaryGrades, getMe, bustGetCache, extractErrorMessage,
+  type Region, type District, type Facility, type Cadre, type Subject, type SalaryGrade,
 } from "@/lib/api";
+
+// Scheme ambazo grade imefungwa na cadre — hazionyeshwi kwenye dropdown
+const FIXED_GRADE_SCHEMES = new Set(["PUTS", "PHTS", "PTSS", "VTS"]);
 import AppIcon from "@/components/app/AppIcon";
 import { InlineDropdown, cx, type Opt } from "@/components/app/dashboard";
 import s from "@/components/app/app.module.css";
@@ -65,6 +68,7 @@ export default function HaririWasifu() {
   const [gDistricts, setGDistricts] = useState<District[]>([]);
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [gradeOpts, setGradeOpts] = useState<SalaryGrade[]>([]);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -133,6 +137,14 @@ export default function HaririWasifu() {
     if (!showSubjects || !level) { setSubjects([]); return; }
     getSubjects(level).then(setSubjects).catch(() => setSubjects([]));
   }, [showSubjects, level]);
+
+  /* ── Ngazi za Mshahara: pakia kwa scheme ya kada iliyochaguliwa ── */
+  const salaryScheme = (selectedCadre as any)?.salary_scheme as string | undefined;
+  const isFixedGrade = !!salaryScheme && FIXED_GRADE_SCHEMES.has(salaryScheme);
+  useEffect(() => {
+    if (!salaryScheme || isFixedGrade) { setGradeOpts([]); return; }
+    getSalaryGrades(salaryScheme).then(setGradeOpts).catch(() => setGradeOpts([]));
+  }, [salaryScheme, isFixedGrade]);
 
   /* ── Wilaya / vituo vya kituo cha sasa ── */
   useEffect(() => {
@@ -401,13 +413,26 @@ export default function HaririWasifu() {
 
           <div className={s.eGrid}>
             <div>
-              <p className={s.eLabel}>Daraja la Mshahara <em>(hiari)</em></p>
-              <label className={s.input}>
-                <input value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
-              </label>
+              <p className={s.eLabel}>Daraja la Mshahara</p>
+              {isFixedGrade ? (
+                <div className={s.eLocked}>{salaryGrade || "—"} <em style={{ fontSize: 10, color: '#6b7280' }}>(imewekwa na kada)</em></div>
+              ) : gradeOpts.length > 0 ? (
+                <label className={s.input}>
+                  <select value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
+                    <option value="">-- Chagua ngazi --</option>
+                    {gradeOpts.map((g) => (
+                      <option key={g.code} value={g.code}>{g.label}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <label className={s.input}>
+                  <input value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
+                </label>
+              )}
             </div>
             <div>
-              <p className={s.eLabel}>Kiwango cha Elimu <em>(hiari)</em></p>
+              <p className={s.eLabel}>Kiwango cha Elimu</p>
               <label className={s.input}>
                 <select value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
                   <option value="">-- Chagua --</option>
