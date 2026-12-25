@@ -665,7 +665,7 @@ export default function AdminContactsPage() {
 
             {/* ── Send ── */}
             <button type="button" onClick={handleSmsSend}
-              disabled={smsSending || smsMessage.trim().length < 3 || !smsPreview}
+              disabled={smsSending || smsMessage.trim().length < 3}
               className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50">
               {smsSending ? <Spinner /> : <Send size={15} />}
               Tuma SMS
