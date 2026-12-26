@@ -962,10 +962,14 @@ export default function AdminUsersPage() {
 
   async function restore(u: any) {
     try {
-      await adminTrashRestore(u._id);
+      const r = await adminTrashRestore(u._id);
       setMessage(`${t('admin.trash_restored')} ${u.full_name}`);
       setTrash((prev) => prev.filter((x: any) => x._id !== u._id));
       setTrashTotal((n) => Math.max(0, n - 1));
+      // Ongeza total MARA MOJA — usitegemee load(true) tu
+      if (r?.inserted !== false) {
+        setData((prev: any) => prev ? { ...prev, total: (prev.total || 0) + 1 } : prev);
+      }
       load(true);
     } catch (e: any) {
       setMessage(extractErrorMessage(e, 'Imeshindwa kumrudisha mtumiaji'));
@@ -1000,6 +1004,10 @@ export default function AdminUsersPage() {
       setMessage(`${t('admin.trash_restored')} ${r.restored} ${t('admin.users')}`);
       setTrash([]);
       setTrashTotal(0);
+      // Ongeza total MARA MOJA kwa idadi iliyoingizwa kweli kweli
+      if (r?.restored > 0) {
+        setData((prev: any) => prev ? { ...prev, total: (prev.total || 0) + r.restored } : prev);
+      }
       load(true);
     } catch (e: any) {
       setMessage(extractErrorMessage(e, t('admin.failed')));
