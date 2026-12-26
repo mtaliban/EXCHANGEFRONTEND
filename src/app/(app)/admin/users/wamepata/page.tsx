@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getAdminWamepata } from '@/lib/api';
-import { CheckCircle2, Loader2, Users, FileText, Copy, Check } from 'lucide-react';
+import { getAdminWamepata, adminResetAmepata } from '@/lib/api';
+import { CheckCircle2, Loader2, Users, FileText, Copy, Check, RotateCcw } from 'lucide-react';
 
 function copyToClipboard(text: string, done: () => void) {
   const d = () => done();
@@ -57,6 +57,24 @@ export default function WamepataPage() {
   const [loading, setLoading] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [txtLoading, setTxtLoading] = useState(false);
+  const [resetting, setResetting] = useState<string | null>(null);
+
+  async function resetOne(userId: string) {
+    setResetting(userId);
+    try {
+      await adminResetAmepata([userId]);
+      setData((prev) => prev ? { ...prev, total: prev.total - 1, users: prev.users.filter((u) => u.user_id !== userId) } : prev);
+    } finally { setResetting(null); }
+  }
+
+  async function resetAll() {
+    if (!confirm(`Rudisha watu ${data?.total} wote kuwa hawajapata?`)) return;
+    setResetting('all');
+    try {
+      await adminResetAmepata([]);
+      setData({ total: 0, users: [] });
+    } finally { setResetting(null); }
+  }
 
   useEffect(() => {
     setLoading(true);
@@ -122,6 +140,11 @@ export default function WamepataPage() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-grey-100 text-brand-grey-700 hover:bg-brand-grey-200 disabled:opacity-40 transition">
             {txtLoading ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
             Pakua TXT
+          </button>
+          <button onClick={resetAll} disabled={resetting === 'all' || !rows.length}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 disabled:opacity-40 transition">
+            {resetting === 'all' ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />}
+            Rudisha Wote Hawajapata
           </button>
         </div>
       </div>
@@ -194,6 +217,13 @@ export default function WamepataPage() {
                     ) : (
                       <span className="text-brand-grey-400 text-xs">Hapana</span>
                     )}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => resetOne(u.user_id)} disabled={resetting === u.user_id}
+                      className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full bg-orange-50 text-orange-700 font-semibold border border-orange-200 hover:bg-orange-100 disabled:opacity-40 transition">
+                      {resetting === u.user_id ? <Loader2 size={10} className="animate-spin" /> : <RotateCcw size={10} />}
+                      Rudisha
+                    </button>
                   </td>
                 </tr>
               ))}

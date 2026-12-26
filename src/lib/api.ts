@@ -835,6 +835,8 @@ export const resetHasMatchForPrompt = () =>
   client.post<{ ok: boolean; reset_count: number }>(`${ADMIN}/admin/users/reset-has-match`).then((r) => r.data);
 export const getAdminWamepata = (params?: { limit?: number; category?: string }) =>
   client.get<{ total: number; users: any[] }>(`${ADMIN}/admin/users/wamepata`, { params }).then((r) => r.data);
+export const adminResetAmepata = (user_ids: string[]) =>
+  client.post(`${ADMIN}/admin/users/wamepata/reset`, { ids: user_ids }).then((r) => r.data);
 export const getAdminUserContacts = (params?: Record<string, any>) =>
   client.get<{ total: number; page: number; limit: number; users: any[] }>(`${ADMIN}/admin/contacts`, { params }).then((r) => r.data);
 export const sendContactsBulkSms = (body: any) =>
