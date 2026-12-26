@@ -8,7 +8,7 @@ import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
   CheckCircle2, Search, X, FileText, MapPin, ArrowRightLeft, Users,
-  Filter, Calendar, ChevronDown, ChevronUp, Loader2,
+  Filter, Calendar, ChevronDown, ChevronUp, Loader2, Copy, Check, Phone,
 } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -182,17 +182,18 @@ export default function WaliopataPage() {
       const lines = [
         `WALIOPATA MWENZI WA KUBADILISHANA`,
         `Tarehe: ${new Date().toLocaleDateString('sw-TZ')} | Jumla: ${data.total}`,
-        '='.repeat(90),
-        `${'Jina'.padEnd(30)} ${'Kada'.padEnd(30)} ${'Mkoa wa Sasa'.padEnd(20)} Anakoelekea`,
-        '-'.repeat(90),
+        '='.repeat(110),
+        `${'Jina'.padEnd(30)} ${'Simu'.padEnd(16)} ${'Kada'.padEnd(28)} ${'Mkoa wa Sasa'.padEnd(20)} Anakoelekea`,
+        '-'.repeat(110),
         ...data.users.map((u: any) => {
           const st = u.current_station;
           const region = (st?.region_name || '—').padEnd(20);
           const name = (u.full_name || '—').padEnd(30);
-          const cadre = (u.cadre_display || u.cadre_code || '—').padEnd(30);
-          return `${name} ${cadre} ${region} ${destsText(u.desired_destinations)}`;
+          const phone = (u.phone_primary || '—').padEnd(16);
+          const cadre = (u.cadre_display || u.cadre_code || '—').slice(0, 28).padEnd(28);
+          return `${name} ${phone} ${cadre} ${region} ${destsText(u.desired_destinations)}`;
         }),
-        '='.repeat(90),
+        '='.repeat(110),
         `Mwisho: ${new Date().toISOString()}`,
       ];
       const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
@@ -409,10 +410,31 @@ export default function WaliopataPage() {
   );
 }
 
+function copyFallback(text: string, done: () => void) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); } catch {}
+  document.body.removeChild(ta);
+}
+
 /* ═══ WaliopataCard ════════════════════════════════ */
 function WaliopataCard({ user: u }: { user: any }) {
   const initials = getInitials(u.full_name);
   const st = u.current_station || {};
+  const [copied, setCopied] = useState(false);
+
+  function copyPhone() {
+    if (!u.phone_primary) return;
+    const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(u.phone_primary).then(done).catch(() => copyFallback(u.phone_primary, done));
+    } else {
+      copyFallback(u.phone_primary, done);
+    }
+  }
 
   return (
     <div className="relative bg-white rounded-xl border border-brand-grey-200 p-4 shadow-sm hover:border-green-400 hover:shadow-md transition space-y-3 print:shadow-none print:border print:break-inside-avoid">
@@ -480,6 +502,19 @@ function WaliopataCard({ user: u }: { user: any }) {
           <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-grey-100 text-brand-grey-600">Miaka {u.years_of_service}</span>
         )}
       </div>
+
+      {u.phone_primary && (
+        <button type="button" onClick={copyPhone}
+          className={clsx(
+            'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition w-full justify-center',
+            copied
+              ? 'bg-green-50 border-green-400 text-green-700'
+              : 'bg-white border-brand-grey-200 text-brand-grey-900 hover:border-green-400'
+          )}>
+          {copied ? <Check size={12} /> : <Copy size={12} />}
+          {copied ? 'Imenakiliwa!' : u.phone_primary}
+        </button>
+      )}
     </div>
   );
 }

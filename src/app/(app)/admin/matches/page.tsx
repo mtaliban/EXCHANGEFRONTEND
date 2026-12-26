@@ -6,8 +6,8 @@ import { getDistrictsByRegion } from '@/lib/tzDistricts';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
-  Search, Phone, ArrowLeftRight, MapPin, Filter, Calendar,
-  ChevronDown, ChevronUp, FileText, Loader2, Users, X,
+  Search, ArrowLeftRight, MapPin, Filter, Calendar,
+  ChevronDown, ChevronUp, FileText, Loader2, Users, X, Copy, Check,
 } from 'lucide-react';
 import clsx from 'clsx';
 
@@ -407,9 +407,30 @@ export default function AdminMatchesPage() {
   );
 }
 
+function copyFallbackWW(text: string, done: () => void) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); } catch {}
+  document.body.removeChild(ta);
+}
+
 /* ═══ UserCard ══════════════════════════════════════════════════ */
 function UserCard({ user: u, destRegion }: { user: any; destRegion: string }) {
   const initials = (u.full_name || '?').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase();
+  const [copied, setCopied] = useState(false);
+
+  function copyPhone() {
+    if (!u.phone_primary) return;
+    const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(u.phone_primary).then(done).catch(() => copyFallbackWW(u.phone_primary, done));
+    } else {
+      copyFallbackWW(u.phone_primary, done);
+    }
+  }
 
   return (
     <div className="rounded-xl bg-white border border-brand-grey-200 p-4 flex flex-col gap-3 hover:border-brand-blue hover:shadow-md transition shadow-sm">
@@ -464,10 +485,16 @@ function UserCard({ user: u, destRegion }: { user: any; destRegion: string }) {
       )}
 
       {u.phone_primary && (
-        <a href={`tel:${u.phone_primary}`}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-brand-grey-200 text-xs font-semibold text-brand-grey-900 hover:border-brand-blue transition w-full justify-center mt-auto">
-          <Phone size={12} /> {u.phone_primary}
-        </a>
+        <button type="button" onClick={copyPhone}
+          className={clsx(
+            'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-semibold transition w-full justify-center mt-auto',
+            copied
+              ? 'bg-green-50 border-green-400 text-green-700'
+              : 'bg-white border-brand-grey-200 text-brand-grey-900 hover:border-green-400'
+          )}>
+          {copied ? <Check size={12} /> : <Copy size={12} />}
+          {copied ? 'Imenakiliwa!' : u.phone_primary}
+        </button>
       )}
     </div>
   );
