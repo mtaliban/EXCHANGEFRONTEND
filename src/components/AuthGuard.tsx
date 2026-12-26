@@ -73,12 +73,26 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
       });
   }, [token, setUser, logout, router]);
 
-  // Re-fetch prompt settings kila pathname inabadilika — admin akizima gate
-  // inaathiri PAPO HAPO bila logout (siyo WebSocket — ni re-fetch tu ya API).
+  // Re-fetch prompt settings kila pathname inabadilika — bypass cache ili data
+  // iwe FRESH kila wakati (admin akiwasha/kuzima setting, inaathiri PAPO HAPO).
   useEffect(() => {
     if (!token || !user || isAdmin) return;
-    getNeedsPrompt().then(setPromptData).catch(() => {});
+    getNeedsPrompt(true).then(setPromptData).catch(() => {});
   }, [token, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Real-time: admin akibadilisha has_match_prompt setting → modal inawaka/inazima
+  // PAPO HAPO bila mtumiaji kurefresh au kubadilisha ukurasa.
+  useEffect(() => {
+    if (!token || !user || isAdmin) return;
+    const handler = (e: Event) => {
+      const p = (e as CustomEvent).detail;
+      if (p?.setting === 'has_match_prompt') {
+        getNeedsPrompt(true).then(setPromptData).catch(() => {});
+      }
+    };
+    window.addEventListener('kv:settings-changed', handler);
+    return () => window.removeEventListener('kv:settings-changed', handler);
+  }, [token, user, isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Show spinner while hydration is in progress
   if (!hydrated) {

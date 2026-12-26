@@ -146,10 +146,12 @@ export default function LiveProvider({ children }: { children: React.ReactNode }
       getMe(true).then((me) => setUser(me)).catch(() => {});
     });
     // REAL-TIME: admin amebadilisha mipangilio (bei/require_payment...) → auth
-    // store inasasishwa PAPO HAPO — DashboardBoard inaonyesha bei mpya mara moja
-    const unsubSettings = subscribe('settings.changed', () => {
+    // store inasasishwa PAPO HAPO — DashboardBoard inaonyesha bei mpya mara moja.
+    // Kwa has_match_prompt: tumia custom event ili AuthGuard ijibu PAPO HAPO.
+    const unsubSettings = subscribe('settings.changed', (p) => {
       bustGetCache();
       getMe(true).then((me) => setUser(me)).catch(() => {});
+      window.dispatchEvent(new CustomEvent('kv:settings-changed', { detail: p }));
     });
     // REAL-TIME: password reset imekamilika → onyesha taarifa
     const unsubResetCompleted = subscribe('user.password_reset_completed', (p: any) => {
