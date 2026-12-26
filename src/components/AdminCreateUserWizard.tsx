@@ -430,25 +430,26 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex justify-center p-4 overflow-y-auto" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div
         className={s.page}
-        style={{minHeight:'unset',flex:'none',borderRadius:16,boxShadow:'0 20px 60px rgba(0,0,0,.22)',margin:'16px auto',width:'100%',maxWidth:480}}
+        style={{minHeight:'unset',flex:'none',borderRadius:16,boxShadow:'0 20px 60px rgba(0,0,0,.22)',margin:'0 auto',width:'100%',maxWidth:480,maxHeight:'calc(100vh - 32px)',overflow:'hidden',display:'flex',flexDirection:'column'}}
         onClick={e=>e.stopPropagation()}
       >
 
-        {/* Header */}
-        <div className="flex items-center justify-between mb-2">
+        {/* Header — fixed (haisogei) */}
+        <div className="flex items-center justify-between mb-2" style={{flexShrink:0}}>
           <span className={s.stepLabel}>Hatua ya {STEP_NAMES[step-1] ?? step} kati ya {flow.length}</span>
           <button onClick={onClose} className="text-brand-grey-400 hover:text-brand-grey-700 p-1 rounded-lg"><X size={18}/></button>
         </div>
-        <div className={s.track}>
+        <div className={s.track} style={{flexShrink:0}}>
           {flow.map((_,i)=><div key={i} className={`${s.seg} ${i<step?s.done:''}`}/>)}
         </div>
 
-        {error && <div className="mt-3 bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl p-3">{error}</div>}
+        {error && <div className="mt-3 bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl p-3" style={{flexShrink:0}}>{error}</div>}
 
-        <div className="mt-4 space-y-1">
+        {/* Content — scrollable */}
+        <div className="mt-4 space-y-1" style={{flex:1,overflowY:'auto',minHeight:0}}>
 
           {/* ── UTAMBULISHO ── */}
           {cur==='utambulisho' && (<>
@@ -695,10 +696,10 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
             {last && <YearsBand options={YEARS} value={years} onChange={setYears}/>}
           </>)}
 
-        </div>{/* /space-y */}
+        </div>{/* /scrollable content */}
 
-        {/* Navigation */}
-        <div className={s.actions}>
+        {/* Navigation — fixed chini (haisogei) */}
+        <div className={s.actions} style={{flexShrink:0}}>
           {step>1
             ? <button type="button" className={s.btnOutline} onClick={()=>{setAttempted(false);setStep(s=>s-1);}}><span>←</span> Nyuma</button>
             : <button type="button" className={s.btnOutline} onClick={onClose}>Funga</button>
