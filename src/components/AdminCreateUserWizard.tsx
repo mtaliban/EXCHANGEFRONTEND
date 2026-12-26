@@ -1,13 +1,11 @@
 'use client';
 /**
  * AdminCreateUserWizard — Wizard ya kuongeza mtumiaji kwa admin.
- * Inafuata EXACTLY flow ya registration (RegisterContent.tsx):
- *   utambulisho → idara → [kada/fani/elimu/ngazi...] → kituo → lengo → [miaka]
- * Tofauti pekee na registration: kuna sehemu ya nywila kwenye utambulisho.
- * Hakuna: hali/status, admin, amethibitishwa — hizi zinawekwa baadaye kwenye edit.
+ * Inafuata EXACTLY flow ya registration (RegisterContent.tsx).
+ * Tofauti: hakuna password field (default 'kubadilishana'), namba zinakaguliwa.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import s from '@/components/register/register.module.css';
 import {
   Chosen, IdaraList, KadaPicker, Label, MasomoPicker,
@@ -15,7 +13,7 @@ import {
   type HaliNamba, type Opt,
 } from '@/components/register/ui';
 import {
-  adminCreateUser, adminUsers, getCadres, getDepartments, getFacilities,
+  adminCreateUser, adminUsers, checkPhone, getCadres, getDepartments, getFacilities,
   getFacilitiesByRegion, getRegions, getSubjects, extractErrorMessage,
   type Cadre, type Department, type District, type Facility, type Region,
 } from '@/lib/api';
@@ -129,6 +127,16 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   const [whatsapp, setWhatsapp] = useState('');
   const password = 'kubadilishana';
 
+  // ── Ukaguzi wa namba (debounce, kama RegisterContent) ────────────────────
+  type CheckState = 'idle' | 'checking' | 'available' | 'taken';
+  const PHONE_RE = /^(\+?255|0)\d{9}$/;
+  const cleanPhone = (v: string) => v.replace(/[\s-]/g, '');
+  const CHECK_MS = 400;
+  const [primaryCheck, setPrimaryCheck] = useState<CheckState>('idle');
+  const [altCheck, setAltCheck] = useState<CheckState>('idle');
+  const primaryReq = useRef(0);
+  const altReq = useRef(0);
+
   // ── HATUA 2: Idara ───────────────────────────────────────────────────────
   const [departments, setDepartments] = useState<Department[]>([]);
   const [category, setCategory] = useState('');
@@ -217,6 +225,28 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   // ── Effects ───────────────────────────────────────────────────────────────
   useEffect(()=>{ getDepartments(true).then(d=>{setDepartments(d.filter(x=>x.status!=='disabled'));setLoadingDepts(false);}).catch(()=>setLoadingDepts(false)); },[]);
   useEffect(()=>{ getRegions(true).then(setRegions).catch(()=>{}); },[]);
+
+  // ── Ukaguzi wa namba ya simu (debounce 400ms) ─────────────────────────────
+  useEffect(()=>{
+    const c=cleanPhone(phone);
+    if(!PHONE_RE.test(c)){primaryReq.current++;setPrimaryCheck('idle');return;}
+    const id=++primaryReq.current; setPrimaryCheck('checking');
+    const t=setTimeout(()=>{
+      checkPhone(c).then(r=>{if(id===primaryReq.current)setPrimaryCheck(r.available?'available':'taken');})
+        .catch(()=>{if(id===primaryReq.current)setPrimaryCheck('idle');});
+    },CHECK_MS);
+    return()=>clearTimeout(t);
+  },[phone]); // eslint-disable-line
+  useEffect(()=>{
+    const c=cleanPhone(whatsapp);
+    if(!PHONE_RE.test(c)){altReq.current++;setAltCheck('idle');return;}
+    const id=++altReq.current; setAltCheck('checking');
+    const t=setTimeout(()=>{
+      checkPhone(c).then(r=>{if(id===altReq.current)setAltCheck(r.available?'available':'taken');})
+        .catch(()=>{if(id===altReq.current)setAltCheck('idle');});
+    },CHECK_MS);
+    return()=>clearTimeout(t);
+  },[whatsapp]); // eslint-disable-line
   useEffect(()=>{
     if (!category) return;
     if (isUmma) { getCadres(category).then(setUmmaCadres).catch(()=>{}); return; }
@@ -258,10 +288,17 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
     const copy=[...dests]; copy[i]={...copy[i],districtId}; setDests(copy);
   }
 
+  const phoneErr = (v: string) => { const c=cleanPhone(v); if(!c) return 'Andika namba'; return PHONE_RE.test(c)?null:'Namba si sahihi'; };
+  const haliOf = (v: string, check: CheckState): HaliNamba => {
+    const c=cleanPhone(v); if(!c) return null;
+    if(!PHONE_RE.test(c)) return 'si_sahihi';
+    return check==='taken'?'imetumika':check==='available'?'huru':null;
+  };
+
   // ── canNext ───────────────────────────────────────────────────────────────
   const canNext = useMemo(()=>{
     switch(cur){
-      case 'utambulisho': return fullName.trim().length>=2 && phone.trim().length>=9 && whatsapp.trim().length>=9;
+      case 'utambulisho': return fullName.trim().length>=2 && !phoneErr(phone) && !phoneErr(whatsapp) && primaryCheck!=='taken' && altCheck!=='taken' && primaryCheck!=='checking' && altCheck!=='checking';
       case 'idara':
         if (!category) return false;
         if (isHealth && !sector) return false;
@@ -299,7 +336,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
       }
       default: return true;
     }
-  },[cur,last,fullName,phone,whatsapp,password,category,isHealth,sector,isElimuJuuSelected,elimuJuuType,isEducation,educationLevel,cadreCode,isSekondari,selectedSubjects.length,fani,educationLevelFull,cheo,salaryGrade,curRegion,isElimuJuu,institutionId,needDistrict,curDistrict,isWizara,curFacility,dests,years]);
+  },[cur,last,fullName,phone,whatsapp,primaryCheck,altCheck,category,isHealth,sector,isElimuJuuSelected,elimuJuuType,isEducation,educationLevel,cadreCode,isSekondari,selectedSubjects.length,fani,educationLevelFull,cheo,salaryGrade,curRegion,isElimuJuu,institutionId,needDistrict,curDistrict,isWizara,curFacility,dests,years]);
 
   // ── Category change ───────────────────────────────────────────────────────
   function changeCategory(v: string) {
@@ -406,13 +443,13 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
             <input className={s.input} value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Mfano: Kieffer Madyedye" autoComplete="name"/>
             {attempted && fullName.trim().length<2 && <p className={s.err}>Jina linahitajika</p>}
 
-            <Label icon="phone">Namba ya Simu</Label>
-            <PhoneField value={phone} onChange={setPhone} placeholder="0712345678" hali={null as HaliNamba} checking={false}/>
-            {attempted && phone.trim().length<9 && <p className={s.err}>Namba ya simu inahitajika</p>}
+            <Label icon="phone" err={attempted ? phoneErr(phone) : null}>Namba ya Simu</Label>
+            <PhoneField value={phone} onChange={setPhone} placeholder="0712345678" hali={haliOf(phone,primaryCheck)} checking={primaryCheck==='checking'}/>
+            {primaryCheck==='taken' && <p className={s.err}>Namba hii tayari imetumika</p>}
 
-            <Label icon="waLogo">Namba ya WhatsApp</Label>
-            <PhoneField value={whatsapp} onChange={setWhatsapp} placeholder="0623456789" hali={null as HaliNamba} checking={false}/>
-            {attempted && whatsapp.trim().length<9 && <p className={s.err}>WhatsApp inahitajika</p>}
+            <Label icon="waLogo" err={attempted ? phoneErr(whatsapp) : null}>Namba ya WhatsApp</Label>
+            <PhoneField value={whatsapp} onChange={setWhatsapp} placeholder="0623456789" hali={haliOf(whatsapp,altCheck)} checking={altCheck==='checking'}/>
+            {altCheck==='taken' && <p className={s.err}>Namba hii tayari imetumika</p>}
             <p className={s.hint} style={{marginTop:8}}>Nywila ya awali: <b>kubadilishana</b> — mtumiaji atabadilisha baadaye.</p>
           </>)}
 
