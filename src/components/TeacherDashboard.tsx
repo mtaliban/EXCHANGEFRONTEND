@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import {
-  getBoard, getRegions, getDistricts, getFacilities, getMe, getCadres, logContact, bustGetCache,
+  getBoard, getRegions, getFacilities, getMe, getCadres, logContact, bustGetCache,
   isDefaultName, type Region, type District, type Facility, type Cadre,
 } from "@/lib/api";
 import { useLiveEvents } from "@/lib/useLiveEvents";
@@ -20,6 +20,7 @@ import {
 } from "@/components/app/dashboard";
 import s from "@/components/app/app.module.css";
 import { EmptyMatch } from "@/components/app/EmptyMatch";
+import { getDistrictsByRegion } from "@/lib/tzDistricts";
 
 const PAGE_SIZE = 5;
 const PAY_NUMBER = "0763 795 801";
@@ -99,7 +100,7 @@ export default function TeacherDashboard() {
   // Wilaya za mkoa uliochaguliwa
   useEffect(() => {
     const rid = regionSel ? Number(regionSel) : NaN;
-    if (!Number.isNaN(rid)) getDistricts(rid).then(setDistricts).catch(() => setDistricts([]));
+    if (!Number.isNaN(rid)) setDistricts(getDistrictsByRegion(rid) as any[]);
     else setDistricts([]);
   }, [regionSel]);
 

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getRegions, getDistricts, getFacilities, getFacilitiesByRegion, type Region, type District, type Facility, type Destination } from '@/lib/api';
+import { getRegions, getFacilities, getFacilitiesByRegion, type Region, type District, type Facility, type Destination } from '@/lib/api';
+import { getDistrictsByRegion } from '@/lib/tzDistricts';
 import { useDataVersion } from '@/lib/useDataVersion';
 import { useT } from '@/lib/i18n';
 import { departmentHasFacilities } from './stepHeading';
@@ -90,10 +91,10 @@ export default function Step4Destinations({ initial, onBack, onSubmit, submittin
   const [regionDistricts, setRegionDistricts] = useState<Record<number, District[]>>({});
   useEffect(() => {
     const regionIds = dests.filter((d) => d.region_id && !regionDistricts[d.region_id as number]).map((d) => d.region_id as number);
-    regionIds.forEach((rid) => {
-      getDistricts(rid).then((list) => setRegionDistricts((m) => ({ ...m, [rid]: list }))).catch(() => {});
-    });
-  }, [dests, regionDistricts]);
+    const updates: Record<number, District[]> = {};
+    regionIds.forEach((rid) => { updates[rid] = getDistrictsByRegion(rid) as District[]; });
+    if (Object.keys(updates).length > 0) setRegionDistricts((m) => ({ ...m, ...updates }));
+  }, [dests]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Facilities per region (Wizara ya Afya) ──
   const [regionFacilities, setRegionFacilities] = useState<Record<number, Facility[]>>({});

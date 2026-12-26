@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import {
-  getBoard, getRegions, getDistricts, getFacilities, logContact, bustGetCache, getCadres, isDefaultName,
+  getBoard, getRegions, getFacilities, logContact, bustGetCache, getCadres, isDefaultName,
   getTrueMatches,
   type Region, type District, type Facility, type Cadre,
 } from '@/lib/api';
@@ -18,6 +18,7 @@ import { parseServerDate } from '@/lib/dates';
 import { playArrivalSound } from '@/lib/sound';
 import Spinner from '@/components/Spinner';
 import { getMe, getDepartments } from '@/lib/api';
+import { getDistrictsByRegion } from '@/lib/tzDistricts';
 import {
   Users, MapPin, Target, Phone, MessageSquare, Clock, Search,
   Zap, Filter, HandCoins, ArrowLeftRight,
@@ -242,7 +243,7 @@ export default function DashboardBoard() {
   // localStorage (siku 24), kwa hivyo kurudi kwenye mkoa ule ule ni INSTANT.
   useEffect(() => {
     if (singleRegion !== undefined) {
-      getDistricts(singleRegion).then(setDistricts).catch(() => setDistricts([]));
+      setDistricts(getDistrictsByRegion(singleRegion) as any[]);
     } else {
       setDistricts([]);
     }

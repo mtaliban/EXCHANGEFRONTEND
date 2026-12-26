@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminIncoming, getRegions, getDistricts } from '@/lib/api';
+import { adminIncoming, getRegions } from '@/lib/api';
+import { getDistrictsByRegion } from '@/lib/tzDistricts';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
@@ -97,7 +98,7 @@ export default function AdminMatchesPage() {
   useEffect(() => {
     setDistrictId('');
     setDistricts([]);
-    if (regionId) getDistricts(Number(regionId)).then(setDistricts).catch(() => {});
+    if (regionId) setDistricts(getDistrictsByRegion(Number(regionId)) as any[]);
   }, [regionId]);
 
   function buildParams(allData = false) {

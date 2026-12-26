@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getRegions, getDistricts, getFacilities, getFacilitiesByRegion, type Region, type District, type Facility } from '@/lib/api';
+import { getRegions, getFacilities, getFacilitiesByRegion, type Region, type District, type Facility } from '@/lib/api';
+import { getDistrictsByRegion } from '@/lib/tzDistricts';
 import { useDataVersion } from '@/lib/useDataVersion';
 import { useT } from '@/lib/i18n';
 import { departmentHasFacilities } from './stepHeading';
@@ -51,7 +52,7 @@ export default function Step3Station({ initial, onBack, onNext }: Props) {
   // ── TAMISEMI/Elimu: load districts when region is chosen ──
   useEffect(() => {
     if (!isWizara && region_id) {
-      getDistricts(Number(region_id)).then(setDistricts).catch(() => {});
+      setDistricts(getDistrictsByRegion(Number(region_id)) as District[]);
     } else {
       setDistricts([]);
     }

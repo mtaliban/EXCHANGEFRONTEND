@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';import { adminUsers, adminUpdateUser, adminDeleteUser, adminBulkUsers, adminGrant, adminRevoke,
   adminCreateUser, adminMigrateDefaultNames, adminCleanupDepartments, adminTrashList, adminTrashRestore, adminTrashPurge, adminTrashPurgeBulk, adminTrashRestoreBulk,
-  getRegions, getDistricts, getFacilities, getCadres, getDepartments, getSubjects,
+  getRegions, getFacilities, getCadres, getDepartments, getSubjects,
   getEducationLevels,
   adminUserMatches, toggleUserContact, extractErrorMessage,
   type Region, type District, type Cadre, type Subject, type EducationLevel,
@@ -22,6 +22,7 @@ import { useAuth } from '@/lib/auth';
 import BulkImportModal from '@/components/BulkImportModal';
 import { emitDataChanged } from '@/lib/api';
 import { useDataVersion } from '@/lib/useDataVersion';
+import { getDistrictsByRegion } from '@/lib/tzDistricts';
 
 /* ── Types ───────────────────────────────────────── */
 type SubOptU =
@@ -162,7 +163,7 @@ export default function AdminUsersPage() {
 
   useEffect(() => { getRegions().then(setRegions).catch(() => {}); }, []);
   useEffect(() => {
-    if (regionFilter) getDistricts(Number(regionFilter)).then(setDistricts).catch(() => setDistricts([]));
+    if (regionFilter) setDistricts(getDistrictsByRegion(Number(regionFilter)) as District[]);
     else setDistricts([]);
     setDistrictFilter(''); setFacilityFilter('');
   }, [regionFilter]);
@@ -1291,11 +1292,8 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   }, [category, dv]); // eslint-disable-line
   useEffect(() => { getRegions(true).then(setRegions).catch(() => {}); }, [dv]);
   useEffect(() => {
-    if (region_id) {
-      getDistricts(Number(region_id)).then(setDistricts).catch(() => setDistricts([]));
-    } else {
-      setDistricts([]);
-    }
+    if (region_id) setDistricts(getDistrictsByRegion(Number(region_id)) as District[]);
+    else setDistricts([]);
   }, [region_id]);
   useEffect(() => {
     if (district_id) {
@@ -1311,7 +1309,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
     if (field === 'region_id') {
       copy[i].district_id = '';
       if (v) {
-        getDistricts(Number(v)).then((dd) => { copy[i]._districts = dd; setDests([...copy]); }).catch(() => { copy[i]._districts = []; setDests([...copy]); });
+        copy[i]._districts = getDistrictsByRegion(Number(v)) as District[]; setDests([...copy]);
       } else {
         copy[i]._districts = [];
       }
@@ -1542,8 +1540,8 @@ function CreateUserModal({ onClose, onCreated }: any) {
   }, [category, dv]); // eslint-disable-line
   useEffect(() => {
     if (region_id) {
-      setDistricts([]); setDistrictId(''); setFacilityId('');
-      getDistricts(Number(region_id)).then(setDistricts).catch(() => setDistricts([]));
+      setDistrictId(''); setFacilityId('');
+      setDistricts(getDistrictsByRegion(Number(region_id)) as District[]);
     } else {
       setDistricts([]);
     }
@@ -1563,7 +1561,7 @@ function CreateUserModal({ onClose, onCreated }: any) {
     if (field === 'region_id') {
       copy[i].district_id = '';
       if (v) {
-        getDistricts(Number(v)).then((dd) => { copy[i]._districts = dd; setDests([...copy]); }).catch(() => { copy[i]._districts = []; setDests([...copy]); });
+        copy[i]._districts = getDistrictsByRegion(Number(v)) as District[]; setDests([...copy]);
       } else {
         copy[i]._districts = [];
       }

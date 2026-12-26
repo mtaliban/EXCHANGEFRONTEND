@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminRealMatches, getRegions, getDistricts, Region, District } from '@/lib/api';
+import { adminRealMatches, getRegions, Region, District } from '@/lib/api';
+import { getDistrictsByRegion } from '@/lib/tzDistricts';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
@@ -114,7 +115,7 @@ export default function RealMatchesPage() {
   useEffect(() => { getRegions().then(setRegions).catch(() => {}); }, []);
   useEffect(() => {
     if (regionId) {
-      getDistricts(regionId as number).then(setDistricts).catch(() => setDistricts([]));
+      setDistricts(getDistrictsByRegion(regionId as number) as District[]);
     } else {
       setDistricts([]);
       setDistrictId('');

@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import {
-  getMyProfile, updateProfile, setMatchStatus, getRegions, getDistricts, getFacilities, getCadres, getSubjects,
+  getMyProfile, updateProfile, setMatchStatus, getRegions, getFacilities, getCadres, getSubjects,
   getSalaryGrades, getMe, bustGetCache, extractErrorMessage,
   type Region, type District, type Facility, type Cadre, type Subject, type SalaryGrade,
 } from "@/lib/api";
@@ -15,6 +15,7 @@ const FIXED_GRADE_SCHEMES = new Set(["PUTS", "PHTS", "PTSS", "VTS"]);
 import AppIcon from "@/components/app/AppIcon";
 import { InlineDropdown, cx, type Opt } from "@/components/app/dashboard";
 import s from "@/components/app/app.module.css";
+import { getDistrictsByRegion } from "@/lib/tzDistricts";
 
 const ELIMU_JUU = ['tcu', 'nactvet', 'veta'];
 
@@ -155,7 +156,7 @@ export default function HaririWasifu() {
   /* ── Wilaya / vituo vya kituo cha sasa ── */
   useEffect(() => {
     if (!regionId) { setDistricts([]); return; }
-    getDistricts(Number(regionId)).then(setDistricts).catch(() => setDistricts([]));
+    setDistricts(getDistrictsByRegion(Number(regionId)) as any[]);
   }, [regionId]);
 
   useEffect(() => {
@@ -166,7 +167,7 @@ export default function HaririWasifu() {
   /* ── Wilaya za lengo jipya ── */
   useEffect(() => {
     if (!gRegion) { setGDistricts([]); return; }
-    getDistricts(Number(gRegion)).then(setGDistricts).catch(() => setGDistricts([]));
+    setGDistricts(getDistrictsByRegion(Number(gRegion)) as any[]);
   }, [gRegion]);
 
   const regionOpts: Opt[] = useMemo(() => regions.map((r) => ({ value: String(r.id), label: r.name })), [regions]);
