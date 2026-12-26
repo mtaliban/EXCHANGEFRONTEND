@@ -614,7 +614,7 @@ export const adminUpdateUser = (user_id: string, changes: any) =>
   client.patch(`${ADMIN}/admin/users/${user_id}`, changes).then((r) => r.data);
 export const adminDeleteUser = (user_id: string) =>
   client.delete(`${ADMIN}/admin/users/${user_id}`).then((r) => r.data);
-export const adminBulkUsers = (user_ids: string[], action: 'delete' | 'disable' | 'enable') =>
+export const adminBulkUsers = (user_ids: string[], action: 'delete' | 'disable' | 'enable' | 'mark_amepata') =>
   client.post<{ ok: boolean; action: string; processed: number; skipped_admin: number }>(
     `${ADMIN}/admin/users/bulk`, { user_ids, action }
   ).then((r) => r.data);

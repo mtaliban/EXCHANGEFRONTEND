@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';import { adminUsers, adminUpdateUser, adminDeleteUser, adminBulkUsers, adminGrant, adminRevoke,
+import { useEffect, useMemo, useRef, useState } from 'react';import { adminUsers, adminUpdateUser, adminDeleteUser, adminBulkUsers, adminGrant, adminRevoke,
   adminCreateUser, adminMigrateDefaultNames, adminCleanupDepartments, adminTrashList, adminTrashRestore, adminTrashPurge, adminTrashPurgeBulk, adminTrashRestoreBulk,
   getRegions, getFacilities, getCadres, getDepartments, getSubjects,
   getEducationLevels,
@@ -260,10 +260,13 @@ export default function AdminUsersPage() {
     setSelected(allVisibleSelected ? new Set() : new Set(visibleUsers.map((u) => u._id)));
   }
 
-  async function bulk(action: 'delete' | 'disable' | 'enable') {
+  async function bulk(action: 'delete' | 'disable' | 'enable' | 'mark_amepata') {
     const ids = Array.from(selected);
     if (!ids.length) return;
-    const label = action === 'delete' ? t('admin.bulk_delete_confirm') : action === 'disable' ? t('admin.bulk_suspend_confirm') : t('admin.bulk_enable_confirm');
+    const label = action === 'delete' ? t('admin.bulk_delete_confirm')
+      : action === 'disable' ? t('admin.bulk_suspend_confirm')
+      : action === 'mark_amepata' ? `Weka "Amepata" kwa watumiaji ${ids.length}?`
+      : t('admin.bulk_enable_confirm');
     const ok = await askConfirm({
       title: label,
       message: `${ids.length} ${t('admin.users')}`,
@@ -273,7 +276,11 @@ export default function AdminUsersPage() {
     setBulkBusy(true);
     try {
       const r = await adminBulkUsers(ids, action);
-      setMessage(`${action === 'delete' ? t('admin.deleted') : action === 'disable' ? t('admin.suspended') : t('admin.unsuspended')} ${r.processed} ${t('admin.users')}${r.skipped_admin ? ` — ${r.skipped_admin} ${t('admin.bulk_skipped_admin')}` : ''}`);
+      const msg = action === 'delete' ? t('admin.deleted')
+        : action === 'disable' ? t('admin.suspended')
+        : action === 'mark_amepata' ? 'Amewekwa "Amepata"'
+        : t('admin.unsuspended');
+      setMessage(`${msg} ${r.processed} ${t('admin.users')}${r.skipped_admin ? ` — ${r.skipped_admin} ${t('admin.bulk_skipped_admin')}` : ''}`);
       setSelected(new Set());
       // PAPO HAPO — usi-refetch orodha nzima (event-driven).
       setData((prev: any) => {
@@ -282,6 +289,10 @@ export default function AdminUsersPage() {
         if (action === 'delete') {
           const users = prev.users.filter((u: any) => !idSet.has(u._id));
           return { ...prev, users, total: (prev.total || users.length) - (prev.users.length - users.length) };
+        }
+        if (action === 'mark_amepata') {
+          const users = prev.users.map((u: any) => idSet.has(u._id) ? { ...u, has_match: 'amepata' } : u);
+          return { ...prev, users };
         }
         const users = prev.users.map((u: any) => idSet.has(u._id) ? { ...u, status: action === 'disable' ? 'disabled' : 'active' } : u);
         return { ...prev, users };
@@ -363,6 +374,23 @@ export default function AdminUsersPage() {
     setTimeout(() => setMessage(null), 4000);
   }
 
+  async function markAmepata(u: any) {
+    const ok = await askConfirm({
+      title: `Weka "${u.full_name}" kama Amepata?`,
+      message: 'Mtumiaji ataondoka kwenye bodi kuu na kwenda sehemu ya Wamepata.',
+    });
+    if (!ok) return;
+    try {
+      await adminBulkUsers([u._id], 'mark_amepata');
+      setMessage(`${u.full_name} amewekwa kama Amepata`);
+      setData((prev: any) => prev ? { ...prev, users: prev.users.map((x: any) => x._id === u._id ? { ...x, has_match: 'amepata' } : x) } : prev);
+      setTimeout(() => setMessage(null), 3000);
+    } catch (e: any) {
+      setMessage(extractErrorMessage(e, t('admin.failed')));
+      setTimeout(() => setMessage(null), 3000);
+    }
+  }
+
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-start justify-between gap-3">
@@ -405,6 +433,12 @@ export default function AdminUsersPage() {
           <button onClick={() => bulk('delete')} disabled={bulkBusy || selected.size === 0}
             className="flex-1 inline-flex items-center justify-center gap-1 text-[11px] py-1.5 rounded-lg bg-brand-red-50 text-brand-red border border-brand-red-200 font-semibold disabled:opacity-40">
             <Trash2 size={11} /> {t('admin.bulk_delete')}
+          </button>
+        </div>
+        <div className="flex gap-1.5">
+          <button onClick={() => bulk('mark_amepata')} disabled={bulkBusy || selected.size === 0}
+            className="flex-1 inline-flex items-center justify-center gap-1 text-[11px] py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold disabled:opacity-40">
+            <UserCheck size={11} /> Weka Wamepata
           </button>
         </div>
       </div>
@@ -644,6 +678,12 @@ export default function AdminUsersPage() {
                   <button onClick={() => toggleContact(u)}
                     className={`flex flex-col items-center justify-center gap-1 py-3 rounded-2xl font-semibold text-xs ${u.contact_enabled ? 'bg-green-50 text-green-700' : 'bg-brand-grey-100 text-brand-grey-600'}`}>
                     <Phone size={16} /> {u.contact_enabled ? 'Ameruhusu' : 'Ruhusu'}
+                  </button>
+                )}
+                {!u.is_admin && u.has_match !== 'amepata' && (
+                  <button onClick={() => markAmepata(u)}
+                    className="flex flex-col items-center justify-center gap-1 py-3 rounded-2xl bg-emerald-50 text-emerald-700 font-semibold text-xs">
+                    <UserCheck size={16} /> Amepata
                   </button>
                 )}
                 {!u.is_admin && (
@@ -1264,6 +1304,8 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [fani, setFani] = useState(user.fani || '');
   const [institution_name, setInstitutionName] = useState(user.institution_name || '');
   const [education_level, setEducationLevel] = useState(user.education_level || '');
+  const [cheo, setCheo] = useState(user.cheo || '');
+  const [years_of_service, setYearsOfService] = useState<string>(user.years_of_service ? String(user.years_of_service) : '');
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [educationLevels, setEducationLevels] = useState<EducationLevel[]>([]);
@@ -1279,6 +1321,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [facility_id, setFacilityId] = useState<string | ''>(String(st.facility_id || ''));
   const [dests, setDests] = useState<any[]>((user.desired_destinations || []).map((d: any) => ({
     region_id: d.region_id || '', district_id: d.district_id || '',
+    _districts: d.region_id ? getDistrictsByRegion(Number(d.region_id)) : [],
   })));
   // REAL-TIME: admin akibadilisha data (masomo/kada/mikoa) → form inajirefresh
   // PAPO HAPO bila refresh ya page (event-driven).
@@ -1330,6 +1373,8 @@ function EditUserModal({ user, onClose, onSaved }: any) {
         fani: fani || null,
         institution_name: institution_name || null,
         education_level: education_level || null,
+        cheo: cheo || null,
+        years_of_service: years_of_service ? parseInt(years_of_service) : null,
       };
       if (email) changes.email = email;
       if (new_password) changes.new_password = new_password;
@@ -1443,7 +1488,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                       </select>
                       <select className="input flex-1" value={d.district_id} onChange={(e) => updateDest(i, 'district_id', Number(e.target.value) || '')} disabled={!d.region_id}>
                         <option value="">{t('step4.any_district')}</option>
-                        {d.region_id && districts.filter((x) => x.region_id === Number(d.region_id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                        {d.region_id && (d._districts || districts.filter((x) => x.region_id === Number(d.region_id))).map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}
                       </select>
                     </div>
                   ))}
@@ -1476,12 +1521,30 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                   </select>
                 </div>
               )}
-              {/* Taasisi + Fani — tu kwa elimu juu */}
+              {/* Taasisi + Fani + Cheo — tu kwa elimu juu */}
               {isElimuJuuEdit && (
                 <>
                   <div><label className="label">Taasisi / Chuo</label><input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la taasisi" /></div>
                   <div><label className="label">Fani / Utaalamu</label><input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" /></div>
+                  <div><label className="label">Cheo / Ngazi ya Kazi</label>
+                    <select className="input" value={cheo} onChange={(e) => setCheo(e.target.value)}>
+                      <option value="">-- Chagua --</option>
+                      {cadres.map((c) => <option key={c.code} value={c.display_name}>{c.display_name}</option>)}
+                    </select>
+                  </div>
                 </>
+              )}
+              {/* Miaka ya kazi — health/kilimo/umma */}
+              {(category === 'health' || category === 'kilimo' || category === 'watumishi_wa_umma') && (
+                <div>
+                  <label className="label">Miaka ya Kazi</label>
+                  <select className="input" value={years_of_service} onChange={(e) => setYearsOfService(e.target.value)}>
+                    <option value="">-- Chagua --</option>
+                    {Array.from({ length: 40 }, (_, i) => i + 1).map((n) => (
+                      <option key={n} value={String(n)}>{n} mwaka{n === 1 ? '' : ''}</option>
+                    ))}
+                  </select>
+                </div>
               )}
             </>
           )}
@@ -1500,254 +1563,389 @@ function EditUserModal({ user, onClose, onSaved }: any) {
 }
 
 function CreateUserModal({ onClose, onCreated }: any) {
-  const t = useT();
+  // ── States ──────────────────────────────────────────────────────────────
   const [full_name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [phone_alt, setPhoneAlt] = useState('');
   const [password, setPassword] = useState('changeme123');
+  const [status, setStatus] = useState('active');
+  const [is_admin, setAdmin] = useState(false);
+  const [is_verified, setVerified] = useState(false);
   const [category, setCategory] = useState<string>('health');
+  const [educationSubType, setEduSubType] = useState<'Primary' | 'Secondary' | 'LabTech' | ''>('');
+  const [employment_sector, setEmploymentSector] = useState('');
   const [cadre_code, setCadre] = useState('');
   const [subjects, setSubjects] = useState<string[]>([]);
+  const [salary_grade, setSalaryGrade] = useState('');
+  const [education_level, setEducationLevel] = useState('');
+  const [fani, setFani] = useState('');
+  const [institution_name, setInstitutionName] = useState('');
+  const [cheo, setCheo] = useState('');
+  const [region_id, setRegionId] = useState<number | ''>('');
+  const [district_id, setDistrictId] = useState<number | ''>('');
+  const [facility_id, setFacilityId] = useState<string | ''>('');
+  const [dests, setDests] = useState<{ region_id: number | ''; district_id: number | ''; _districts: any[] }[]>([{ region_id: '', district_id: '', _districts: [] }]);
+  const [years, setYears] = useState('');
+  const [step, setStep] = useState(1);
+  const [attempted, setAttempted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // ── API data ─────────────────────────────────────────────────────────────
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [regions, setRegions] = useState<Region[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
   const [facilities, setFacilities] = useState<any[]>([]);
-  const [region_id, setRegionId] = useState<number | ''>('');
-  const [district_id, setDistrictId] = useState<number | ''>('');
-  const [facility_id, setFacilityId] = useState<string | ''>('');
-  const [dests, setDests] = useState<{ region_id: number | ''; district_id: number | ''; _districts: any[] }[]>([{ region_id: '', district_id: '', _districts: [] }]);
-  const [is_admin, setAdmin] = useState(false);
-  const [status, setStatus] = useState('active');
-  const [employment_sector, setEmploymentSector] = useState<string>('');
-  const [salary_grade, setSalaryGrade] = useState('');
-  const [fani, setFani] = useState('');
-  const [institution_name, setInstitutionName] = useState('');
-  const [education_level, setEducationLevel] = useState('');
   const [educationLevels, setEducationLevels] = useState<EducationLevel[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // REAL-TIME: admin akibadilisha data (masomo/kada/mikoa) → form inajirefresh
-  // PAPO HAPO bila refresh ya page (event-driven).
   const dv = useDataVersion();
-  const isElimuJuuCreate = ELIMU_JUU_CATS.includes(category);
-
+  // ── Flags ─────────────────────────────────────────────────────────────────
+  const isHealth = category === 'health';
+  const isElimuJuu = ELIMU_JUU_CATS.includes(category);
+  const isKilimo = category === 'kilimo';
+  const isUmma = category === 'watumishi_wa_umma';
+  const isEducation = category === 'education';
+  const isLabTech = isEducation && educationSubType === 'LabTech';
+  const isMsingi = isEducation && educationSubType === 'Primary';
+  const isSekondari = isEducation && educationSubType === 'Secondary';
+  const isWizara = isHealth && employment_sector === 'wizara_afya';
+  const needsKada = isHealth || isKilimo || isUmma || isSekondari || isElimuJuu;
+  const needsMiaka = isHealth || isKilimo || isUmma;
+  // ── Flow ──────────────────────────────────────────────────────────────────
+  const flow = useMemo(() => {
+    if (isElimuJuu) return ['utambulisho', 'idara', 'kada', 'maarifa', 'kituo', 'lengo'];
+    if (isMsingi || isLabTech) return ['utambulisho', 'idara', 'maarifa', 'kituo', 'lengo'];
+    if (isSekondari) return ['utambulisho', 'idara', 'kada', 'maarifa', 'kituo', 'lengo'];
+    if (needsMiaka) return ['utambulisho', 'idara', 'kada', 'maarifa', 'kituo', 'lengo', 'miaka'];
+    return ['utambulisho', 'idara', 'kada', 'maarifa', 'kituo', 'lengo'];
+  }, [isElimuJuu, isMsingi, isLabTech, isSekondari, needsMiaka]);
+  const cur = flow[step - 1];
+  const last = step === flow.length;
+  const total = flow.length;
+  const STEP_LABEL: Record<string, string> = {
+    utambulisho: 'Utambulisho', idara: 'Idara / Sekta', kada: 'Kada / Cheo',
+    maarifa: 'Maarifa ya Kitaalamu', kituo: 'Kituo cha Sasa', lengo: 'Malengo', miaka: 'Miaka ya Kazi',
+  };
+  // ── Effects ───────────────────────────────────────────────────────────────
   useEffect(() => { getRegions(true).then(setRegions).catch(() => {}); }, [dv]);
   useEffect(() => { getDepartments().then(setDepartments).catch(() => {}); }, [dv]);
-  useEffect(() => { getCadres(category).then(setCadres).catch(() => {}); }, [category, dv]);
+  useEffect(() => { getCadres(category).then(setCadres).catch(() => {}); setCadre(''); setSubjects([]); }, [category, dv]);
   useEffect(() => {
-    if (!isElimuJuuCreate) getEducationLevels(category, true).then(setEducationLevels).catch(() => {});
+    if (!isElimuJuu) getEducationLevels(category, true).then(setEducationLevels).catch(() => {});
   }, [category, dv]); // eslint-disable-line
   useEffect(() => {
-    if (region_id) {
-      setDistrictId(''); setFacilityId('');
-      setDistricts(getDistrictsByRegion(Number(region_id)) as District[]);
-    } else {
-      setDistricts([]);
-    }
+    if (region_id) { setDistrictId(''); setFacilityId(''); setDistricts(getDistrictsByRegion(Number(region_id)) as District[]); }
+    else setDistricts([]);
   }, [region_id]);
   useEffect(() => {
-    if (district_id) {
-      setFacilities([]); setFacilityId('');
-      getFacilities(Number(district_id), (category as 'health' | 'education') || 'health').then(setFacilities).catch(() => setFacilities([]));
-    } else {
-      setFacilities([]);
-    }
+    if (district_id) { setFacilities([]); setFacilityId(''); getFacilities(Number(district_id), (category as any) || 'health').then(setFacilities).catch(() => setFacilities([])); }
+    else setFacilities([]);
   }, [district_id, category]);
-
-  function updateDest(i: number, field: 'region_id' | 'district_id', v: number | '') {
-    const copy = dests.map((d) => ({ ...d }));
-    copy[i][field] = v;
-    if (field === 'region_id') {
-      copy[i].district_id = '';
-      if (v) {
-        copy[i]._districts = getDistrictsByRegion(Number(v)) as District[]; setDests([...copy]);
-      } else {
-        copy[i]._districts = [];
-      }
+  // ── canNext ───────────────────────────────────────────────────────────────
+  const canNext = useMemo(() => {
+    switch (cur) {
+      case 'utambulisho': return !!full_name && !!phone && !!password;
+      case 'idara':
+        if (isHealth && !employment_sector) return false;
+        if (isEducation && !educationSubType) return false;
+        return !!category;
+      case 'kada': return !!cadre_code && (!isSekondari || subjects.length >= 2);
+      case 'maarifa': return !!salary_grade;
+      case 'kituo': return !!region_id && (isElimuJuu || !!district_id);
+      case 'lengo': return dests.some((d) => d.region_id !== '');
+      case 'miaka': return !!years;
+      default: return true;
     }
+  }, [cur, full_name, phone, password, category, isHealth, employment_sector, isEducation, educationSubType, cadre_code, isSekondari, subjects.length, salary_grade, region_id, isElimuJuu, district_id, dests, years]);
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function updDest(i: number, field: 'region_id' | 'district_id', v: number | '') {
+    const copy = dests.map((d) => ({ ...d })); copy[i][field] = v;
+    if (field === 'region_id') { copy[i].district_id = ''; copy[i]._districts = v ? getDistrictsByRegion(Number(v)) as District[] : []; }
     setDests(copy);
   }
-
-  async function submit() {
-    setError(null); setSaving(true);
+  function next() {
+    if (!canNext) { setAttempted(true); return; }
+    setAttempted(false);
+    if (last) doSubmit(); else setStep((s) => s + 1);
+  }
+  async function doSubmit() {
+    setSaving(true); setError(null);
     try {
       const region = regions.find((r) => r.id === Number(region_id));
       const district = districts.find((d) => d.id === Number(district_id));
       const facility = facilities.find((f: any) => String(f.id || f.code) === facility_id);
-      const desired_destinations = dests
-        .filter((d) => d.region_id !== '')
-        .map((d) => {
-          const r = regions.find((x) => x.id === Number(d.region_id));
-          const dd = districts.find((x) => x.id === Number(d.district_id));
-          return {
-            region_id: r?.id ?? 0, region_name: r?.name ?? '',
-            district_id: dd?.id ?? null, district_name: dd?.name ?? null,
-          };
-        });
+      const desired_destinations = dests.filter((d) => d.region_id !== '').map((d) => {
+        const r = regions.find((x) => x.id === Number(d.region_id));
+        const dd = d._districts.find((x: any) => x.id === Number(d.district_id));
+        return { region_id: r?.id ?? 0, region_name: r?.name ?? '', district_id: dd?.id ?? null, district_name: dd?.name ?? null };
+      });
       const station: any = region ? {
         region_id: region.id, region_name: region.name,
-        district_id: district?.id ?? 0, district_name: district?.name ?? '',
-        facility_id: facility ? String(facility.id || facility.code) : null,
-        facility_name: facility?.name ?? null,
+        district_id: district?.id ?? null, district_name: district?.name ?? null,
+        facility_id: facility ? String(facility.id || facility.code) : null, facility_name: facility?.name ?? null,
       } : null;
+      const finalCadre = isLabTech ? 'LAB_TECH_SCHOOL' : cadre_code;
       await adminCreateUser({
         full_name, phone_primary: phone, phone_alt: phone_alt || undefined, password,
-        category, cadre_code, subjects,
-        employment_sector: (category === 'health' && employment_sector) ? employment_sector as any : undefined,
+        category, cadre_code: finalCadre, subjects,
+        employment_sector: (isHealth && employment_sector) ? employment_sector as any : undefined,
+        salary_grade: salary_grade || undefined,
+        education_level: (!isElimuJuu && education_level) ? education_level : undefined,
+        fani: (isElimuJuu && fani) ? fani : undefined,
+        institution_name: (isElimuJuu && institution_name) ? institution_name : undefined,
+        cheo: (isElimuJuu && cheo) ? cheo : undefined,
+        years_of_service: years ? parseInt(years) : undefined,
         current_station: station,
         desired_destinations: desired_destinations.length ? desired_destinations : undefined,
-        is_admin, status,
-        salary_grade: salary_grade || undefined,
-        cheo: cadres.find((c) => c.code === cadre_code)?.display_name || undefined,
-        fani: (isElimuJuuCreate && fani) ? fani : undefined,
-        institution_name: (isElimuJuuCreate && institution_name) ? institution_name : undefined,
-        education_level: (!isElimuJuuCreate && education_level) ? education_level : undefined,
+        is_admin, is_verified, status,
       } as any);
-      // Fetch real user with _id
       let createdUser: any = null;
-      try {
-        const list = await adminUsers({ q: phone, limit: 5 });
-        createdUser = list.users?.find((u: any) => u.phone_primary === phone);
-      } catch {}
-      onCreated({
-        ...(createdUser || {}),
-        _id: createdUser?._id || 'new-' + Date.now(),
-        full_name, phone_primary: phone, category, cadre_code, subjects,
-        is_admin: !!is_admin, status: status || 'active',
-        current_station: station,
-      });
-    } catch (e: any) {
-      setError(extractErrorMessage(e, t('admin.failed')));
-    } finally { setSaving(false); }
+      try { const list = await adminUsers({ q: phone, limit: 5 }); createdUser = list.users?.find((u: any) => u.phone_primary === phone); } catch {}
+      onCreated({ ...(createdUser || {}), _id: createdUser?._id || 'new-' + Date.now(), full_name, phone_primary: phone, category, cadre_code: finalCadre, subjects, is_admin: !!is_admin, status: status || 'active', current_station: station });
+    } catch (e: any) { setError(extractErrorMessage(e, 'Imeshindwa kuunda mtumiaji')); setSaving(false); }
   }
-
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="fixed inset-0 bg-black/50 z-50 flex items-start justify-center p-4 overflow-y-auto" onClick={onClose}>
-      <div className="bg-white rounded-2xl max-w-2xl w-full p-5 space-y-3 my-auto" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-xl font-bold flex items-center gap-2"><Plus size={18} /> {t('admin.create_title')}</h2>
-        {error && <div className="bg-brand-red-50 text-brand-red text-sm rounded-lg p-2">{error}</div>}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2"><label className="label">{t('admin.full_name')} *</label><input className="input" value={full_name} onChange={(e) => setName(e.target.value)} placeholder="Juma Kiswili" /></div>
-          <div><label className="label">{t('admin.phone')} *</label><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0712345678" /></div>
-          <div><label className="label">{t('admin.phone')} WhatsApp</label><input className="input" value={phone_alt} onChange={(e) => setPhoneAlt(e.target.value)} placeholder="0755666777" /></div>
-          <div><label className="label">{t('admin.password')} *</label><input type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-          <div><label className="label">{t('admin.department')}</label>
-            <select className="input" value={category} onChange={(e) => { setCategory(e.target.value); setCadre(''); }}>
-              {departments.length === 0 && <option value="health">{t('admin.health')}</option>}
-              {departments.map((d) => (
-                <option key={d.code} value={d.code}>{d.icon ? `${d.icon} ` : ''}{d.name}</option>
-              ))}
-            </select>
-          </div>
-          <div><label className="label">{t('admin.cadre')}</label>
-            <select className="input" value={cadre_code} onChange={(e) => setCadre(e.target.value)}>
-              {cadres.map((c) => <option key={c.code} value={c.code}>{c.display_name}</option>)}
-            </select>
-          </div>
-          {category === 'health' && (
-            <div><label className="label">Wizara</label>
-              <select className="input" value={employment_sector} onChange={(e) => setEmploymentSector(e.target.value)}>
-                <option value="">--</option>
-                <option value="wizara_afya">Wizara ya Afya</option>
-                <option value="tamisemi">TAMISEMI</option>
+      <div className="bg-white rounded-2xl max-w-lg w-full p-5 my-auto" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-bold flex items-center gap-2"><Plus size={18} /> Ongeza Mtumiaji</h2>
+          <span className="text-xs text-brand-grey-400 font-semibold">{step}/{total}</span>
+        </div>
+        {/* Progress bar */}
+        <div className="flex gap-1 mb-4">
+          {flow.map((s, i) => (
+            <div key={s} className={`h-1.5 flex-1 rounded-full transition-colors ${i < step ? 'bg-brand-blue' : 'bg-brand-grey-100'}`} />
+          ))}
+        </div>
+        <p className="text-xs font-bold text-brand-grey-500 uppercase tracking-widest mb-4">{STEP_LABEL[cur]}</p>
+        {error && <div className="bg-red-50 text-red-600 text-sm rounded-lg p-2 mb-3">{error}</div>}
+        <div className="space-y-3 min-h-[200px]">
+
+          {/* ── HATUA 1: Utambulisho ── */}
+          {cur === 'utambulisho' && (<>
+            <div>
+              <label className="label">Jina Kamili *</label>
+              <input className="input" value={full_name} onChange={(e) => setName(e.target.value)} placeholder="Juma Kiswili" />
+              {attempted && !full_name && <p className="text-xs text-red-500 mt-0.5">Jina linahitajika</p>}
+            </div>
+            <div>
+              <label className="label">Simu Kuu *</label>
+              <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="0712345678" />
+              {attempted && !phone && <p className="text-xs text-red-500 mt-0.5">Namba ya simu inahitajika</p>}
+            </div>
+            <div>
+              <label className="label">WhatsApp <span className="text-brand-grey-400 font-normal">(hiari)</span></label>
+              <input className="input" value={phone_alt} onChange={(e) => setPhoneAlt(e.target.value)} placeholder="0755666777" />
+            </div>
+            <div>
+              <label className="label">Nywila *</label>
+              <input type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
+              {attempted && !password && <p className="text-xs text-red-500 mt-0.5">Nywila inahitajika</p>}
+            </div>
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-brand-grey-100">
+              <div>
+                <label className="label">Hali</label>
+                <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option value="active">Hai</option>
+                  <option value="disabled">Imezuiwa</option>
+                </select>
+              </div>
+              <div className="flex flex-col justify-end gap-1.5 pb-0.5">
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
+                  <input type="checkbox" checked={is_admin} onChange={(e) => setAdmin(e.target.checked)} />
+                  <ShieldCheck size={13} className="text-brand-blue" /> Admin
+                </label>
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
+                  <input type="checkbox" checked={is_verified} onChange={(e) => setVerified(e.target.checked)} />
+                  <UserCheck size={13} className="text-emerald-600" /> Amethibitishwa
+                </label>
+              </div>
+            </div>
+          </>)}
+
+          {/* ── HATUA 2: Idara / Sekta ── */}
+          {cur === 'idara' && (<>
+            <div>
+              <label className="label">Idara / Sekta *</label>
+              <select className="input" value={category} onChange={(e) => { setCategory(e.target.value); setCadre(''); setSubjects([]); setEduSubType(''); setEmploymentSector(''); }}>
+                {departments.length === 0 && <option value="health">Afya</option>}
+                {departments.map((d) => <option key={d.code} value={d.code}>{d.icon ? `${d.icon} ` : ''}{d.name}</option>)}
               </select>
             </div>
-          )}
-          <div><label className="label">{t('admin.status')}</label>
-            <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="active">{t('admin.status_active')}</option>
-              <option value="disabled">{t('admin.status_disabled')}</option>
-            </select>
-          </div>
-          <label className="col-span-2 flex items-center gap-2 text-sm py-1">
-            <input type="checkbox" checked={is_admin} onChange={(e) => setAdmin(e.target.checked)} /> <ShieldCheck size={14} className="text-brand-blue" /> {t('admin.admin_ck')}
-          </label>
-          <SubjectPicker cadreCode={cadre_code} value={subjects} onChange={setSubjects} cadres={cadres} />
+            {isHealth && (
+              <div>
+                <label className="label">Wizara / Sekta ya Afya *</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[['wizara_afya', 'Wizara ya Afya'], ['tamisemi', 'TAMISEMI']].map(([v, l]) => (
+                    <button key={v} type="button"
+                      className={`py-2.5 rounded-xl text-sm font-semibold border-2 transition ${employment_sector === v ? 'border-brand-blue bg-brand-blue-50 text-brand-blue' : 'border-brand-grey-200 text-brand-grey-600'}`}
+                      onClick={() => setEmploymentSector(v)}>{l}</button>
+                  ))}
+                </div>
+                {attempted && isHealth && !employment_sector && <p className="text-xs text-red-500 mt-1">Chagua sekta</p>}
+              </div>
+            )}
+            {isEducation && (
+              <div>
+                <label className="label">Aina ya Elimu *</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {([['Primary', 'Msingi'], ['Secondary', 'Sekondari'], ['LabTech', 'Lab Tech']] as const).map(([v, l]) => (
+                    <button key={v} type="button"
+                      className={`py-2.5 rounded-xl text-sm font-semibold border-2 transition ${educationSubType === v ? 'border-brand-blue bg-brand-blue-50 text-brand-blue' : 'border-brand-grey-200 text-brand-grey-600'}`}
+                      onClick={() => { setEduSubType(v); setCadre(''); }}>{l}</button>
+                  ))}
+                </div>
+                {attempted && isEducation && !educationSubType && <p className="text-xs text-red-500 mt-1">Chagua aina ya elimu</p>}
+              </div>
+            )}
+          </>)}
 
-          {/* Kituo cha sasa */}
-          <div><label className="label">{t('admin.region')} *</label>
-            <select className="input" value={region_id} onChange={(e) => { setRegionId(Number(e.target.value) || ''); setDistrictId(''); setFacilityId(''); }}>
-              <option value="">--</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
-          </div>
-          <div><label className="label">{t('admin.district')} *</label>
-            <select className="input" value={district_id} onChange={(e) => { setDistrictId(Number(e.target.value) || ''); setFacilityId(''); }}>
-              <option value="">--</option>{districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </div>
-          <div className="col-span-2"><label className="label">{t('admin.facility')}</label>
-            <select className="input" value={facility_id} onChange={(e) => setFacilityId(e.target.value || '')} disabled={!district_id}>
-              <option value="">--</option>
-              {facilities.map((f: any) => <option key={f.id || f.code} value={String(f.id || f.code)}>{f.name}</option>)}
-            </select>
-          </div>
-
-          {/* Destinations (nyingi) */}
-          <div className="col-span-2">
-            <div className="flex items-center justify-between mb-1">
-              <label className="label mb-0">{t('admin.destinations')}</label>
-              <button type="button" onClick={() => setDests([...dests, { region_id: '', district_id: '', _districts: [] }])}
-                className="text-[11px] font-bold text-brand-blue hover:underline">+ Ongeza Mkoa</button>
+          {/* ── HATUA 3: Kada / Cheo ── */}
+          {cur === 'kada' && (<>
+            <div>
+              <label className="label">Kada / Cheo *</label>
+              <select className="input" value={cadre_code} onChange={(e) => setCadre(e.target.value)}>
+                <option value="">-- Chagua Kada --</option>
+                {cadres.filter((c) => !isEducation || c.code !== 'LAB_TECH_SCHOOL').map((c) => (
+                  <option key={c.code} value={c.code}>{c.display_name}</option>
+                ))}
+              </select>
+              {attempted && !cadre_code && <p className="text-xs text-red-500 mt-0.5">Chagua kada</p>}
             </div>
+            {(isSekondari || isLabTech) && (
+              <div>
+                <label className="label">Masomo {isSekondari ? '(masomo 2 yanahitajika)' : '(hiari)'}</label>
+                <SubjectPicker cadreCode={isSekondari ? cadre_code : 'LAB_TECH_SCHOOL'} value={subjects} onChange={setSubjects} cadres={cadres} />
+                {attempted && isSekondari && subjects.length < 2 && <p className="text-xs text-red-500 mt-0.5">Chagua masomo mawili angalau</p>}
+              </div>
+            )}
+          </>)}
+
+          {/* ── HATUA 4: Maarifa ya Kitaalamu ── */}
+          {cur === 'maarifa' && (<>
+            {isElimuJuu ? (<>
+              <div>
+                <label className="label">Taasisi / Chuo *</label>
+                <input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la chuo" />
+              </div>
+              <div>
+                <label className="label">Fani / Utaalamu <span className="text-brand-grey-400 font-normal">(hiari)</span></label>
+                <input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" />
+              </div>
+              <div>
+                <label className="label">Cheo / Ngazi</label>
+                <select className="input" value={cheo} onChange={(e) => setCheo(e.target.value)}>
+                  <option value="">-- Chagua --</option>
+                  {cadres.map((c) => <option key={c.code} value={c.display_name}>{c.display_name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Ngazi ya Mshahara *</label>
+                <input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: PUTS 3" />
+                {attempted && !salary_grade && <p className="text-xs text-red-500 mt-0.5">Ngazi inahitajika</p>}
+              </div>
+            </>) : (<>
+              <div>
+                <label className="label">{getSalaryLabel(category, isLabTech ? 'LAB_TECH_SCHOOL' : cadre_code)} *</label>
+                <select className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)}>
+                  <option value="">-- Chagua Ngazi --</option>
+                  {getGradesList(category, isLabTech ? 'LAB_TECH_SCHOOL' : cadre_code).map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                </select>
+                {attempted && !salary_grade && <p className="text-xs text-red-500 mt-0.5">Ngazi inahitajika</p>}
+              </div>
+              <div>
+                <label className="label">Kiwango cha Elimu <span className="text-brand-grey-400 font-normal">(hiari)</span></label>
+                <select className="input" value={education_level} onChange={(e) => setEducationLevel(e.target.value)}>
+                  <option value="">-- Chagua --</option>
+                  {educationLevels.map((e) => <option key={e.code} value={e.code}>{e.label}</option>)}
+                </select>
+              </div>
+            </>)}
+          </>)}
+
+          {/* ── HATUA 5: Kituo cha Sasa ── */}
+          {cur === 'kituo' && (<>
+            <div>
+              <label className="label">Mkoa *</label>
+              <select className="input" value={region_id} onChange={(e) => { setRegionId(Number(e.target.value) || ''); setDistrictId(''); setFacilityId(''); }}>
+                <option value="">-- Chagua Mkoa --</option>
+                {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+              {attempted && !region_id && <p className="text-xs text-red-500 mt-0.5">Chagua mkoa</p>}
+            </div>
+            {!isElimuJuu && (
+              <div>
+                <label className="label">Wilaya *</label>
+                <select className="input" value={district_id} onChange={(e) => { setDistrictId(Number(e.target.value) || ''); setFacilityId(''); }} disabled={!region_id}>
+                  <option value="">-- Chagua Wilaya --</option>
+                  {districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+                {attempted && !district_id && <p className="text-xs text-red-500 mt-0.5">Chagua wilaya</p>}
+              </div>
+            )}
+            {isWizara && (
+              <div>
+                <label className="label">Hospitali ya Rufaa <span className="text-brand-grey-400 font-normal">(hiari)</span></label>
+                <select className="input" value={facility_id} onChange={(e) => setFacilityId(e.target.value || '')} disabled={!district_id}>
+                  <option value="">-- Chagua --</option>
+                  {facilities.map((f: any) => <option key={f.id || f.code} value={String(f.id || f.code)}>{f.name}</option>)}
+                </select>
+              </div>
+            )}
+          </>)}
+
+          {/* ── HATUA 6: Malengo ── */}
+          {cur === 'lengo' && (<>
+            <p className="text-xs text-brand-grey-400 -mt-1">Ongeza mikoa unayotaka kufanya kazi. Angalau mkoa 1.</p>
             <div className="space-y-2">
               {dests.map((d, i) => (
                 <div key={i} className="flex gap-2 items-center">
-                  <select className="input flex-1" value={d.region_id} onChange={(e) => updateDest(i, 'region_id', Number(e.target.value) || '')}>
-                    <option value="">{t('admin.wants_region')}</option>
+                  <select className="input flex-1" value={d.region_id} onChange={(e) => updDest(i, 'region_id', Number(e.target.value) || '')}>
+                    <option value="">Mkoa</option>
                     {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                   </select>
-                  <select className="input flex-1" value={d.district_id} onChange={(e) => updateDest(i, 'district_id', Number(e.target.value) || '')} disabled={!d.region_id}>
-                    <option value="">{t('step4.any_district')}</option>
-                    {(d._districts || districts.filter((x) => x.region_id === Number(d.region_id))).map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  <select className="input flex-1" value={d.district_id} onChange={(e) => updDest(i, 'district_id', Number(e.target.value) || '')} disabled={!d.region_id}>
+                    <option value="">Wilaya (hiari)</option>
+                    {d._districts.map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}
                   </select>
                   {dests.length > 1 && (
-                    <button type="button" onClick={() => setDests(dests.filter((_, j) => j !== i))}
-                      className="text-brand-red text-xs px-1 hover:underline flex-shrink-0">✕</button>
+                    <button type="button" onClick={() => setDests(dests.filter((_, j) => j !== i))} className="text-brand-red text-xs px-1 flex-shrink-0">✕</button>
                   )}
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* Taarifa za Kitaaluma */}
-          <div className="col-span-2 pt-1 border-t border-brand-grey-100">
-            <p className="text-xs font-bold text-brand-grey-500 uppercase tracking-wide mb-2">Taarifa za Kitaaluma</p>
-          </div>
-          {/* Ngazi ya Mshahara */}
-          <div>
-            <label className="label">{isElimuJuuCreate ? 'Ngazi ya Mshahara' : getSalaryLabel(category, cadre_code)}</label>
-            {isElimuJuuCreate ? (
-              <input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
-            ) : (
-              <select className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)}>
-                <option value="">-- Chagua Ngazi --</option>
-                {getGradesList(category, cadre_code).map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
-              </select>
+            {dests.length < 5 && (
+              <button type="button" onClick={() => setDests([...dests, { region_id: '', district_id: '', _districts: [] }])}
+                className="text-xs font-bold text-brand-blue hover:underline">+ Ongeza Mkoa</button>
             )}
-          </div>
-          {/* Kiwango cha Elimu — tu kwa zisizo elimu juu */}
-          {!isElimuJuuCreate && (
+            {attempted && !dests.some((d) => d.region_id !== '') && <p className="text-xs text-red-500">Ongeza mkoa angalau mmoja</p>}
+          </>)}
+
+          {/* ── HATUA 7: Miaka ya Kazi ── */}
+          {cur === 'miaka' && (
             <div>
-              <label className="label">Kiwango cha Elimu</label>
-              <select className="input" value={education_level} onChange={(e) => setEducationLevel(e.target.value)}>
+              <label className="label">Umefanya kazi kwa miaka mingapi? *</label>
+              <select className="input" value={years} onChange={(e) => setYears(e.target.value)}>
                 <option value="">-- Chagua --</option>
-                {educationLevels.map((e) => <option key={e.code} value={e.code}>{e.label}</option>)}
+                {Array.from({ length: 40 }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={String(n)}>{n} mwaka{n === 1 ? '' : ''}</option>
+                ))}
               </select>
+              {attempted && !years && <p className="text-xs text-red-500 mt-0.5">Chagua miaka ya kazi</p>}
             </div>
           )}
-          {/* Taasisi + Fani — tu kwa elimu juu (TCU/NACTVET/VETA) */}
-          {isElimuJuuCreate && (
-            <>
-              <div><label className="label">Taasisi / Chuo</label><input className="input" value={institution_name} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Jina la taasisi" /></div>
-              <div><label className="label">Fani / Utaalamu <span className="text-brand-grey-400 font-normal">(hiari)</span></label><input className="input" value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi" /></div>
-            </>
-          )}
         </div>
-        <div className="flex gap-2 pt-3 border-t">
-          <button onClick={onClose} className="btn-outline px-5">{t('admin.cancel')}</button>
-          <button onClick={submit} disabled={saving || !full_name || !phone || !cadre_code} className="btn-primary px-5">
-            {saving ? t('admin.creating') : t('admin.create')}
+
+        {/* Navigation */}
+        <div className="flex gap-2 pt-4 mt-3 border-t border-brand-grey-100">
+          {step > 1
+            ? <button onClick={() => { setAttempted(false); setStep((s) => s - 1); }} className="btn-outline px-4">← Nyuma</button>
+            : <button onClick={onClose} className="btn-outline px-4">Funga</button>
+          }
+          <button onClick={next} disabled={saving}
+            className="btn-primary flex-1 flex items-center justify-center gap-2">
+            {saving ? <><Loader2 size={16} className="animate-spin" /> Inaunda...</> : last ? <><Plus size={15} /> Unda Mtumiaji</> : <>Endelea →</>}
           </button>
         </div>
       </div>

@@ -452,7 +452,7 @@ export default function RegisterContent() {
 
   // Vitendea kazi vya mahali
   const needDistrict = !isWizara;
-  const showFacility = isHealth || isEducation;
+  const showFacility = isHealth;
   const third = useMemo(() => {
     if (!showFacility) return null;
     if (isWizara) {
@@ -522,7 +522,7 @@ export default function RegisterContent() {
   /* ── Elimu: ngazi (Msingi/Sekondari) → kada inayolingana ── */
   useEffect(() => {
     if (!isEducation || !educationLevel || cadres.length === 0) return;
-    const match = cadres.find((c) => c.level === educationLevel);
+    const match = cadres.find((c) => c.level === educationLevel && c.code !== 'LAB_TECH_SCHOOL');
     if (match && match.code !== cadreCode) setCadreCode(match.code);
   }, [isEducation, educationLevel, cadres, cadreCode]);
 
@@ -760,13 +760,13 @@ export default function RegisterContent() {
         if (isElimuJuu) return !!institutionId;
         return isWizara ? !!curFacility : !!curDistrict;
       case 'lengo':
-        if (!years) return false;
+        if (last && !years) return false;
         return dests.length > 0 && dests.every(destComplete);
       default:
         return false;
     }
   }, [
-    cur, nameError, phoneError, altError, primaryCheck, altCheck, category, isHealth, sector,
+    cur, last, nameError, phoneError, altError, primaryCheck, altCheck, category, isHealth, sector,
     isEducation, educationLevel, isElimuJuuSelected, elimuJuuType, isUmma, selectedSubjects.length,
     cadres.length, cadreCode, curRegion, isWizara, curFacility, curDistrict, years, dests, fani,
     educationLevelFull, salaryGrade, cheo, isElimuJuu, institutionId, isKilimo, isMsingi, isSekondari,
@@ -1932,9 +1932,12 @@ export default function RegisterContent() {
               </button>
             )}
 
+            {last && (
             <Label icon="calendar" err={attempted && !years ? 'Chagua miaka ya kazi' : null}>
               Umefanya kazi kwa miaka mingapi?
             </Label>
+            )}
+            {last && (
             <YearsBand
               options={YEARS}
               value={years}
@@ -1944,6 +1947,7 @@ export default function RegisterContent() {
                 if (editIdx !== null && dests[editIdx] && destComplete(dests[editIdx])) closeEditor();
               }}
             />
+            )}
               </>
             )}
           </>
