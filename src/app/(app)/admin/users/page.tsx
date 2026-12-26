@@ -151,6 +151,7 @@ export default function AdminUsersPage() {
   const [showImport, setShowImport] = useState(false);
   const [live, setLive] = useState(false);
   const lastEvent = useRef(0);
+  const isFirstMount = useRef(true);
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 5;
   const [regionFilter, setRegionFilter] = useState<number | ''>('');
@@ -210,7 +211,11 @@ export default function AdminUsersPage() {
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => {
     clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => load(!!q), q ? 300 : 0);
+    // Mount ya kwanza: bypass cache kila wakati ili total iwe sahihi baada ya
+    // kurudi kutoka ukurasa mwingine (restore kutoka trash, n.k.)
+    const bypass = isFirstMount.current || !!q;
+    if (isFirstMount.current) isFirstMount.current = false;
+    debounceRef.current = setTimeout(() => load(bypass), q ? 300 : 0);
     return () => clearTimeout(debounceRef.current);
     // eslint-disable-next-line
   }, [q, category, subOpt, hasMatchFilter, isVerifiedFilter, registeredFrom, registeredTo, regionFilter, districtFilter, facilityFilter, subjectFilter]);
