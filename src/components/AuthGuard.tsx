@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { getMe, getNeedsPrompt } from '@/lib/api';
+import { showToast } from '@/lib/toast';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import { HasMatchPromptModal } from '@/components/PromptModals';
@@ -80,9 +81,12 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     if (!token || !user || isAdmin) return;
     getNeedsPrompt(true).then((d) => {
       console.log('[prompt] needs-prompt response:', JSON.stringify(d));
+      showToast({ emoji: '🔍', title: `PROMPT DEBUG: hmp=${d.needs_has_match_prompt} profile=${d.needs_profile_completion}` });
       setPromptData(d);
     }).catch((e) => {
-      console.error('[prompt] getNeedsPrompt imeshindwa:', e?.response?.status, e?.message);
+      const status = e?.response?.status ?? 'net';
+      console.error('[prompt] getNeedsPrompt imeshindwa:', status, e?.message);
+      showToast({ emoji: '❌', title: `PROMPT ERROR: ${status} ${e?.message ?? ''}` });
     });
   }, [token, user, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
