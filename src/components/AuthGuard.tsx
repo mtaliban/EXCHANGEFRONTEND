@@ -81,7 +81,8 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     if (!token || !user || isAdmin) return;
     getNeedsPrompt(true).then((d) => {
       console.log('[prompt] needs-prompt response:', JSON.stringify(d));
-      showToast({ emoji: '🔍', title: `PROMPT DEBUG: hmp=${d.needs_has_match_prompt} profile=${d.needs_profile_completion}` });
+      const dbg = (d as any)._debug;
+      showToast({ emoji: '🔍', title: `hmp_setting=${dbg?.hmp_setting_enabled} has_match=${dbg?.user_has_match ?? 'null'} → show=${d.needs_has_match_prompt}` });
       setPromptData(d);
     }).catch((e) => {
       const status = e?.response?.status ?? 'net';

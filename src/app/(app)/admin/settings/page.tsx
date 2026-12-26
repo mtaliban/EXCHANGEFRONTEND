@@ -80,9 +80,20 @@ export default function AdminSettingsPage() {
     setSavingHmp(true); setHmpResult(null);
     try {
       await updateHasMatchPromptSettings(val);
-      setHmpResult({ ok: true, msg: 'Imehifadhiwa ✓' });
-      setTimeout(() => setHmpResult(null), 3000);
-    } catch { setHmpResult({ ok: false, msg: 'Imeshindwa kuhifadhi' }); }
+      // Re-fetch kutoka DB ili kuthibitisha imehifadhiwa kweli
+      const fresh = await getHasMatchPromptSettings();
+      setHmpEnabled(fresh.enabled);
+      if (fresh.enabled !== val) {
+        setHmpResult({ ok: false, msg: `DB ina ${fresh.enabled ? 'ON' : 'OFF'} — kuhifadhi kumeshindwa` });
+      } else {
+        setHmpResult({ ok: true, msg: 'Imehifadhiwa ✓' });
+        setTimeout(() => setHmpResult(null), 3000);
+      }
+    } catch (e: any) {
+      setHmpResult({ ok: false, msg: `Imeshindwa: ${e?.response?.status ?? 'network'}` });
+      // Revert optimistic update
+      getHasMatchPromptSettings().then((d) => setHmpEnabled(d.enabled)).catch(() => {});
+    }
     finally { setSavingHmp(false); }
   }
 
