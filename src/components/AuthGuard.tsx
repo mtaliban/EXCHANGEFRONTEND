@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { getMe, getNeedsPrompt } from '@/lib/api';
-import { showToast } from '@/lib/toast';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import { HasMatchPromptModal } from '@/components/PromptModals';
@@ -79,16 +78,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   // getMe), effect inafyatuka upya ili watumiaji wapata prompt mara ya kwanza.
   useEffect(() => {
     if (!token || !user || isAdmin) return;
-    getNeedsPrompt(true).then((d) => {
-      console.log('[prompt] needs-prompt response:', JSON.stringify(d));
-      const dbg = (d as any)._debug;
-      showToast({ emoji: '🔍', title: `hmp_setting=${dbg?.hmp_setting_enabled} has_match=${dbg?.user_has_match ?? 'null'} → show=${d.needs_has_match_prompt}` });
-      setPromptData(d);
-    }).catch((e) => {
-      const status = e?.response?.status ?? 'net';
-      console.error('[prompt] getNeedsPrompt imeshindwa:', status, e?.message);
-      showToast({ emoji: '❌', title: `PROMPT ERROR: ${status} ${e?.message ?? ''}` });
-    });
+    getNeedsPrompt(true).then(setPromptData).catch(() => {});
   }, [token, user, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Real-time: admin akibadilisha has_match_prompt setting → modal inawaka/inazima
@@ -98,9 +88,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     const handler = (e: Event) => {
       const p = (e as CustomEvent).detail;
       if (p?.setting === 'has_match_prompt') {
-        getNeedsPrompt(true).then(setPromptData).catch((e) => {
-          console.error('[prompt] real-time refresh imeshindwa:', e?.message);
-        });
+        getNeedsPrompt(true).then(setPromptData).catch(() => {});
       }
     };
     window.addEventListener('kv:settings-changed', handler);
