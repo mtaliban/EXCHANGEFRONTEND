@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import s from '@/components/register/register.module.css';
 import {
   Chosen, IdaraList, KadaPicker, Label, MasomoPicker,
-  PhoneField, RegionGrid, SquareChips, ThirdList, YearsBand,
+  PhoneField, RegionGrid, SquareChips, ThirdList, YearsBand, cx,
   type HaliNamba, type Opt,
 } from '@/components/register/ui';
 import {
@@ -169,6 +169,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   const [attempted, setAttempted] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string|null>(null);
+  const [loadingDepts, setLoadingDepts] = useState(true);
 
   // ── Computed flags ────────────────────────────────────────────────────────
   const deptName = (departments.find(d=>d.code===category)?.name) || '';
@@ -204,7 +205,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   const cur = flow[step-1];
   const last = step === flow.length;
 
-  const deptOptions: Opt[] = useMemo(()=>departments.map(d=>({value:d.code,label:d.name,icon:d.icon||''})),[departments]);
+  const deptOptions: Opt[] = useMemo(()=>departments.map(d=>({value:d.code,label:KILIMO_RE.test(`${d.code} ${d.name}`)?'Kilimo, Ufugaji na Uvuvi':d.name,icon:d.icon||''})),[departments]);
   const cadreOptions: Opt[] = useMemo(()=>cadres.map(c=>({value:c.code,label:prettyCadreName(c.display_name),code:c.code})),[cadres]);
   const regionOptions: Opt[] = useMemo(()=>regions.map(r=>({value:String(r.id),label:r.name})),[regions]);
   const regionName = (id: number|'') => regions.find(r=>r.id===Number(id))?.name||'';
@@ -214,7 +215,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   const branchValue = isHealth ? sector||null : isEducation ? educationLevel||null : null;
 
   // ── Effects ───────────────────────────────────────────────────────────────
-  useEffect(()=>{ getDepartments().then(setDepartments).catch(()=>{}); },[]);
+  useEffect(()=>{ getDepartments(true).then(d=>{setDepartments(d.filter(x=>x.status!=='disabled'));setLoadingDepts(false);}).catch(()=>setLoadingDepts(false)); },[]);
   useEffect(()=>{ getRegions(true).then(setRegions).catch(()=>{}); },[]);
   useEffect(()=>{
     if (!category) return;
@@ -418,6 +419,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
           {cur==='idara' && (<>
             <p className={s.hint}>Unafanya kazi katika idara gani?</p>
             <Label icon="layers" err={attempted && !category ? 'Chagua idara' : null}>Chagua Idara</Label>
+            {loadingDepts && <div className={s.loadRow}><span className={s.spin}/> Inapakia idara...</div>}
             <IdaraList
               title="Idara"
               options={deptOptions}
@@ -642,13 +644,13 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
         </div>{/* /space-y */}
 
         {/* Navigation */}
-        <div className={s.nav}>
+        <div className={s.actions}>
           {step>1
-            ? <button className={s.back} onClick={()=>{setAttempted(false);setStep(s=>s-1);}}>← Nyuma</button>
-            : <button className={s.back} onClick={onClose}>Funga</button>
+            ? <button type="button" className={s.btnOutline} onClick={()=>{setAttempted(false);setStep(s=>s-1);}}><span>←</span> Nyuma</button>
+            : <button type="button" className={s.btnOutline} onClick={onClose}>Funga</button>
           }
-          <button className={s.next} onClick={next} disabled={sending}>
-            {sending ? <><Loader2 size={16} className="inline animate-spin mr-1"/>Inaunda...</> : last ? 'Unda Mtumiaji ✓' : 'Endelea →'}
+          <button type="button" className={cx(s.btn, last && s.btnFinal, !canNext && s.btnOff)} onClick={next} disabled={sending}>
+            {sending ? <><Loader2 size={16} className="inline animate-spin mr-1"/>Inaunda...</> : last ? 'Najisajili' : 'Endelea →'}
           </button>
         </div>
 
