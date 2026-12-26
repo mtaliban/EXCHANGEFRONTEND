@@ -43,6 +43,8 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   // Redirect only if truly no credentials (after hydration)
   useEffect(() => {
     if (!hydrated || token) return;
+    // User ametoka — futa flag ya prompt ili aiulizwe tena atakapoingia
+    try { sessionStorage.removeItem('kv_hmp_answered'); } catch {}
     const path = window.location.pathname;
     if (path && path !== '/login' && path !== '/register' && path !== '/forgot-password' && path !== '/reset-password') {
       try { sessionStorage.setItem('kv_return_to', path); } catch {}
@@ -124,14 +126,19 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   // Profile gate: inazuia dashboard KABISA — children hazionekani nyuma yake.
   // Admin akizima gate kwenye settings → pathname inabadilika → getNeedsPrompt()
   // inaitwa tena → modal inatoweka PAPO HAPO bila logout.
-  const showHasMatchPrompt = !!promptData?.needs_has_match_prompt;
+  // Onyesha prompt tu kama backend inasema "onyesha" NA user hajajibu session hii
+  const alreadyAnswered = typeof window !== 'undefined' && !!sessionStorage.getItem('kv_hmp_answered');
+  const showHasMatchPrompt = !!promptData?.needs_has_match_prompt && !alreadyAnswered;
 
   return (
     <>
       {children}
       {showHasMatchPrompt && (
         <HasMatchPromptModal
-          onDone={() => setPromptData((p) => p ? { ...p, needs_has_match_prompt: false } : p)}
+          onDone={() => {
+            try { sessionStorage.setItem('kv_hmp_answered', '1'); } catch {}
+            setPromptData((p) => p ? { ...p, needs_has_match_prompt: false } : p);
+          }}
         />
       )}
     </>
