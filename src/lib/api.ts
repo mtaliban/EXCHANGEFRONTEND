@@ -835,6 +835,8 @@ export const updateBoardFilterSettings = (hide_wamepata: boolean) =>
   client.put<{ ok: boolean; hide_wamepata: boolean }>(`${ADMIN}/admin/settings/board-filter`, { hide_wamepata }).then((r) => r.data);
 export const getNeedsPrompt = (bypass = false) =>
   client.get<{ needs_profile_completion: boolean; needs_has_match_prompt: boolean; missing_fields: string[] }>(`${USER}/users/me/needs-prompt`, { bypassCache: bypass } as any).then((r) => r.data);
+export const resetHasMatchForPrompt = () =>
+  client.post<{ ok: boolean; reset_count: number }>(`${ADMIN}/admin/users/reset-has-match`).then((r) => r.data);
 export const getAdminWamepata = (params?: { limit?: number; category?: string }) =>
   client.get<{ total: number; users: any[] }>(`${ADMIN}/admin/users/wamepata`, { params }).then((r) => r.data);
 export const getAdminUserContacts = (params?: Record<string, any>) =>

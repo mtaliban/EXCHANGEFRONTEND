@@ -5,8 +5,9 @@ import {
   getContactSettings, updateContactSettings,
   getHasMatchPromptSettings, updateHasMatchPromptSettings,
   getBoardFilterSettings, updateBoardFilterSettings,
+  resetHasMatchForPrompt,
 } from '@/lib/api';
-import { Settings, Shield, CheckCircle2, AlertTriangle, Loader2, Users } from 'lucide-react';
+import { Settings, Shield, CheckCircle2, AlertTriangle, Loader2, Users, RotateCcw } from 'lucide-react';
 
 function Toggle({ enabled, onChange, disabled }: { enabled: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
@@ -40,6 +41,7 @@ export default function AdminSettingsPage() {
   const [hmpEnabled, setHmpEnabled] = useState<boolean | null>(null);
   const [savingHmp, setSavingHmp] = useState(false);
   const [hmpResult, setHmpResult] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   // ── board filter ──
   const [hideWamepata, setHideWamepata] = useState<boolean | null>(null);
@@ -95,6 +97,17 @@ export default function AdminSettingsPage() {
       getHasMatchPromptSettings().then((d) => setHmpEnabled(d.enabled)).catch(() => {});
     }
     finally { setSavingHmp(false); }
+  }
+
+  async function doResetHasMatch() {
+    if (!window.confirm('Futa majibu yote ya has_match (isipokuwa "amepata") — users wote wataona swali tena. Endelea?')) return;
+    setResetting(true);
+    try {
+      const r = await resetHasMatchForPrompt();
+      setHmpResult({ ok: true, msg: `Imefutwa: users ${r.reset_count} wataona swali` });
+      setTimeout(() => setHmpResult(null), 5000);
+    } catch { setHmpResult({ ok: false, msg: 'Reset imeshindwa' }); }
+    finally { setResetting(false); }
   }
 
   async function toggleBf(val: boolean) {
@@ -177,6 +190,19 @@ export default function AdminSettingsPage() {
           </div>
         </div>
         <StatusMsg result={hmpResult} />
+        <div className="pt-1 border-t border-brand-grey-100">
+          <div className="text-xs text-brand-grey-500 mb-2">
+            Users ambao wameshaweka jibu (hajapata/hajajibu) wataonekana kama wameshaulizwa. Bonyeza hapa kuwarudishia swali wote:
+          </div>
+          <button
+            onClick={doResetHasMatch}
+            disabled={resetting}
+            className="flex items-center gap-2 text-xs font-semibold text-orange-600 border border-orange-200 bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+          >
+            {resetting ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}
+            Reset majibu — wote waone swali tena (isipokuwa walioweka &quot;Nimepata&quot;)
+          </button>
+        </div>
       </section>
 
       {/* ── Board Filter ── */}
