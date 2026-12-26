@@ -269,17 +269,20 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
     if (!isUmma) return;
     setLoadingCadres(false);
     setCadres(ummaCadres);
-  },[isUmma, ummaCadres]);
+    // Ikiwa mtumiaji hakuchagua kadre — auto-select ya kwanza
+    if (ummaCadres.length>0 && !cadreCode) setCadreCode(ummaCadres[0].code);
+  },[isUmma, ummaCadres]); // eslint-disable-line
   useEffect(()=>{
     if (isSekondari) {
       getSubjects('Secondary').then(s=>setSubjects(s)).catch(()=>{});
     }
   },[isSekondari]);
   useEffect(()=>{
-    if (!isSekondari || cadres.length===0) return;
-    const c = cadres.find(c=>c.level===educationLevel) || cadres.find(c=>c.level==='Secondary');
+    // Auto-select kwa Sekondari na Msingi (hawana KadaPicker inayoonekana)
+    if ((!isSekondari && !isMsingi) || cadres.length===0) return;
+    const c = cadres.find(c=>c.level===educationLevel);
     if (c) setCadreCode(c.code);
-  },[isSekondari, educationLevel, cadres]); // eslint-disable-line
+  },[isSekondari, isMsingi, educationLevel, cadres]); // eslint-disable-line
   useEffect(()=>{
     if (curRegion) setCurDistricts(getDistrictsByRegion(Number(curRegion)) as District[]);
     else setCurDistricts([]);
