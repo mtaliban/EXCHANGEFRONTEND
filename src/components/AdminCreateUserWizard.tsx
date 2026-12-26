@@ -127,7 +127,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
-  const [password, setPassword] = useState('changeme123');
+  const password = 'kubadilishana';
 
   // ── HATUA 2: Idara ───────────────────────────────────────────────────────
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -261,7 +261,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   // ── canNext ───────────────────────────────────────────────────────────────
   const canNext = useMemo(()=>{
     switch(cur){
-      case 'utambulisho': return fullName.trim().length>=2 && phone.trim().length>=9 && whatsapp.trim().length>=9 && password.length>=6;
+      case 'utambulisho': return fullName.trim().length>=2 && phone.trim().length>=9 && whatsapp.trim().length>=9;
       case 'idara':
         if (!category) return false;
         if (isHealth && !sector) return false;
@@ -380,8 +380,12 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="fixed inset-0 bg-black/60 z-50 flex items-start justify-center p-4 overflow-y-auto" onClick={onClose}>
-      <div className={`${s.card} max-w-lg w-full my-auto`} onClick={e=>e.stopPropagation()}>
+    <div className="fixed inset-0 bg-black/60 z-50 flex justify-center p-4 overflow-y-auto" onClick={onClose}>
+      <div
+        className={s.page}
+        style={{minHeight:'unset',flex:'none',borderRadius:16,boxShadow:'0 20px 60px rgba(0,0,0,.22)',margin:'16px auto',width:'100%',maxWidth:480}}
+        onClick={e=>e.stopPropagation()}
+      >
 
         {/* Header */}
         <div className="flex items-center justify-between mb-2">
@@ -409,10 +413,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
             <Label icon="waLogo">Namba ya WhatsApp</Label>
             <PhoneField value={whatsapp} onChange={setWhatsapp} placeholder="0623456789" hali={null as HaliNamba} checking={false}/>
             {attempted && whatsapp.trim().length<9 && <p className={s.err}>WhatsApp inahitajika</p>}
-
-            <Label icon="key">Nywila ya Kuanza</Label>
-            <input type="password" className={s.input} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password"/>
-            {attempted && password.length<6 && <p className={s.err}>Nywila lazima iwe angalau herufi 6</p>}
+            <p className={s.hint} style={{marginTop:8}}>Nywila ya awali: <b>kubadilishana</b> — mtumiaji atabadilisha baadaye.</p>
           </>)}
 
           {/* ── IDARA ── */}
