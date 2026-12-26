@@ -246,12 +246,7 @@ export default function AdminAnnouncementsPage() {
     setSending(true); setResult(null);
     try {
       const res = await sendAnnouncement(buildPayload());
-      const smsSent = res.sms_sent ?? res.sent_to;
-      if ('sms_sent' in res && res.sms_sent === 0 && res.sent_to > 0) {
-        setResult({ type: 'error', msg: `⚠️ Tangazo limehifadhiwa kwa ${res.sent_to} watu lakini SMS 0 zilitumwa — angalia salio la Africa's Talking.` });
-      } else {
-        setResult({ type: 'success', msg: `✅ SMS ${smsSent} zimetumwa (walengwa ${res.sent_to})` });
-      }
+      setResult({ type: 'success', msg: `✅ SMS ${res.sms_sent ?? res.sent_to} zimetumwa (walengwa ${res.sent_to})` });
       setTitle(''); setMessage(''); setLink('');
       setTargetName(''); setTargetUserId(''); setResults(null);
       setAudience('all'); setSubOpt(null);
@@ -268,7 +263,7 @@ export default function AdminAnnouncementsPage() {
     setBusyId(a.announcement_id);
     try {
       const res = await adminResendAnnouncement(a.announcement_id);
-      setResult({ type: 'success', msg: `SMS ${res.sent_to} walengwa` });
+      setResult({ type: 'success', msg: `✅ SMS ${res.sms_sent ?? res.sent_to} zimetumwa (walengwa ${res.sent_to})` });
       reload();
     } catch (e: any) { setResult({ type: 'error', msg: extractErrorMessage(e, 'Imeshindwa kutuma tena') }); }
     finally { setBusyId(null); }
