@@ -280,7 +280,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   useEffect(()=>{
     // Auto-select kwa Sekondari na Msingi (hawana KadaPicker inayoonekana)
     if ((!isSekondari && !isMsingi) || cadres.length===0) return;
-    const c = cadres.find(c=>c.level===educationLevel);
+    const c = cadres.find(c=>c.level===educationLevel && c.code!=='LAB_TECH_SCHOOL');
     if (c) setCadreCode(c.code);
   },[isSekondari, isMsingi, educationLevel, cadres]); // eslint-disable-line
   useEffect(()=>{

@@ -522,7 +522,7 @@ export default function RegisterContent() {
   /* ── Elimu: ngazi (Msingi/Sekondari) → kada inayolingana ── */
   useEffect(() => {
     if (!isEducation || !educationLevel || cadres.length === 0) return;
-    const match = cadres.find((c) => c.level === educationLevel);
+    const match = cadres.find((c) => c.level === educationLevel && c.code !== 'LAB_TECH_SCHOOL');
     if (match && match.code !== cadreCode) setCadreCode(match.code);
   }, [isEducation, educationLevel, cadres, cadreCode]);
 
