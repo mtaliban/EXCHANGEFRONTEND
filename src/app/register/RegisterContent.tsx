@@ -391,9 +391,9 @@ export default function RegisterContent() {
     if (isLabTech)  return ['utambulisho', 'idara', 'elimu', 'ngazi', 'kituo', 'lengo'];
     if (isMsingi)   return ['utambulisho', 'idara', 'edu_elimu', 'edu_ngazi', 'kituo', 'lengo'];
     if (isSekondari) return ['utambulisho', 'idara', 'edu_elimu', 'edu_ngazi', 'kada', 'kituo', 'lengo'];
-    if (isKilimo)   return ['utambulisho', 'idara', 'kada', 'kilimo_elimu', 'kilimo_ngazi', 'kituo', 'kilimo_lengo', 'miaka'];
-    if (isHealth)   return ['utambulisho', 'idara', 'kada', 'afya_elimu', 'afya_ngazi', 'kituo', 'lengo', 'miaka'];
-    if (skipKada)   return ['utambulisho', 'idara', 'umma_elimu', 'umma_ngazi', 'miaka', 'kituo', 'lengo'];
+    if (isKilimo)   return ['utambulisho', 'idara', 'kada', 'kilimo_elimu', 'kilimo_ngazi', 'kituo', 'kilimo_lengo'];
+    if (isHealth)   return ['utambulisho', 'idara', 'kada', 'afya_elimu', 'afya_ngazi', 'kituo', 'lengo'];
+    if (skipKada)   return ['utambulisho', 'idara', 'umma_elimu', 'umma_ngazi', 'kituo', 'lengo'];
     return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
   }, [isElimuJuu, isLabTech, isMsingi, isSekondari, isKilimo, isHealth, skipKada]);
   const cur = flow[step - 1] ?? 'utambulisho';
@@ -431,16 +431,16 @@ export default function RegisterContent() {
         : isSekondari
           ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Masomo', 'Kituo', 'Lengo']
           : isKilimo
-            ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo', 'Miaka']
+            ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
             : isHealth
-              ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo', 'Miaka']
+              ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
               : skipKada
-                ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Miaka', 'Kituo', 'Lengo']
+                ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
                 : ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo'];
 
   const cadre = cadres.find((c) => c.code === cadreCode);
   const needsSubjects = isEducation
-    ? !!educationLevel
+    ? isSekondari
     : !!cadre && (cadre.requires_subjects || cadre.level === 'Primary' || cadre.level === 'Secondary');
   const subjectLevel: 'Primary' | 'Secondary' | undefined = isEducation
     ? (educationLevel === 'Primary' || educationLevel === 'Secondary') ? educationLevel : undefined
@@ -452,7 +452,7 @@ export default function RegisterContent() {
 
   // Vitendea kazi vya mahali
   const needDistrict = !isWizara;
-  const showFacility = isHealth;
+  const showFacility = isWizara;
   const third = useMemo(() => {
     if (!showFacility) return null;
     if (isWizara) {
@@ -522,7 +522,7 @@ export default function RegisterContent() {
   /* ── Elimu: ngazi (Msingi/Sekondari) → kada inayolingana ── */
   useEffect(() => {
     if (!isEducation || !educationLevel || cadres.length === 0) return;
-    const match = cadres.find((c) => c.level === educationLevel && c.code !== 'LAB_TECH_SCHOOL');
+    const match = cadres.find((c) => c.level === educationLevel);
     if (match && match.code !== cadreCode) setCadreCode(match.code);
   }, [isEducation, educationLevel, cadres, cadreCode]);
 
@@ -677,7 +677,7 @@ export default function RegisterContent() {
                 : /public|umma|utumishi/.test(t)
                   ? 'idBadge'
                   : DEPT_ICONS[d.code] || 'building';
-          return { value: d.code, label: kilimo ? 'Kilimo na Ufugaji' : d.name, icon };
+          return { value: d.code, label: kilimo ? 'Kilimo, Ufugaji na Uvuvi' : d.name, icon };
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [departments],
@@ -751,7 +751,9 @@ export default function RegisterContent() {
         return !!salaryGrade;
       case 'kilimo_lengo': {
         const filled = dests.filter((d) => d.regionId);
-        return filled.length > 0 && filled.every((d) => d.districtIds.length > 0);
+        if (!filled.length || !filled.every((d) => d.districtIds.length > 0)) return false;
+        if (last && !years) return false;
+        return true;
       }
       case 'miaka':
         return true;
@@ -1511,6 +1513,14 @@ export default function RegisterContent() {
               <button type="button" className={s.add} onClick={() => setDests([...dests, emptyDest()])}>
                 + Ongeza Mkoa Mwingine
               </button>
+            )}
+            {last && (
+              <Label icon="calendar" err={attempted && !years ? 'Chagua miaka ya kazi' : null}>
+                Umefanya kazi kwa miaka mingapi?
+              </Label>
+            )}
+            {last && (
+              <YearsBand options={YEARS} value={years} onChange={setYears} />
             )}
           </>
         )}

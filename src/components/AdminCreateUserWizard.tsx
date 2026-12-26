@@ -195,9 +195,9 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
     if (isLabTech)  return ['utambulisho','idara','elimu','ngazi','kituo','lengo'];
     if (isMsingi)   return ['utambulisho','idara','edu_elimu','edu_ngazi','kituo','lengo'];
     if (isSekondari)return ['utambulisho','idara','edu_elimu','edu_ngazi','kada','kituo','lengo'];
-    if (isKilimo)   return ['utambulisho','idara','kada','kilimo_elimu','kilimo_ngazi','kituo','kilimo_lengo','miaka'];
-    if (isHealth)   return ['utambulisho','idara','kada','afya_elimu','afya_ngazi','kituo','lengo','miaka'];
-    if (skipKada)   return ['utambulisho','idara','umma_elimu','umma_ngazi','miaka','kituo','lengo'];
+    if (isKilimo)   return ['utambulisho','idara','kada','kilimo_elimu','kilimo_ngazi','kituo','kilimo_lengo'];
+    if (isHealth)   return ['utambulisho','idara','kada','afya_elimu','afya_ngazi','kituo','lengo'];
+    if (skipKada)   return ['utambulisho','idara','umma_elimu','umma_ngazi','kituo','lengo'];
     return ['utambulisho','idara','kada','elimu_ngazi','kituo','lengo'];
   },[isElimuJuu,isLabTech,isMsingi,isSekondari,isKilimo,isHealth,skipKada]);
 
@@ -287,8 +287,15 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
         if (needDistrict && !curDistrict) return false;
         if (isWizara && !curFacility) return false;
         return true;
-      case 'lengo': case 'kilimo_lengo': return dests.some(d=>d.regionId!=='');
-      case 'miaka': return !!years;
+      case 'lengo': {
+        if (last && !years) return false;
+        return dests.some(d=>d.regionId!=='');
+      }
+      case 'kilimo_lengo': {
+        if (!dests.some(d=>d.regionId!=='')) return false;
+        if (last && !years) return false;
+        return true;
+      }
       default: return true;
     }
   },[cur,fullName,phone,whatsapp,password,category,isHealth,sector,isElimuJuuSelected,elimuJuuType,isEducation,educationLevel,cadreCode,isSekondari,selectedSubjects.length,fani,educationLevelFull,cheo,salaryGrade,curRegion,isElimuJuu,institutionId,needDistrict,curDistrict,isWizara,curFacility,dests,years]);
@@ -624,6 +631,12 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
                 + Ongeza Mkoa Mwingine
               </button>
             )}
+            {last && (
+              <Label icon="calendar" err={attempted && !years ? 'Chagua miaka ya kazi' : null}>
+                Umefanya kazi kwa miaka mingapi?
+              </Label>
+            )}
+            {last && <YearsBand options={YEARS} value={years} onChange={setYears}/>}
           </>)}
 
         </div>{/* /space-y */}
