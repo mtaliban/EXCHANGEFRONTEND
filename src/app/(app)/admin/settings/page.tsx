@@ -30,19 +30,19 @@ function StatusMsg({ result }: { result: { ok: boolean; msg: string } | null }) 
 
 export default function AdminSettingsPage() {
   // ── Contact settings ──
-  const [requirePayment, setRequirePayment] = useState(true);
+  const [requirePayment, setRequirePayment] = useState<boolean | null>(null);
   const [contactPrice, setContactPrice] = useState(2500);
   const [savingContact, setSavingContact] = useState(false);
   const [contactResult, setContactResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const contactTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ── has_match prompt ──
-  const [hmpEnabled, setHmpEnabled] = useState(false);
+  const [hmpEnabled, setHmpEnabled] = useState<boolean | null>(null);
   const [savingHmp, setSavingHmp] = useState(false);
   const [hmpResult, setHmpResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // ── board filter ──
-  const [hideWamepata, setHideWamepata] = useState(false);
+  const [hideWamepata, setHideWamepata] = useState<boolean | null>(null);
   const [savingBf, setSavingBf] = useState(false);
   const [bfResult, setBfResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
@@ -50,9 +50,9 @@ export default function AdminSettingsPage() {
     getContactSettings().then((d: any) => {
       setRequirePayment(d.require_payment);
       if (d.contact_price) setContactPrice(d.contact_price);
-    }).catch(() => {});
-    getHasMatchPromptSettings().then((d) => setHmpEnabled(d.enabled)).catch(() => {});
-    getBoardFilterSettings().then((d) => setHideWamepata(d.hide_wamepata)).catch(() => {});
+    }).catch(() => { setRequirePayment(true); });
+    getHasMatchPromptSettings().then((d) => setHmpEnabled(d.enabled)).catch(() => { setHmpEnabled(false); });
+    getBoardFilterSettings().then((d) => setHideWamepata(d.hide_wamepata)).catch(() => { setHideWamepata(false); });
   }, []);
 
   async function saveContact(rp: boolean, price: number) {
@@ -66,13 +66,13 @@ export default function AdminSettingsPage() {
   }
 
   function onTogglePayment(val: boolean) {
-    setRequirePayment(val);
+    setRequirePayment(val as boolean);
     if (contactTimer.current) clearTimeout(contactTimer.current);
     contactTimer.current = setTimeout(() => saveContact(val, contactPrice), 600);
   }
 
   function onPriceBlur() {
-    saveContact(requirePayment, contactPrice);
+    saveContact(requirePayment ?? true, contactPrice);
   }
 
   async function toggleHmp(val: boolean) {
@@ -124,7 +124,9 @@ export default function AdminSettingsPage() {
           </div>
           <div className="flex items-center gap-2">
             {savingContact && <Loader2 size={13} className="animate-spin text-brand-grey-400" />}
-            <Toggle enabled={requirePayment} onChange={onTogglePayment} disabled={savingContact} />
+            {requirePayment === null
+              ? <div className="h-6 w-11 rounded-full bg-brand-grey-200 animate-pulse" />
+              : <Toggle enabled={requirePayment} onChange={onTogglePayment} disabled={savingContact} />}
           </div>
         </div>
         {requirePayment && (
@@ -158,7 +160,9 @@ export default function AdminSettingsPage() {
           </div>
           <div className="flex items-center gap-2">
             {savingHmp && <Loader2 size={13} className="animate-spin text-brand-grey-400" />}
-            <Toggle enabled={hmpEnabled} onChange={toggleHmp} disabled={savingHmp} />
+            {hmpEnabled === null
+              ? <div className="h-6 w-11 rounded-full bg-brand-grey-200 animate-pulse" />
+              : <Toggle enabled={hmpEnabled} onChange={toggleHmp} disabled={savingHmp} />}
           </div>
         </div>
         <StatusMsg result={hmpResult} />
@@ -179,7 +183,9 @@ export default function AdminSettingsPage() {
           </div>
           <div className="flex items-center gap-2">
             {savingBf && <Loader2 size={13} className="animate-spin text-brand-grey-400" />}
-            <Toggle enabled={hideWamepata} onChange={toggleBf} disabled={savingBf} />
+            {hideWamepata === null
+              ? <div className="h-6 w-11 rounded-full bg-brand-grey-200 animate-pulse" />
+              : <Toggle enabled={hideWamepata} onChange={toggleBf} disabled={savingBf} />}
           </div>
         </div>
         <StatusMsg result={bfResult} />
