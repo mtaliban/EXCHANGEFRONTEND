@@ -4,14 +4,29 @@ import { useEffect, useState } from 'react';
 import { getAdminWamepata } from '@/lib/api';
 import { CheckCircle2, Loader2, Users, FileText, Copy, Check } from 'lucide-react';
 
+function copyToClipboard(text: string, done: () => void) {
+  const d = () => done();
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(d).catch(() => copyFallback(text, d));
+  } else {
+    copyFallback(text, d);
+  }
+}
+function copyFallback(text: string, done: () => void) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); } catch {}
+  document.body.removeChild(ta);
+}
+
 function PhoneCell({ phone }: { phone: string | undefined }) {
   const [copied, setCopied] = useState(false);
   if (!phone) return <td className="px-4 py-3 text-brand-grey-400 text-xs">—</td>;
   function handleCopy() {
-    navigator.clipboard.writeText(phone).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+    copyToClipboard(phone, () => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
   }
   return (
     <td className="px-4 py-3">

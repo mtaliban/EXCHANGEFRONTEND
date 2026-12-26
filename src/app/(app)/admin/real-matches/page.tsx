@@ -475,16 +475,28 @@ function MatchCard({ match: m }: { match: any }) {
   );
 }
 
+function fallback(text: string, done: () => void) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); done(); } catch {}
+  document.body.removeChild(ta);
+}
+
 function UserHalf({ user: u }: { user: any }) {
   const initials = (u.full_name || '?').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase();
   const [copied, setCopied] = useState(false);
 
   function copyPhone() {
     if (!u.phone_primary) return;
-    navigator.clipboard.writeText(u.phone_primary).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+    const done = () => { setCopied(true); setTimeout(() => setCopied(false), 2000); };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(u.phone_primary).then(done).catch(() => fallback(u.phone_primary, done));
+    } else {
+      fallback(u.phone_primary, done);
+    }
   }
 
   return (
