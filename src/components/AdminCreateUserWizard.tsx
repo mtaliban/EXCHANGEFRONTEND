@@ -298,7 +298,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
       }
       default: return true;
     }
-  },[cur,fullName,phone,whatsapp,password,category,isHealth,sector,isElimuJuuSelected,elimuJuuType,isEducation,educationLevel,cadreCode,isSekondari,selectedSubjects.length,fani,educationLevelFull,cheo,salaryGrade,curRegion,isElimuJuu,institutionId,needDistrict,curDistrict,isWizara,curFacility,dests,years]);
+  },[cur,last,fullName,phone,whatsapp,password,category,isHealth,sector,isElimuJuuSelected,elimuJuuType,isEducation,educationLevel,cadreCode,isSekondari,selectedSubjects.length,fani,educationLevelFull,cheo,salaryGrade,curRegion,isElimuJuu,institutionId,needDistrict,curDistrict,isWizara,curFacility,dests,years]);
 
   // ── Category change ───────────────────────────────────────────────────────
   function changeCategory(v: string) {
