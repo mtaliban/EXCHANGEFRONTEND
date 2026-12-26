@@ -78,7 +78,10 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   // getMe), effect inafyatuka upya ili watumiaji wapata prompt mara ya kwanza.
   useEffect(() => {
     if (!token || !user || isAdmin) return;
-    getNeedsPrompt(true).then(setPromptData).catch((e) => {
+    getNeedsPrompt(true).then((d) => {
+      console.log('[prompt] needs-prompt response:', JSON.stringify(d));
+      setPromptData(d);
+    }).catch((e) => {
       console.error('[prompt] getNeedsPrompt imeshindwa:', e?.response?.status, e?.message);
     });
   }, [token, user, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
