@@ -2,7 +2,29 @@
 
 import { useEffect, useState } from 'react';
 import { getAdminWamepata } from '@/lib/api';
-import { CheckCircle2, Loader2, Users, FileText } from 'lucide-react';
+import { CheckCircle2, Loader2, Users, FileText, Copy, Check } from 'lucide-react';
+
+function PhoneCell({ phone }: { phone: string | undefined }) {
+  const [copied, setCopied] = useState(false);
+  if (!phone) return <td className="px-4 py-3 text-brand-grey-400 text-xs">—</td>;
+  function handleCopy() {
+    navigator.clipboard.writeText(phone).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
+  return (
+    <td className="px-4 py-3">
+      <button type="button" onClick={handleCopy}
+        className={`inline-flex items-center gap-1 font-mono text-xs px-2 py-1 rounded border transition ${
+          copied ? 'bg-green-50 border-green-400 text-green-700' : 'bg-white border-brand-grey-200 text-brand-grey-700 hover:border-green-400'
+        }`}>
+        {copied ? <Check size={10} /> : <Copy size={10} />}
+        {copied ? 'Imenakiliwa!' : phone}
+      </button>
+    </td>
+  );
+}
 
 function catLabel(c: string) {
   if (c === 'health') return 'Afya';
@@ -137,7 +159,7 @@ export default function WamepataPage() {
               {rows.map((u: any) => (
                 <tr key={u.user_id} className="hover:bg-brand-grey-50 transition-colors">
                   <td className="px-4 py-3 font-semibold text-brand-grey-900">{u.full_name}</td>
-                  <td className="px-4 py-3 text-brand-grey-600 font-mono text-xs">{u.phone_primary}</td>
+                  <PhoneCell phone={u.phone_primary} />
                   <td className="px-4 py-3">
                     <span className="text-xs bg-brand-grey-100 text-brand-grey-700 rounded px-1.5 py-0.5">{catLabel(u.category)}</span>
                     {u.cadre_display && <span className="ml-1 text-brand-grey-500">{u.cadre_display}</span>}
