@@ -147,6 +147,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   // ── HATUA 3: Kada ────────────────────────────────────────────────────────
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [ummaCadres, setUmmaCadres] = useState<Cadre[]>([]);
+  const [loadingCadres, setLoadingCadres] = useState(false);
   const [cadreCode, setCadreCode] = useState('');
   const [subjects, setSubjects] = useState<{code:string;name:string}[]>([]);
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
@@ -248,15 +249,27 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
     return()=>clearTimeout(t);
   },[whatsapp]); // eslint-disable-line
   useEffect(()=>{
-    if (!category) return;
-    if (isUmma) { getCadres(category).then(setUmmaCadres).catch(()=>{}); return; }
-    if (!isEducation && !isElimuJuu) getCadres(category).then(setCadres).catch(()=>{});
-  },[category]); // eslint-disable-line
+    if (!category) { setCadres([]); return; }
+    setCadreCode(''); setSelectedSubjects([]);
+    if (isUmma) return;
+    if (isElimuJuuSelected) { setCadres([]); setLoadingCadres(false); return; }
+    let alive = true;
+    setLoadingCadres(true);
+    getCadres(category, sector || undefined, true)
+      .then(list => { if (alive) setCadres(list); })
+      .catch(() => { if (alive) setCadres([]); })
+      .finally(() => { if (alive) setLoadingCadres(false); });
+    return () => { alive = false; };
+  },[category, sector, isUmma, isElimuJuuSelected]); // eslint-disable-line
   useEffect(()=>{
-    if (!isElimuJuu && isEducation && educationLevel && educationLevel!=='ElimuYaJuu') {
-      getCadres(category).then(setCadres).catch(()=>{});
-    }
-  },[educationLevel]); // eslint-disable-line
+    if (!isUmma || !category) return;
+    getCadres(category, undefined, true).then(setUmmaCadres).catch(()=>{});
+  },[isUmma, category]); // eslint-disable-line
+  useEffect(()=>{
+    if (!isUmma) return;
+    setLoadingCadres(false);
+    setCadres(ummaCadres);
+  },[isUmma, ummaCadres]);
   useEffect(()=>{
     if (isSekondari) {
       getSubjects('Secondary').then(s=>setSubjects(s)).catch(()=>{});
@@ -305,7 +318,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
         if (isElimuJuuSelected && !elimuJuuType) return false;
         if (isEducation && !educationLevel) return false;
         return true;
-      case 'kada': return !!cadreCode && (!isSekondari || selectedSubjects.length>=2);
+      case 'kada': return !loadingCadres && !!cadreCode && (!isSekondari || selectedSubjects.length>=2);
       case 'fani': return fani.trim().length>=2;
       case 'elimu': return !!educationLevelFull;
       case 'ngazi_cheo': return !!cheo && !!salaryGrade;
@@ -336,7 +349,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
       }
       default: return true;
     }
-  },[cur,last,fullName,phone,whatsapp,primaryCheck,altCheck,category,isHealth,sector,isElimuJuuSelected,elimuJuuType,isEducation,educationLevel,cadreCode,isSekondari,selectedSubjects.length,fani,educationLevelFull,cheo,salaryGrade,curRegion,isElimuJuu,institutionId,needDistrict,curDistrict,isWizara,curFacility,dests,years]);
+  },[cur,last,fullName,phone,whatsapp,primaryCheck,altCheck,category,isHealth,sector,isElimuJuuSelected,elimuJuuType,isEducation,educationLevel,loadingCadres,cadreCode,isSekondari,selectedSubjects.length,fani,educationLevelFull,cheo,salaryGrade,curRegion,isElimuJuu,institutionId,needDistrict,curDistrict,isWizara,curFacility,dests,years]);
 
   // ── Category change ───────────────────────────────────────────────────────
   function changeCategory(v: string) {
@@ -487,16 +500,19 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
 
           {/* ── KADA (Afya / Kilimo / Umma) ── */}
           {cur==='kada' && !isEducation && (<>
-            <Label icon="idBadge" note="chagua moja" err={attempted && cadres.length>0 && !cadreCode ? 'Chagua kada yako' : null}>
+            <Label icon="idBadge" note="chagua moja" err={attempted && !loadingCadres && cadres.length>0 && !cadreCode ? 'Chagua kada yako' : null}>
               Kada yako
             </Label>
-            <KadaPicker
-              group={isHealth ? 'Afya' : deptName}
-              options={cadreOptions.filter(c=>c.value!=='LAB_TECH_SCHOOL')}
-              value={cadreCode||null}
-              onChange={v=>{setCadreCode(v);}}
-              mfano={isHealth ? 'ANO' : 'VEO'}
-            />
+            {loadingCadres
+              ? <p className={s.hint}>Inapakia kada…</p>
+              : <KadaPicker
+                  group={isHealth ? 'Afya' : deptName}
+                  options={cadreOptions.filter(c=>c.value!=='LAB_TECH_SCHOOL')}
+                  value={cadreCode||null}
+                  onChange={v=>{setCadreCode(v);}}
+                  mfano={isHealth ? 'ANO' : 'VEO'}
+                />
+            }
           </>)}
 
           {/* ── FANI (Elimu ya Juu) ── */}
