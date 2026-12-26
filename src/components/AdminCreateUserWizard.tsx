@@ -276,6 +276,11 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
     }
   },[isSekondari]);
   useEffect(()=>{
+    if (!isSekondari || cadres.length===0) return;
+    const c = cadres.find(c=>c.level===educationLevel) || cadres.find(c=>c.level==='Secondary');
+    if (c) setCadreCode(c.code);
+  },[isSekondari, educationLevel, cadres]); // eslint-disable-line
+  useEffect(()=>{
     if (curRegion) setCurDistricts(getDistrictsByRegion(Number(curRegion)) as District[]);
     else setCurDistricts([]);
   },[curRegion]);
