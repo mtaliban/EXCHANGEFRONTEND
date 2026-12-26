@@ -73,12 +73,15 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
       });
   }, [token, setUser, logout, router]);
 
-  // Re-fetch prompt settings kila pathname inabadilika — bypass cache ili data
-  // iwe FRESH kila wakati (admin akiwasha/kuzima setting, inaathiri PAPO HAPO).
+  // Re-fetch prompt settings kila pathname/user inabadilika — bypass cache ili
+  // data iwe FRESH. user ipo kwenye deps: ikisasishwa (baada ya rehydration au
+  // getMe), effect inafyatuka upya ili watumiaji wapata prompt mara ya kwanza.
   useEffect(() => {
     if (!token || !user || isAdmin) return;
-    getNeedsPrompt(true).then(setPromptData).catch(() => {});
-  }, [token, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+    getNeedsPrompt(true).then(setPromptData).catch((e) => {
+      console.error('[prompt] getNeedsPrompt imeshindwa:', e?.response?.status, e?.message);
+    });
+  }, [token, user, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Real-time: admin akibadilisha has_match_prompt setting → modal inawaka/inazima
   // PAPO HAPO bila mtumiaji kurefresh au kubadilisha ukurasa.
@@ -87,7 +90,9 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     const handler = (e: Event) => {
       const p = (e as CustomEvent).detail;
       if (p?.setting === 'has_match_prompt') {
-        getNeedsPrompt(true).then(setPromptData).catch(() => {});
+        getNeedsPrompt(true).then(setPromptData).catch((e) => {
+          console.error('[prompt] real-time refresh imeshindwa:', e?.message);
+        });
       }
     };
     window.addEventListener('kv:settings-changed', handler);
