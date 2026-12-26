@@ -25,8 +25,9 @@ function copyFallback(text: string, done: () => void) {
 function PhoneCell({ phone }: { phone: string | undefined }) {
   const [copied, setCopied] = useState(false);
   if (!phone) return <td className="px-4 py-3 text-brand-grey-400 text-xs">—</td>;
+  const p = phone;
   function handleCopy() {
-    copyToClipboard(phone, () => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
+    copyToClipboard(p, () => { setCopied(true); setTimeout(() => setCopied(false), 2000); });
   }
   return (
     <td className="px-4 py-3">

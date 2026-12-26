@@ -14,7 +14,6 @@ import {
   extractErrorMessage,
   getCadres,
   getDepartments,
-  getDistricts,
   getFacilities,
   getFacilitiesByRegion,
   getRegions,
@@ -28,6 +27,7 @@ import {
   type Region,
   type Station,
 } from '@/lib/api';
+import { getDistrictsByRegion } from '@/lib/tzDistricts';
 import { useAuth } from '@/lib/auth';
 
 const STEP_NAMES = ['Kwanza', 'Pili', 'Tatu', 'Nne', 'Tano', 'Sita', 'Saba', 'Nane'];
@@ -479,7 +479,16 @@ export default function RegisterContent() {
     if (!ummaDept) return;
     let alive = true;
     getCadres(ummaDept.code, undefined, true)
-      .then((list) => { if (alive) setUmmaCadres(list); })
+      .then((list) => {
+        if (!alive) return;
+        // VEO → MEO → WEO kwanza, wengine kwa alfabeti
+        const TOP = ['VEO', 'MEO', 'WEO'];
+        const sorted = [
+          ...TOP.map((c) => list.find((x) => x.code === c)).filter(Boolean) as typeof list,
+          ...list.filter((x) => !TOP.includes(x.code)).sort((a, b) => a.display_name.localeCompare(b.display_name)),
+        ];
+        setUmmaCadres(sorted);
+      })
       .catch(() => {});
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -532,11 +541,7 @@ export default function RegisterContent() {
     setCurDistrict('');
     setCurFacility('');
     if (!curRegion || isWizara) { setCurDistricts([]); return; }
-    let alive = true;
-    getDistricts(Number(curRegion))
-      .then((list) => { if (alive) setCurDistricts(list); })
-      .catch(() => { if (alive) setCurDistricts([]); });
-    return () => { alive = false; };
+    setCurDistricts(getDistrictsByRegion(Number(curRegion)) as District[]);
   }, [curRegion, isWizara]);
 
   /* ── Vituo vya kituo cha sasa ── */
@@ -562,16 +567,18 @@ export default function RegisterContent() {
     return () => { alive = false; };
   }, [curRegion, curDistrict, isWizara, showFacility, category, subjectLevel]);
 
-  /* ── Wilaya za mikoa ya lengo ── */
+  /* ── Wilaya za mikoa ya lengo — static, bila API ── */
   useEffect(() => {
+    const updates: Record<number, District[]> = {};
     dests.forEach((d) => {
       const rid = Number(d.regionId);
       if (!rid || destDistricts[rid]) return;
-      getDistricts(rid)
-        .then((list) => setDestDistricts((m) => ({ ...m, [rid]: list })))
-        .catch(() => {});
+      updates[rid] = getDistrictsByRegion(rid) as District[];
     });
-  }, [dests, destDistricts]);
+    if (Object.keys(updates).length > 0) {
+      setDestDistricts((m) => ({ ...m, ...updates }));
+    }
+  }, [dests]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Vituo vya mikoa/wilaya za lengo ── */
   useEffect(() => {
