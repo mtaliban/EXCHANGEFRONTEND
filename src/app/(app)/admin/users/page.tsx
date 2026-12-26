@@ -1262,6 +1262,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [employment_sector, setEmploymentSector] = useState(user.employment_sector || '');
   const [salary_grade, setSalaryGrade] = useState(user.salary_grade || '');
   const [fani, setFani] = useState(user.fani || '');
+  const [has_match, setHasMatch] = useState(user.has_match || 'hajajibu');
   const [institution_name, setInstitutionName] = useState(user.institution_name || '');
   const [education_level, setEducationLevel] = useState(user.education_level || '');
   const [cadres, setCadres] = useState<Cadre[]>([]);
@@ -1330,6 +1331,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
         fani: fani || null,
         institution_name: institution_name || null,
         education_level: education_level || null,
+        has_match,
       };
       if (email) changes.email = email;
       if (new_password) changes.new_password = new_password;
@@ -1486,6 +1488,16 @@ function EditUserModal({ user, onClose, onSaved }: any) {
             </>
           )}
         </div>
+        {!is_admin && (
+          <div>
+            <label className="label">Hali ya Kupata Mwenzi</label>
+            <select className="input" value={has_match} onChange={(e) => setHasMatch(e.target.value)}>
+              <option value="hajajibu">Hajajibu (ataona swali)</option>
+              <option value="hajapata">Hajapata</option>
+              <option value="amepata">Amepata</option>
+            </select>
+          </div>
+        )}
         <div className="flex gap-4">
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={is_verified} onChange={(e) => setVerified(e.target.checked)} /> {t('admin.verified')}</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={is_admin} onChange={(e) => setAdmin(e.target.checked)} /> {t('admin.admin_ck')}</label>
