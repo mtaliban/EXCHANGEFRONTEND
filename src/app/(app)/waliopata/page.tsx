@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getWaliopata, getRegions, adminBulkFilterUsers } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -73,11 +73,35 @@ function ageWords(dateStr: string): string {
   const y = Math.floor(days / 365); const m = Math.floor((days % 365) / 30);
   return m > 0 ? `mwaka ${y}, miezi ${m}` : `mwaka ${y}`;
 }
-const TIME_PRESETS_W = [
-  { label: 'Leo', days: 0 }, { label: 'Wiki 1', days: 7 }, { label: 'Wiki 2', days: 14 },
-  { label: 'Mwezi 1', days: 30 }, { label: 'Miezi 2', days: 60 }, { label: 'Miezi 3', days: 90 },
-  { label: 'Miezi 6', days: 180 }, { label: 'Mwaka 1', days: 365 }, { label: 'Mwaka 2', days: 730 },
-];
+function TimeRangeInputW({ onApply, onClear, hasFilter }: { onApply: (days: number) => void; onClear: () => void; hasFilter: boolean }) {
+  const [n, setN] = React.useState('3');
+  const [unit, setUnit] = React.useState<'siku'|'wiki'|'miezi'|'mwaka'>('miezi');
+  const unitDays = { siku: 1, wiki: 7, miezi: 30, mwaka: 365 };
+  function apply() { onApply((parseInt(n) || 1) * unitDays[unit]); }
+  return (
+    <div className="flex flex-wrap items-center gap-2 mb-2">
+      <span className="text-[11px] text-brand-grey-500 font-medium">Nyuma ya</span>
+      <input type="number" min={1} max={999} value={n} onChange={(e) => setN(e.target.value)}
+        className="input text-sm w-16 text-center py-1" />
+      <select value={unit} onChange={(e) => setUnit(e.target.value as any)} className="input text-sm py-1 pr-7">
+        <option value="siku">Siku</option>
+        <option value="wiki">Wiki</option>
+        <option value="miezi">Miezi</option>
+        <option value="mwaka">Mwaka</option>
+      </select>
+      <button type="button" onClick={apply}
+        className="text-[11px] px-3 py-1 rounded-lg bg-brand-blue text-white font-semibold hover:bg-brand-blue-700 transition">
+        Tumia
+      </button>
+      {hasFilter && (
+        <button type="button" onClick={onClear}
+          className="text-[11px] px-2 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-semibold transition">
+          ✕ Futa
+        </button>
+      )}
+    </div>
+  );
+}
 function getInitials(name: string) {
   return (name || '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 }
@@ -409,28 +433,7 @@ export default function WaliopataPage() {
                 <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1.5">
                   <Calendar size={12} /> Waliojisajili — chagua kipindi
                 </label>
-                <div className="flex flex-wrap gap-1 mb-2">
-                  {TIME_PRESETS_W.map((p) => {
-                    const to = new Date().toISOString().split('T')[0];
-                    const from = p.days === 0 ? to : new Date(Date.now() - p.days * 86_400_000).toISOString().split('T')[0];
-                    const active = registeredFrom === from && registeredTo === to;
-                    return (
-                      <button key={p.label} type="button" onClick={() => applyPreset(p.days)}
-                        className={clsx('text-[10px] px-2 py-0.5 rounded-full font-semibold transition border',
-                          active ? 'bg-brand-blue text-white border-brand-blue'
-                               : 'border-brand-grey-300 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
-                        )}>
-                        {p.label}
-                      </button>
-                    );
-                  })}
-                  {(registeredFrom || registeredTo) && (
-                    <button type="button" onClick={() => { setRegisteredFrom(''); setRegisteredTo(''); setPage(1); }}
-                      className="text-[10px] px-2 py-0.5 rounded-full font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition">
-                      ✕ Futa
-                    </button>
-                  )}
-                </div>
+                <TimeRangeInputW onApply={applyPreset} onClear={() => { setRegisteredFrom(''); setRegisteredTo(''); setPage(1); }} hasFilter={!!(registeredFrom || registeredTo)} />
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia</span>
