@@ -8,8 +8,9 @@ import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
 import {
   CheckCircle2, Search, X, FileText, MapPin, ArrowRightLeft, Users,
-  Filter, Calendar, ChevronDown, ChevronUp, Loader2, Copy, Check, Phone,
+  Filter, Calendar, ChevronDown, ChevronUp, Loader2, Copy, Check, Phone, RotateCcw,
 } from 'lucide-react';
+import { adminResetAmepata } from '@/lib/api';
 import clsx from 'clsx';
 
 /* ── Types ───────────────────────────────────────── */
@@ -102,6 +103,7 @@ export default function WaliopataPage() {
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [txtLoading, setTxtLoading] = useState(false);
+  const [resetting, setResetting] = useState<string | null>(null);
 
   /* Vichujio kuu (kama matangazo) */
   const [audience, setAudience] = useState('');
@@ -207,6 +209,25 @@ export default function WaliopataPage() {
     } catch { /* puuza */ } finally { setTxtLoading(false); }
   }
 
+  async function resetOne(userId: string) {
+    setResetting(userId);
+    try {
+      await adminResetAmepata([userId]);
+      setUsers((prev) => prev.filter((u) => u.user_id !== userId));
+      setTotal((n) => Math.max(0, n - 1));
+    } catch { /* puuza */ } finally { setResetting(null); }
+  }
+
+  async function resetAll() {
+    if (!confirm(`Rudisha watumiaji wote ${total} kuwa hawajapata?`)) return;
+    setResetting('all');
+    try {
+      await adminResetAmepata([]);
+      setUsers([]);
+      setTotal(0);
+    } catch { /* puuza */ } finally { setResetting(null); }
+  }
+
   function pageNumbers() {
     const nums: number[] = [];
     for (let i = Math.max(1, page - 2); i <= Math.min(pages, page + 2); i++) nums.push(i);
@@ -236,6 +257,13 @@ export default function WaliopataPage() {
             {txtLoading ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
             Pakua TXT
           </button>
+          {me?.is_admin && (
+            <button onClick={resetAll} disabled={resetting === 'all' || loading || total === 0}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 disabled:opacity-50 transition">
+              {resetting === 'all' ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
+              Rudisha Wote Hawajapata
+            </button>
+          )}
         </div>
       </div>
 
@@ -385,7 +413,15 @@ export default function WaliopataPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 print:grid-cols-2 print:gap-2">
-            {users.map((u) => <WaliopataCard key={u.user_id} user={u} />)}
+            {users.map((u) => (
+              <WaliopataCard
+                key={u.user_id}
+                user={u}
+                isAdmin={!!me?.is_admin}
+                onReset={() => resetOne(u.user_id)}
+                isResetting={resetting === u.user_id}
+              />
+            ))}
           </div>
 
           {pages > 1 && (
@@ -421,7 +457,7 @@ function copyFallback(text: string, done: () => void) {
 }
 
 /* ═══ WaliopataCard ════════════════════════════════ */
-function WaliopataCard({ user: u }: { user: any }) {
+function WaliopataCard({ user: u, isAdmin, onReset, isResetting }: { user: any; isAdmin?: boolean; onReset?: () => void; isResetting?: boolean }) {
   const initials = getInitials(u.full_name);
   const st = u.current_station || {};
   const [copied, setCopied] = useState(false);
@@ -513,6 +549,14 @@ function WaliopataCard({ user: u }: { user: any }) {
           )}>
           {copied ? <Check size={12} /> : <Copy size={12} />}
           {copied ? 'Imenakiliwa!' : u.phone_primary}
+        </button>
+      )}
+
+      {isAdmin && (
+        <button type="button" onClick={onReset} disabled={isResetting}
+          className="inline-flex items-center gap-1.5 w-full justify-center text-[11px] px-2.5 py-1.5 rounded-xl bg-orange-50 text-orange-700 font-semibold border border-orange-200 hover:bg-orange-100 disabled:opacity-40 transition">
+          {isResetting ? <Loader2 size={10} className="animate-spin" /> : <RotateCcw size={10} />}
+          Rudisha Hawajapata
         </button>
       )}
     </div>
