@@ -1534,7 +1534,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
               <div className="col-span-2">
                 <label className="label">Hali ya Mechi (has_match)</label>
                 <select className="input" value={has_match} onChange={(e) => setHasMatch(e.target.value)}>
-                  <option value="">— Haijawekwa —</option>
+                  <option value="">—</option>
                   <option value="amepata">✅ Amepata Mwenzi</option>
                   <option value="hajapata">⏳ Hajapata</option>
                 </select>
