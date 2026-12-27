@@ -3,12 +3,15 @@
 import { useEffect, useState } from 'react';
 import {
   getCadres,
-  getHigherEdInstitutions,
   getVetaTrades,
   type Cadre,
-  type HigherEdInstitution,
   type VetaTrade,
 } from '@/lib/api';
+import {
+  TCU, NACTVET, VETA,
+  getInstByMkoa, MIKOA_TCU, MIKOA_NACTVET, MIKOA_VETA,
+  type Inst,
+} from '@/data/institutions';
 import { useT } from '@/lib/i18n';
 import StepTitle from './StepTitle';
 import InlineError from './InlineError';
@@ -25,15 +28,16 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
   const category: string = initial.category || '';
   const isNactvet = category === 'nactvet';
 
-  const [institutions, setInstitutions] = useState<HigherEdInstitution[]>([]);
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [vetaTrades, setVetaTrades] = useState<VetaTrade[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [selectedMkoa, setSelectedMkoa] = useState<string>(initial.institution_mkoa || '');
   const [institutionCode, setInstitutionCode] = useState<string>(initial.institution_code || '');
   const [institutionName, setInstitutionName] = useState<string>(initial.institution_name || '');
-  // For NACTVET: cadre picked here overrides what Step2Cadre set.
-  // For TCU/VETA: cadre_code from Step2Cadre is used to auto-fill grade.
+  const [kingineText, setKingineText] = useState<string>(
+    initial.institution_code === 'KINGINE' ? (initial.institution_name || '') : ''
+  );
   const [nactvetCadreCode, setNactvetCadreCode] = useState<string>(
     isNactvet ? (initial.nactvet_cadre_code || initial.cadre_code || '') : ''
   );
@@ -44,19 +48,17 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
   const [instErr, setInstErr] = useState<string | null>(null);
   const [cadreErr, setCadreErr] = useState<string | null>(null);
 
-  const selectedInst = institutions.find((i) => i.code === institutionCode);
-  const nactvetCategory: string | undefined = isNactvet
-    ? selectedInst?.nactvet_category || undefined
-    : undefined;
+  // Static institution list derived from category
+  const instList: Inst[] = category === 'tcu' ? TCU : category === 'nactvet' ? NACTVET : category === 'veta' ? VETA : [];
+  const mikoa: string[] = category === 'tcu' ? MIKOA_TCU : category === 'nactvet' ? MIKOA_NACTVET : category === 'veta' ? MIKOA_VETA : [];
+  const filteredInsts: Inst[] = selectedMkoa ? getInstByMkoa(instList, selectedMkoa) : [];
 
-  // Load institutions + supporting data on mount
+  // Load cadres and veta trades (institutions come from static data, not API)
   useEffect(() => {
     if (!category) { setLoading(false); return; }
     setLoading(true);
-    const p1 = getHigherEdInstitutions(category, undefined, true).then(setInstitutions);
-    const p2 = category === 'veta' ? getVetaTrades(true).then(setVetaTrades) : Promise.resolve();
-    // For TCU/VETA: pre-load cadres so we can resolve salary_grade from cadre_code
-    const p3 = !isNactvet
+    const p1 = category === 'veta' ? getVetaTrades(true).then(setVetaTrades) : Promise.resolve();
+    const p2 = !isNactvet
       ? getCadres(category, undefined, true).then((list) => {
           setCadres(list);
           if (initial.cadre_code) {
@@ -65,25 +67,37 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
           }
         })
       : Promise.resolve();
-    Promise.all([p1, p2, p3]).finally(() => setLoading(false));
+    Promise.all([p1, p2]).finally(() => setLoading(false));
   }, [category]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // For NACTVET: reload cadres when institution's nactvet_category is known
+  // For NACTVET: load all cadres when an institution is selected
   useEffect(() => {
     if (!isNactvet) return;
-    if (!nactvetCategory) { setCadres([]); return; }
-    getCadres(category, undefined, true, nactvetCategory).then(setCadres);
-  }, [nactvetCategory]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!institutionCode || institutionCode === 'KINGINE') { setCadres([]); return; }
+    getCadres(category, undefined, true).then(setCadres);
+  }, [institutionCode]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function handleMkoaChange(mkoa: string) {
+    setSelectedMkoa(mkoa);
+    setInstitutionCode('');
+    setInstitutionName('');
+    setKingineText('');
+    setInstErr(null);
+    if (isNactvet) { setNactvetCadreCode(''); setSalaryGrade(''); }
+  }
 
   function handleInstitutionChange(code: string) {
-    const inst = institutions.find((i) => i.code === code);
     setInstitutionCode(code);
-    setInstitutionName(inst?.name || '');
-    setInstErr(null);
-    if (isNactvet) {
-      setNactvetCadreCode('');
-      setSalaryGrade('');
+    if (code === 'KINGINE') {
+      setInstitutionName('');
+      setKingineText('');
+    } else {
+      const inst = filteredInsts.find((i) => i.code === code);
+      setInstitutionName(inst?.name || '');
+      setKingineText('');
     }
+    setInstErr(null);
+    if (isNactvet) { setNactvetCadreCode(''); setSalaryGrade(''); }
   }
 
   function handleNactvetCadreChange(code: string) {
@@ -95,8 +109,9 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
 
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
+    const finalName = institutionCode === 'KINGINE' ? kingineText.trim() : institutionName.trim();
     let err = false;
-    if (!institutionName.trim()) { setInstErr('Tafadhali chagua taasisi'); err = true; }
+    if (!finalName) { setInstErr('Tafadhali chagua au andika jina la taasisi'); err = true; }
     else setInstErr(null);
     if (isNactvet && cadres.length > 0 && !nactvetCadreCode) {
       setCadreErr('Tafadhali chagua cheo'); err = true;
@@ -104,8 +119,9 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
     if (err) return;
 
     const result: any = {
-      institution_name: institutionName.trim(),
+      institution_name: finalName,
       institution_code: institutionCode,
+      institution_mkoa: selectedMkoa,
     };
     if (salaryGrade) result.salary_grade = salaryGrade;
     if (fani.trim() || faniCode) result.fani = fani.trim() || faniCode;
@@ -132,8 +148,8 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
   }
 
   const instLabel =
-    category === 'tcu'    ? 'Chuo Kikuu' :
-    category === 'veta'   ? 'Chuo cha VETA' :
+    category === 'tcu'  ? 'Chuo Kikuu' :
+    category === 'veta' ? 'Chuo cha VETA' :
     'Taasisi (NACTVET / TTC / Hospitali ya Mafunzo)';
 
   const inheritedCadre = !isNactvet ? cadres.find((c) => c.code === initial.cadre_code) : undefined;
@@ -145,45 +161,75 @@ export default function Step2dElimuJuu({ initial, onBack, onNext }: Props) {
         <p className="text-sm text-brand-grey-500">Jaza maelezo ya taasisi na cheo chako.</p>
       </div>
 
-      {/* Institution selector */}
+      {/* Mkoa selector */}
       <div>
-        <label className="label">{instLabel}</label>
+        <label className="label">Mkoa wa Taasisi</label>
         <select
-          className={`input ${instErr ? 'is-error' : ''}`}
-          value={institutionCode}
-          onChange={(e) => handleInstitutionChange(e.target.value)}
+          className="input"
+          value={selectedMkoa}
+          onChange={(e) => handleMkoaChange(e.target.value)}
         >
-          <option value="">-- Chagua Taasisi --</option>
-          {institutions.map((inst) => (
-            <option key={inst.code} value={inst.code}>{inst.name}</option>
+          <option value="">-- Chagua Mkoa --</option>
+          {mikoa.map((m) => (
+            <option key={m} value={m}>{m}</option>
           ))}
         </select>
-        <InlineError message={instErr} />
       </div>
 
-      {/* NACTVET: cheo selector filtered by institution's nactvet_category */}
-      {isNactvet && institutionCode && (
-        nactvetCategory ? (
-          cadres.length > 0 ? (
-            <div>
-              <label className="label">Cheo / Hadhi ya Kazi</label>
-              <select
-                className={`input ${cadreErr ? 'is-error' : ''}`}
-                value={nactvetCadreCode}
-                onChange={(e) => handleNactvetCadreChange(e.target.value)}
-              >
-                <option value="">-- Chagua Cheo --</option>
-                {cadres.map((c) => (
-                  <option key={c.code} value={c.code}>{c.display_name}</option>
-                ))}
-              </select>
-              <InlineError message={cadreErr} />
-            </div>
-          ) : (
-            <p className="text-xs text-amber-600 py-1">Makada ya kategoria hii bado hayajawekwa.</p>
-          )
+      {/* Institution selector — shown after mkoa is picked */}
+      {selectedMkoa && (
+        <div>
+          <label className="label">{instLabel}</label>
+          <select
+            className={`input ${instErr ? 'is-error' : ''}`}
+            value={institutionCode}
+            onChange={(e) => handleInstitutionChange(e.target.value)}
+          >
+            <option value="">-- Chagua Taasisi --</option>
+            {filteredInsts.map((inst) => (
+              <option key={inst.code} value={inst.code}>{inst.name}</option>
+            ))}
+            <option value="KINGINE">Kingine (andika jina la chuo)</option>
+          </select>
+          <InlineError message={institutionCode !== 'KINGINE' ? instErr : null} />
+        </div>
+      )}
+
+      {/* Free-text input when "Kingine" is selected */}
+      {institutionCode === 'KINGINE' && (
+        <div>
+          <label className="label">Jina la Taasisi</label>
+          <input
+            type="text"
+            className={`input ${instErr ? 'is-error' : ''}`}
+            placeholder="Andika jina la chuo chako"
+            value={kingineText}
+            onChange={(e) => { setKingineText(e.target.value); setInstErr(null); }}
+            maxLength={120}
+          />
+          <InlineError message={instErr} />
+        </div>
+      )}
+
+      {/* NACTVET: cheo selector */}
+      {isNactvet && institutionCode && institutionCode !== 'KINGINE' && (
+        cadres.length > 0 ? (
+          <div>
+            <label className="label">Cheo / Hadhi ya Kazi</label>
+            <select
+              className={`input ${cadreErr ? 'is-error' : ''}`}
+              value={nactvetCadreCode}
+              onChange={(e) => handleNactvetCadreChange(e.target.value)}
+            >
+              <option value="">-- Chagua Cheo --</option>
+              {cadres.map((c) => (
+                <option key={c.code} value={c.code}>{c.display_name}</option>
+              ))}
+            </select>
+            <InlineError message={cadreErr} />
+          </div>
         ) : (
-          <p className="text-xs text-amber-600 py-1">Taasisi hii haina kategoria (admin aongeze).</p>
+          <p className="text-xs text-amber-600 py-1">Makada ya taasisi hii bado hayajawekwa.</p>
         )
       )}
 

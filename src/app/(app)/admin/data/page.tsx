@@ -16,8 +16,9 @@ import { askConfirm } from '@/components/confirm';
 import Spinner from '@/components/Spinner';
 import { emitDataChanged } from '@/lib/api';
 import { Eye, Pencil, Trash2, UserX, Database } from 'lucide-react';
+import { TCU, NACTVET, VETA, getInstByMkoa, MIKOA_TCU, MIKOA_NACTVET, MIKOA_VETA } from '@/data/institutions';
 
-type Tab = 'departments' | 'subjects' | 'cadres' | 'regions' | 'districts' | 'facilities' | 'salary_grades';
+type Tab = 'departments' | 'subjects' | 'cadres' | 'regions' | 'districts' | 'facilities' | 'salary_grades' | 'vituo';
 
 /** Pata ujumbe wa kosa la API (ikiwa lipo) — modal isiwe "inabaki inaload". */
 async function errText(e: any): Promise<string> {
@@ -133,7 +134,7 @@ export default function AdminDataPage() {
       )}
 
       <div className="flex border-b border-brand-grey-200 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
-        {(['departments', 'subjects', 'cadres', 'salary_grades', 'regions', 'districts', 'facilities'] as Tab[]).map((tb) => (
+        {(['departments', 'subjects', 'cadres', 'salary_grades', 'regions', 'districts', 'facilities', 'vituo'] as Tab[]).map((tb) => (
           <button key={tb} onClick={() => setTab(tb)}
             className={`px-3 py-2 text-xs md:text-sm font-semibold border-b-2 transition whitespace-nowrap flex-shrink-0 ${tab === tb ? 'border-brand-blue text-brand-blue' : 'border-transparent text-brand-grey-500 hover:text-brand-grey-900'}`}>
             {tb === 'departments' ? t('data.departments')
@@ -142,6 +143,7 @@ export default function AdminDataPage() {
               : tb === 'salary_grades' ? 'Ngazi za Mshahara'
               : tb === 'regions' ? t('data.regions')
               : tb === 'districts' ? t('data.districts')
+              : tb === 'vituo' ? 'Vituo vya Elimu'
               : t('data.facilities')}
           </button>
         ))}
@@ -154,6 +156,7 @@ export default function AdminDataPage() {
       {tab === 'regions' && <RegionsTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
       {tab === 'districts' && <DistrictsTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
       {tab === 'facilities' && <FacilitiesTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
+      {tab === 'vituo' && <VituoTab />}
     </div>
   );
 }
@@ -1414,5 +1417,106 @@ function SalaryGradeModal({ initial, isNew, onClose, onSaved }: { initial: any; 
         <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} disabled={busy} placeholder="TGTS A" />
       </div>
     </ModalShell>
+  );
+}
+
+/* ─── VituoTab ─── */
+
+type VituoCategory = 'tcu' | 'nactvet' | 'veta';
+
+const VITUO_LISTS = { tcu: TCU, nactvet: NACTVET, veta: VETA };
+const VITUO_MIKOA = { tcu: MIKOA_TCU, nactvet: MIKOA_NACTVET, veta: MIKOA_VETA };
+const VITUO_LABELS: Record<VituoCategory, string> = {
+  tcu: 'TCU — Vyuo Vikuu',
+  nactvet: 'NACTVET — Vyuo vya Kati',
+  veta: 'VETA — Ufundi Stadi',
+};
+
+function VituoTab() {
+  const [cat, setCat] = useState<VituoCategory>('tcu');
+  const [filterMkoa, setFilterMkoa] = useState('');
+  const [search, setSearch] = useState('');
+
+  const list = VITUO_LISTS[cat];
+  const mikoa = VITUO_MIKOA[cat];
+
+  const visible = list.filter((inst) => {
+    if (filterMkoa && inst.mkoa !== filterMkoa) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      return inst.name.toLowerCase().includes(q) || inst.code.toLowerCase().includes(q) || inst.mkoa.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  // Group visible by mkoa
+  const grouped: Record<string, typeof list> = {};
+  for (const inst of visible) {
+    if (!grouped[inst.mkoa]) grouped[inst.mkoa] = [];
+    grouped[inst.mkoa].push(inst);
+  }
+  const groupedMikoa = Object.keys(grouped).sort();
+
+  return (
+    <div className="space-y-4">
+      {/* Category tabs */}
+      <div className="flex gap-2 flex-wrap">
+        {(['tcu', 'nactvet', 'veta'] as VituoCategory[]).map((c) => (
+          <button key={c} onClick={() => { setCat(c); setFilterMkoa(''); setSearch(''); }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${cat === c ? 'bg-brand-blue text-white border-brand-blue' : 'bg-white border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue hover:text-brand-blue'}`}>
+            {VITUO_LABELS[c]}
+            <span className="ml-1.5 text-[10px] opacity-70">({VITUO_LISTS[c].length})</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="flex gap-2 flex-wrap">
+        <select
+          className="input w-auto text-sm"
+          value={filterMkoa}
+          onChange={(e) => setFilterMkoa(e.target.value)}
+        >
+          <option value="">Mikoa yote</option>
+          {mikoa.map((m) => (
+            <option key={m} value={m}>{m}</option>
+          ))}
+        </select>
+        <input
+          type="text"
+          className="input flex-1 min-w-[180px] text-sm"
+          placeholder="Tafuta jina au msimbo..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <span className="self-center text-xs text-brand-grey-400">{visible.length} vituo</span>
+      </div>
+
+      {/* Grouped list */}
+      {groupedMikoa.length === 0 ? (
+        <p className="text-sm text-brand-grey-400 py-4 text-center">Hakuna vituo vilivyopatikana.</p>
+      ) : (
+        <div className="space-y-4">
+          {groupedMikoa.map((mkoa) => (
+            <div key={mkoa} className="border border-brand-grey-100 rounded-xl overflow-hidden">
+              <div className="bg-brand-grey-50 px-4 py-2 flex items-center justify-between">
+                <span className="text-sm font-semibold text-brand-grey-700">{mkoa}</span>
+                <span className="text-xs text-brand-grey-400">{grouped[mkoa].length} vituo</span>
+              </div>
+              <table className="w-full text-sm">
+                <tbody className="divide-y divide-brand-grey-50">
+                  {grouped[mkoa].map((inst) => (
+                    <tr key={inst.code} className="hover:bg-brand-grey-50">
+                      <td className="px-4 py-2 font-mono text-xs text-brand-grey-400 w-28 shrink-0">{inst.code}</td>
+                      <td className="px-4 py-2 text-brand-grey-800">{inst.name}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
