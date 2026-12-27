@@ -125,7 +125,7 @@ export default function AdminPage() {
   const lastEvent = useRef(0);
   // Filters za Statistics — zinabofya/zinabadilika → data inajirefresh PAPO HAPO
   // (event-driven, bila refresh page). Filter hizi zinatumwa kwenye /admin/reports.
-  const [filters, setFilters] = useState<{ region: string; level: string; category: string; employment_sector_filter: string; cadre_codes_filter: string }>({ region: '', level: '', category: '', employment_sector_filter: '', cadre_codes_filter: '' });
+  const [filters, setFilters] = useState<{ region: string; category: string; employment_sector_filter: string; cadre_codes_filter: string }>({ region: '', category: '', employment_sector_filter: '', cadre_codes_filter: '' });
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
 
@@ -277,16 +277,15 @@ function RecentActivity() {
 /** Takwimu kuu: mikoa (wako + wanaohamia), wilaya, idara, kada, michango. */
 function Overview({ stats, reports, filters, onFilters }: {
   stats: any; reports: any;
-  filters: { region: string; level: string; category: string; employment_sector_filter: string; cadre_codes_filter: string };
+  filters: { region: string; category: string; employment_sector_filter: string; cadre_codes_filter: string };
   onFilters: (f: Partial<typeof filters>) => void;
 }) {
   const t = useT();
   const [departments, setDepartments] = useState<any[]>([]);
   const [subOpt, setSubOpt] = useState<SubOptSt | null>(null);
   const [showExtraFilters, setShowExtraFilters] = useState(false);
-  const { region, level, category } = filters;
+  const { region, category } = filters;
   const setRegion = (v: string) => onFilters({ region: v });
-  const setLevel = (v: string) => onFilters({ level: v });
 
   function pickCategory(v: string) {
     setSubOpt(null);
@@ -372,7 +371,7 @@ function Overview({ stats, reports, filters, onFilters }: {
     .filter((s: any) => s.to === toRegion)
     .sort((a: any, b: any) => b.count - a.count);
 
-  const hasExtraFilters = !!(region || level);
+  const hasExtraFilters = !!region;
 
   return (
     <div className="space-y-4">
@@ -427,30 +426,18 @@ function Overview({ stats, reports, filters, onFilters }: {
             className="w-full flex items-center justify-between px-3 py-2.5 bg-brand-grey-50 hover:bg-brand-grey-100 transition text-sm font-semibold text-brand-grey-700">
             <span className="flex items-center gap-2">
               <Filter size={14} className={hasExtraFilters ? 'text-brand-blue' : 'text-brand-grey-400'} />
-              Vichujio vya Ziada (Mkoa / Ngazi)
+              Vichujio vya Ziada (Mkoa)
               {hasExtraFilters && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-brand-blue text-white font-bold">ipo</span>}
             </span>
             {showExtraFilters ? <ChevronUp size={14} className="text-brand-grey-400" /> : <ChevronDown size={14} className="text-brand-grey-400" />}
           </button>
           {showExtraFilters && (
-            <div className="p-3 space-y-3 border-t border-brand-grey-200">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">Mkoa</label>
-                  <select className="input w-full" value={region} onChange={(e) => setRegion(e.target.value)}>
-                    <option value="">{t('admin.filter_all_regions')}</option>
-                    {allRegions.map((r) => <option key={r} value={r}>{r}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">Ngazi (Elimu)</label>
-                  <select className="input w-full" value={level} onChange={(e) => setLevel(e.target.value)}>
-                    <option value="">{t('admin.filter_all_levels')}</option>
-                    <option value="Primary">Primary (Msingi)</option>
-                    <option value="Secondary">Secondary (Sekondari)</option>
-                  </select>
-                </div>
-              </div>
+            <div className="p-3 border-t border-brand-grey-200">
+              <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider block mb-1">Mkoa</label>
+              <select className="input w-full" value={region} onChange={(e) => setRegion(e.target.value)}>
+                <option value="">{t('admin.filter_all_regions')}</option>
+                {allRegions.map((r) => <option key={r} value={r}>{r}</option>)}
+              </select>
             </div>
           )}
         </div>
