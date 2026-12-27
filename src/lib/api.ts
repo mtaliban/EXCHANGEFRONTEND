@@ -618,6 +618,10 @@ export const adminBulkUsers = (user_ids: string[], action: 'delete' | 'disable' 
   client.post<{ ok: boolean; action: string; processed: number; skipped_admin: number }>(
     `${ADMIN}/admin/users/bulk`, { user_ids, action }
   ).then((r) => r.data);
+export const adminBulkFilterUsers = (body: { action: 'delete' | 'disable' | 'enable' | 'mark_amepata'; registered_from?: string; registered_to?: string; category?: string; cadre_codes_filter?: string; employment_sector_filter?: string; has_match_filter?: string; is_verified_filter?: boolean; region_id?: number; district_id?: number; q?: string }) =>
+  client.post<{ ok: boolean; action: string; processed: number; skipped_admin: number }>(
+    `${ADMIN}/admin/users/bulk-filter`, body
+  ).then((r) => r.data);
 export const adminMigrateDefaultNames = () =>
   client.post<{ ok: boolean; updated: number; message: string }>(
     `${ADMIN}/admin/users/migrate-default-names`

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';import { adminUsers, adminUpdateUser, adminDeleteUser, adminBulkUsers, adminGrant, adminRevoke,
+import { useEffect, useMemo, useRef, useState } from 'react';import { adminUsers, adminUpdateUser, adminDeleteUser, adminBulkUsers, adminBulkFilterUsers, adminGrant, adminRevoke,
   adminCreateUser, adminMigrateDefaultNames, adminCleanupDepartments, adminTrashList, adminTrashRestore, adminTrashPurge, adminTrashPurgeBulk, adminTrashRestoreBulk,
   getRegions, getFacilities, getCadres, getDepartments, getSubjects,
   getEducationLevels,
@@ -144,6 +144,7 @@ export default function AdminUsersPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkFilterBusy, setBulkFilterBusy] = useState(false);
   const [showTrash, setShowTrash] = useState(false);
   const [trash, setTrash] = useState<any[]>([]);
   const [trashTotal, setTrashTotal] = useState(0);
@@ -308,6 +309,39 @@ export default function AdminUsersPage() {
       setMessage(extractErrorMessage(e, t('admin.failed')));
     } finally { setBulkBusy(false); }
     setTimeout(() => setMessage(null), 5000);
+  }
+
+  async function bulkFilter(action: 'delete' | 'disable' | 'enable' | 'mark_amepata') {
+    const label = action === 'delete' ? 'Futa' : action === 'disable' ? 'Suspend' : action === 'enable' ? 'Activate' : 'Weka Amepata';
+    const count = data?.total ?? 0;
+    const ok = await askConfirm({
+      title: `${label} watumiaji WOTE ${count} wanaofaa filters za sasa?`,
+      message: `Kitendo hiki kitaathiri watumiaji ${count} wanaoonekana sasa. Endelea?`,
+      danger: action === 'delete',
+    });
+    if (!ok) return;
+    setBulkFilterBusy(true);
+    try {
+      const body: { action: typeof action; category?: string; cadre_codes_filter?: string; employment_sector_filter?: string; has_match_filter?: string; is_verified_filter?: boolean; registered_from?: string; registered_to?: string; region_id?: number; district_id?: number; q?: string } = { action };
+      if (category) body.category = category;
+      if (subOpt?.type === 'cadres' && subOpt.values.length) body.cadre_codes_filter = subOpt.values.join(',');
+      if (subOpt?.type === 'sector' && subOpt.value) body.employment_sector_filter = subOpt.value;
+      if (hasMatchFilter) body.has_match_filter = hasMatchFilter;
+      if (isVerifiedFilter !== '') body.is_verified_filter = isVerifiedFilter === 'true';
+      if (registeredFrom) body.registered_from = registeredFrom;
+      if (registeredTo) body.registered_to = registeredTo;
+      if (regionFilter) body.region_id = Number(regionFilter);
+      if (districtFilter) body.district_id = Number(districtFilter);
+      if (q) body.q = q;
+      const r = await adminBulkFilterUsers(body);
+      setMessage(`${label}: watu ${r.processed} wamefanyiwa kitendo${r.skipped_admin ? ` — ${r.skipped_admin} admin walirukwa` : ''}`);
+      load(true);
+    } catch (e: any) {
+      setMessage(`Hitilafu: ${e?.response?.data?.detail || 'Imeshindwa'}`);
+    } finally {
+      setBulkFilterBusy(false);
+    }
+    setTimeout(() => setMessage(null), 7000);
   }
 
   async function toggleAdmin(u: any) {
@@ -601,6 +635,34 @@ export default function AdminUsersPage() {
                   )}
                 </div>
               </div>
+
+              {/* Tarehe ya mtumiaji wa zamani zaidi */}
+              {data && (
+                <div className="text-[11px] text-brand-grey-500 bg-brand-grey-50 rounded-lg px-2.5 py-2">
+                  📅 DB: <span className="font-semibold">{data.oldest_created_at ? new Date(data.oldest_created_at).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}</span> hadi <span className="font-semibold">{data.newest_created_at ? new Date(data.newest_created_at).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}</span>
+                </div>
+              )}
+
+              {/* Bulk actions kwa WOTE wanaofaa filters */}
+              <div className="border-t border-orange-100 pt-2">
+                <div className="text-[11px] font-semibold text-orange-700 mb-1.5">
+                  ⚡ Fanya kwa Wote ({data?.total ?? 0}) wanaofaa:
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <button onClick={() => bulkFilter('mark_amepata')} disabled={bulkFilterBusy || (data?.total ?? 0) === 0}
+                    className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold disabled:opacity-40">
+                    ✅ Weka Amepata ({data?.total ?? 0})
+                  </button>
+                  <button onClick={() => bulkFilter('disable')} disabled={bulkFilterBusy || (data?.total ?? 0) === 0}
+                    className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 font-semibold disabled:opacity-40">
+                    ⏸ Suspend ({data?.total ?? 0})
+                  </button>
+                  <button onClick={() => bulkFilter('delete')} disabled={bulkFilterBusy || (data?.total ?? 0) === 0}
+                    className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold disabled:opacity-40">
+                    🗑 Futa Wote ({data?.total ?? 0})
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -629,6 +691,9 @@ export default function AdminUsersPage() {
                 <a href={`tel:${u.phone_primary}`} className="text-xs text-brand-blue font-semibold">
                   {u.phone_primary}
                 </a>
+                {u.created_at && (
+                  <div className="text-[10px] text-brand-grey-400 mt-0.5">{conversationTime(u.created_at)}</div>
+                )}
               </div>
               {/* Malipo badge — pembeni mwa jina, si kwenye safu ya badges */}
               {u.is_verified
@@ -745,7 +810,10 @@ export default function AdminUsersPage() {
                     {u.is_admin && <ShieldCheck size={13} className="text-brand-blue flex-shrink-0" />}
                   </span>
                 </td>
-                <td className="px-3 py-2 text-brand-blue">{u.phone_primary}</td>
+                <td className="px-3 py-2 text-brand-blue">
+                  <div>{u.phone_primary}</div>
+                  {u.created_at && <div className="text-[10px] text-brand-grey-400">{conversationTime(u.created_at)}</div>}
+                </td>
                 <td className="px-3 py-2 text-xs"><span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-blue-50 text-brand-blue-700 font-semibold"><BookOpen size={10} />{u.cadre_code}</span></td>
                 <td className="px-3 py-2 text-xs">{u.current_station?.region_name}</td>
                 <td className="px-3 py-2">

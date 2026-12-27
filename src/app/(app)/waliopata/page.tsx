@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getWaliopata, getRegions } from '@/lib/api';
+import { getWaliopata, getRegions, adminBulkFilterUsers } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useT } from '@/lib/i18n';
 import Spinner from '@/components/Spinner';
@@ -104,6 +104,8 @@ export default function WaliopataPage() {
   const [loading, setLoading] = useState(true);
   const [txtLoading, setTxtLoading] = useState(false);
   const [resetting, setResetting] = useState<string | null>(null);
+  const [bulkFilterBusy, setBulkFilterBusy] = useState(false);
+  const [bulkFilterMsg, setBulkFilterMsg] = useState<string | null>(null);
 
   /* Vichujio kuu (kama matangazo) */
   const [audience, setAudience] = useState('');
@@ -228,6 +230,31 @@ export default function WaliopataPage() {
     } catch { /* puuza */ } finally { setResetting(null); }
   }
 
+  async function bulkFilterAmepata() {
+    if (!confirm(`Weka Amepata watumiaji WOTE ${total} wanaofaa filters za sasa? Endelea?`)) return;
+    setBulkFilterBusy(true);
+    setBulkFilterMsg(null);
+    try {
+      const body: { action: 'mark_amepata'; category?: string; cadre_codes_filter?: string; employment_sector_filter?: string; registered_from?: string; registered_to?: string; is_verified_filter?: boolean; region_id?: number; q?: string; has_match_filter?: string } = { action: 'mark_amepata' };
+      if (audience) body.category = audience;
+      if (subOpt?.type === 'cadres' && subOpt.values?.length > 0) body.cadre_codes_filter = subOpt.values.join(',');
+      if (subOpt?.type === 'sector' && subOpt.value) body.employment_sector_filter = subOpt.value;
+      if (registeredFrom) body.registered_from = registeredFrom;
+      if (registeredTo) body.registered_to = registeredTo;
+      if (isVerifiedFilter !== '') body.is_verified_filter = isVerifiedFilter === 'true';
+      if (regionId) body.region_id = regionId;
+      if (q.trim()) body.q = q.trim();
+      const r = await adminBulkFilterUsers(body);
+      setBulkFilterMsg(`Weka Amepata: watu ${r.processed} wamefanyiwa kitendo${r.skipped_admin ? ` — ${r.skipped_admin} admin walirukwa` : ''}`);
+      load(1);
+    } catch (e: any) {
+      setBulkFilterMsg(`Hitilafu: ${e?.response?.data?.detail || 'Imeshindwa'}`);
+    } finally {
+      setBulkFilterBusy(false);
+      setTimeout(() => setBulkFilterMsg(null), 7000);
+    }
+  }
+
   function pageNumbers() {
     const nums: number[] = [];
     for (let i = Math.max(1, page - 2); i <= Math.min(pages, page + 2); i++) nums.push(i);
@@ -264,8 +291,21 @@ export default function WaliopataPage() {
               Rudisha Wote Hawajapata
             </button>
           )}
+          {me?.is_admin && total > 0 && (
+            <button onClick={bulkFilterAmepata} disabled={bulkFilterBusy || loading}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 disabled:opacity-50 transition">
+              {bulkFilterBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+              Weka Amepata Wote Wanaofaa ({total})
+            </button>
+          )}
         </div>
       </div>
+
+      {bulkFilterMsg && (
+        <div className="rounded-xl px-4 py-2.5 text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          {bulkFilterMsg}
+        </div>
+      )}
 
       {/* ═══ Filters — kama matangazo ═══ */}
       <div className="bg-white rounded-2xl border border-brand-grey-200 p-4 space-y-3 shadow-sm print:hidden">
