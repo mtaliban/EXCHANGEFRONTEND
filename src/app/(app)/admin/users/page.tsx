@@ -1525,7 +1525,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                     </div>
                   ))}
                   {dests.length === 0 && (
-                    <p className="text-xs text-brand-grey-400 italic">Hakuna mahali — bonyeza "+ Ongeza Mkoa" kuongeza</p>
+                    <p className="text-xs text-brand-grey-400 italic">Hakuna mahali — bonyeza &ldquo;+ Ongeza Mkoa&rdquo; kuongeza</p>
                   )}
                 </div>
               </div>
