@@ -37,7 +37,7 @@ const CADRE_LABELS: Record<string, string> = {
   'ANO': 'Msaidizi wa Ugojaji (ANO)', 'HA': 'Msaidizi wa Afya (HA)', 'MA': 'Msaidizi wa Matibabu (MA)',
   'LAB_TECH_1': 'Lab Technologist I', 'LAB_TECH_2': 'Lab Technologist II',
   'LAB_SCI_2': 'Lab Scientist II', 'LAB_ASST': 'Msaidizi wa Maabara',
-  'LAB_TECH_SCHOOL': 'Lab Technician (Sekondari)',
+  'LAB_TECH_SCHOOL': 'Lab Technician',
   'MALT': 'Medical Lab Technologist',
   'SR_LAB_ASST': 'Msaidizi Mkuu wa Maabara', 'PHARM_2': 'Dawa (Pharmacist II)',
   'MED_SPECIALIST': 'Daktari Bingwa', 'DENTAL_SPECIALIST': 'Daktari wa Meno (Bingwa)',
