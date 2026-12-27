@@ -449,7 +449,15 @@ export default function WaliopataPage() {
                     total === 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-brand-grey-50 text-brand-grey-600'
                   )}>
                     {total === 0 ? (
-                      <>⚠️ Hakuna waliopata wa kipindi hiki.{globalOldest && <> Wa zamani zaidi: <span className="font-bold">{ageWords(globalOldest)}</span> ({new Date(globalOldest).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short' })})</>}</>
+                      <>
+                        ⚠️ Hakuna waliopata wanaofaa vichujio hivi.
+                        {!registeredFrom && registeredTo && (
+                          <> Watumiaji wote walisajiliwa <span className="font-bold">baada ya {new Date(registeredTo).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' })}</span>.</>
+                        )}
+                        {registeredFrom && !registeredTo && (
+                          <> Hakuna waliojisajili <span className="font-bold">baada ya {new Date(registeredFrom).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' })}</span>.</>
+                        )}
+                      </>
                     ) : (
                       <>Wanaofaa: <span className="font-semibold">{total}</span></>
                     )}

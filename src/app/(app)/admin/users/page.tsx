@@ -649,9 +649,12 @@ export default function AdminUsersPage() {
                   )}>
                     {data.total === 0 ? (
                       <>
-                        ⚠️ Hakuna watumiaji wa kipindi hiki.
-                        {globalOldest && (
-                          <> Wa zamani zaidi kwenye mfumo: <span className="font-bold">{ageWords(globalOldest)}</span> ({new Date(globalOldest).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short' })})</>
+                        ⚠️ Hakuna watumiaji wanaofaa vichujio hivi.
+                        {!registeredFrom && registeredTo && (
+                          <> Watumiaji wote kwenye mfumo walisajiliwa <span className="font-bold">baada ya {new Date(registeredTo).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' })}</span>.</>
+                        )}
+                        {registeredFrom && !registeredTo && (
+                          <> Hakuna mtumiaji aliyesajiliwa <span className="font-bold">baada ya {new Date(registeredFrom).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' })}</span>.</>
                         )}
                       </>
                     ) : (

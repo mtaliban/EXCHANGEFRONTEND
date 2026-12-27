@@ -23,7 +23,9 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const { token, user, setUser, logout } = useAuth();
   const pathname = usePathname();
   const verifiedRef = useRef(false);
-  const [hydrated, setHydrated] = useState(() => useAuth.persist.hasHydrated());
+  const [hydrated, setHydrated] = useState(() =>
+    typeof window !== 'undefined' && !!useAuth.persist?.hasHydrated?.()
+  );
   const [promptData, setPromptData] = useState<{
     needs_profile_completion: boolean;
     needs_has_match_prompt: boolean;
@@ -32,11 +34,12 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
   // Wait for localStorage rehydration before checking auth
   useEffect(() => {
-    if (useAuth.persist.hasHydrated()) {
+    if (useAuth.persist?.hasHydrated?.()) {
       setHydrated(true);
       return;
     }
-    const unsub = useAuth.persist.onFinishHydration(() => setHydrated(true));
+    const unsub = useAuth.persist?.onFinishHydration?.(() => setHydrated(true));
+    if (!unsub) { setHydrated(true); return; }
     return unsub;
   }, []);
 
