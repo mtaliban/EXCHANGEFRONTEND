@@ -916,7 +916,7 @@ export const getWaliopata = (params?: {
   region_id?: number; district_id?: number; registered_from?: string; registered_to?: string;
   is_verified_filter?: boolean; q?: string; page?: number; limit?: number;
 }, bypassCache = false) =>
-  client.get<{ total: number; page: number; limit: number; pages: number; users: any[] }>(`${USER}/users/waliopata`, {
+  client.get<{ total: number; page: number; limit: number; pages: number; users: any[]; oldest_created_at?: string }>(`${USER}/users/waliopata`, {
     params, bypassCache, ttl: 30_000,
   } as any).then((r) => r.data);
 

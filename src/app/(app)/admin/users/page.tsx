@@ -79,6 +79,34 @@ const SUB_OPTS_U: Record<string, SubOptU[]> = {
  * REAL-TIME: SSE feed ya admin — mtumiaji mpya anapojisajili (au kufutwa /
  * kusasishwa) orodha inajirefresh PAPO HAPO bila refresh ya page (event-driven).
  */
+/** Badilisha tarehe kuwa maneno ya Kiswahili: "miezi 6", "wiki 2", "siku 3" */
+function ageWords(dateStr: string): string {
+  const days = Math.floor((Date.now() - new Date(dateStr).getTime()) / 86_400_000);
+  if (days < 1) return 'leo';
+  if (days < 7) return `siku ${days}`;
+  if (days < 30) return `wiki ${Math.floor(days / 7)}`;
+  if (days < 365) {
+    const m = Math.floor(days / 30);
+    return m === 1 ? 'mwezi 1' : `miezi ${m}`;
+  }
+  const y = Math.floor(days / 365);
+  const m = Math.floor((days % 365) / 30);
+  return m > 0 ? `mwaka ${y}, miezi ${m}` : `mwaka ${y}`;
+}
+
+/** Presets za muda — zinaenda kwa "nyuma N siku hadi leo" */
+const TIME_PRESETS = [
+  { label: 'Leo',    days: 0  },
+  { label: 'Wiki 1', days: 7  },
+  { label: 'Wiki 2', days: 14 },
+  { label: 'Mwezi 1', days: 30 },
+  { label: 'Miezi 2', days: 60 },
+  { label: 'Miezi 3', days: 90 },
+  { label: 'Miezi 6', days: 180 },
+  { label: 'Mwaka 1', days: 365 },
+  { label: 'Mwaka 2', days: 730 },
+];
+
 function useLiveUsersRefresh(onEvent: (ev: any) => void) {
   useEffect(() => {
     let aborter: AbortController | null = null;
@@ -145,6 +173,7 @@ export default function AdminUsersPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkFilterBusy, setBulkFilterBusy] = useState(false);
+  const [globalOldest, setGlobalOldest] = useState<string | null>(null);
   const [showTrash, setShowTrash] = useState(false);
   const [trash, setTrash] = useState<any[]>([]);
   const [trashTotal, setTrashTotal] = useState(0);
@@ -197,7 +226,12 @@ export default function AdminUsersPage() {
     if (districtFilter) params.district_id = districtFilter;
     if (facilityFilter) params.facility_id = facilityFilter;
     if (subjectFilter) params.subject = subjectFilter;
-    setData(await adminUsers(params, bypass));
+    const res = await adminUsers(params, bypass);
+    setData(res);
+    // Hifadhi muda wa mtumiaji wa zamani zaidi bila kichujio cha tarehe
+    if (!registeredFrom && !registeredTo && res?.oldest_created_at) {
+      setGlobalOldest(res.oldest_created_at);
+    }
   }
 
   async function loadTrash() {
@@ -309,6 +343,19 @@ export default function AdminUsersPage() {
       setMessage(extractErrorMessage(e, t('admin.failed')));
     } finally { setBulkBusy(false); }
     setTimeout(() => setMessage(null), 5000);
+  }
+
+  function applyPreset(days: number) {
+    const today = new Date();
+    const to = today.toISOString().split('T')[0];
+    if (days === 0) {
+      setRegisteredFrom(to); setRegisteredTo(to);
+    } else {
+      const from = new Date(today.getTime() - days * 86_400_000);
+      setRegisteredFrom(from.toISOString().split('T')[0]);
+      setRegisteredTo(to);
+    }
+    setPage(1);
   }
 
   async function bulkFilter(action: 'delete' | 'disable' | 'enable' | 'mark_amepata') {
@@ -556,9 +603,34 @@ export default function AdminUsersPage() {
 
               {/* Tarehe za usajili */}
               <div>
-                <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1">
-                  <Calendar size={12} /> Waliojisajili kati ya tarehe
+                <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1.5">
+                  <Calendar size={12} /> Waliojisajili — chagua kipindi
                 </label>
+                {/* Preset chips */}
+                <div className="flex flex-wrap gap-1 mb-2">
+                  {TIME_PRESETS.map((p) => {
+                    const to = new Date().toISOString().split('T')[0];
+                    const from = p.days === 0 ? to : new Date(Date.now() - p.days * 86_400_000).toISOString().split('T')[0];
+                    const active = registeredFrom === from && registeredTo === to;
+                    return (
+                      <button key={p.label} type="button"
+                        onClick={() => applyPreset(p.days)}
+                        className={clsx('text-[10px] px-2 py-0.5 rounded-full font-semibold transition border',
+                          active ? 'bg-brand-blue text-white border-brand-blue'
+                               : 'border-brand-grey-300 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
+                        )}>
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                  {(registeredFrom || registeredTo) && (
+                    <button type="button" onClick={() => { setRegisteredFrom(''); setRegisteredTo(''); setPage(1); }}
+                      className="text-[10px] px-2 py-0.5 rounded-full font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition">
+                      ✕ Futa
+                    </button>
+                  )}
+                </div>
+                {/* Manual date pickers */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia</span>
@@ -571,6 +643,36 @@ export default function AdminUsersPage() {
                       value={registeredTo} onChange={(e) => { setRegisteredTo(e.target.value); setPage(1); }} />
                   </div>
                 </div>
+                {/* Mfumo unaonyesha umri halisi — onyo ukichagua muda usio na watu */}
+                {(registeredFrom || registeredTo) && data !== null && (
+                  <div className={clsx('mt-1.5 text-[11px] rounded-lg px-2.5 py-1.5',
+                    data.total === 0
+                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                      : 'bg-brand-grey-50 text-brand-grey-600'
+                  )}>
+                    {data.total === 0 ? (
+                      <>
+                        ⚠️ Hakuna watumiaji wa kipindi hiki.
+                        {globalOldest && (
+                          <> Wa zamani zaidi kwenye mfumo: <span className="font-bold">{ageWords(globalOldest)}</span> ({new Date(globalOldest).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short' })})</>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        Wa zamani zaidi (wanaofaa): <span className="font-semibold">{data.oldest_created_at ? ageWords(data.oldest_created_at) : '—'}</span>
+                        {data.oldest_created_at && (
+                          <span className="text-brand-grey-400 ml-1">({new Date(data.oldest_created_at).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short' })})</span>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+                {/* Bila kichujio — onyesha wa zamani zaidi wa mfumo wote */}
+                {!registeredFrom && !registeredTo && globalOldest && (
+                  <div className="mt-1.5 text-[11px] text-brand-grey-400 bg-brand-grey-50 rounded-lg px-2.5 py-1.5">
+                    Mfumo una watumiaji tangu: <span className="font-semibold text-brand-grey-600">{ageWords(globalOldest)}</span> iliyopita ({new Date(globalOldest).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short' })})
+                  </div>
+                )}
               </div>
 
               {/* Hali ya mechi */}
@@ -636,12 +738,6 @@ export default function AdminUsersPage() {
                 </div>
               </div>
 
-              {/* Tarehe ya mtumiaji wa zamani zaidi */}
-              {data && (
-                <div className="text-[11px] text-brand-grey-500 bg-brand-grey-50 rounded-lg px-2.5 py-2">
-                  📅 DB: <span className="font-semibold">{data.oldest_created_at ? new Date(data.oldest_created_at).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}</span> hadi <span className="font-semibold">{data.newest_created_at ? new Date(data.newest_created_at).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}</span>
-                </div>
-              )}
 
               {/* Bulk actions kwa WOTE wanaofaa filters */}
               <div className="border-t border-orange-100 pt-2">

@@ -64,6 +64,20 @@ const SUB_OPTS: Record<string, SubOpt[]> = {
 };
 
 /* ── Helpers ─────────────────────────────────────── */
+function ageWords(dateStr: string): string {
+  const days = Math.floor((Date.now() - new Date(dateStr).getTime()) / 86_400_000);
+  if (days < 1) return 'leo';
+  if (days < 7) return `siku ${days}`;
+  if (days < 30) return `wiki ${Math.floor(days / 7)}`;
+  if (days < 365) { const m = Math.floor(days / 30); return m === 1 ? 'mwezi 1' : `miezi ${m}`; }
+  const y = Math.floor(days / 365); const m = Math.floor((days % 365) / 30);
+  return m > 0 ? `mwaka ${y}, miezi ${m}` : `mwaka ${y}`;
+}
+const TIME_PRESETS_W = [
+  { label: 'Leo', days: 0 }, { label: 'Wiki 1', days: 7 }, { label: 'Wiki 2', days: 14 },
+  { label: 'Mwezi 1', days: 30 }, { label: 'Miezi 2', days: 60 }, { label: 'Miezi 3', days: 90 },
+  { label: 'Miezi 6', days: 180 }, { label: 'Mwaka 1', days: 365 }, { label: 'Mwaka 2', days: 730 },
+];
 function getInitials(name: string) {
   return (name || '?').split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 }
@@ -106,6 +120,7 @@ export default function WaliopataPage() {
   const [resetting, setResetting] = useState<string | null>(null);
   const [bulkFilterBusy, setBulkFilterBusy] = useState(false);
   const [bulkFilterMsg, setBulkFilterMsg] = useState<string | null>(null);
+  const [globalOldest, setGlobalOldest] = useState<string | null>(null);
 
   /* Vichujio kuu (kama matangazo) */
   const [audience, setAudience] = useState('');
@@ -149,6 +164,9 @@ export default function WaliopataPage() {
       setUsers(data.users);
       setTotal(data.total);
       setPages(data.pages);
+      if (!registeredFrom && !registeredTo && data?.oldest_created_at) {
+        setGlobalOldest(data.oldest_created_at);
+      }
     } catch {
       setUsers([]); setTotal(0);
     } finally {
@@ -228,6 +246,17 @@ export default function WaliopataPage() {
       setUsers([]);
       setTotal(0);
     } catch { /* puuza */ } finally { setResetting(null); }
+  }
+
+  function applyPreset(days: number) {
+    const today = new Date();
+    const to = today.toISOString().split('T')[0];
+    if (days === 0) { setRegisteredFrom(to); setRegisteredTo(to); }
+    else {
+      setRegisteredFrom(new Date(today.getTime() - days * 86_400_000).toISOString().split('T')[0]);
+      setRegisteredTo(to);
+    }
+    setPage(1);
   }
 
   async function bulkFilterAmepata() {
@@ -377,9 +406,31 @@ export default function WaliopataPage() {
             <div className="p-3 space-y-3 border-t border-brand-grey-200">
               {/* Tarehe za usajili */}
               <div>
-                <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1">
-                  <Calendar size={12} /> Waliojisajili kati ya tarehe
+                <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1.5">
+                  <Calendar size={12} /> Waliojisajili — chagua kipindi
                 </label>
+                <div className="flex flex-wrap gap-1 mb-2">
+                  {TIME_PRESETS_W.map((p) => {
+                    const to = new Date().toISOString().split('T')[0];
+                    const from = p.days === 0 ? to : new Date(Date.now() - p.days * 86_400_000).toISOString().split('T')[0];
+                    const active = registeredFrom === from && registeredTo === to;
+                    return (
+                      <button key={p.label} type="button" onClick={() => applyPreset(p.days)}
+                        className={clsx('text-[10px] px-2 py-0.5 rounded-full font-semibold transition border',
+                          active ? 'bg-brand-blue text-white border-brand-blue'
+                               : 'border-brand-grey-300 text-brand-grey-600 hover:border-brand-blue hover:bg-brand-blue-50'
+                        )}>
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                  {(registeredFrom || registeredTo) && (
+                    <button type="button" onClick={() => { setRegisteredFrom(''); setRegisteredTo(''); setPage(1); }}
+                      className="text-[10px] px-2 py-0.5 rounded-full font-semibold border border-red-200 text-red-600 hover:bg-red-50 transition">
+                      ✕ Futa
+                    </button>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia</span>
@@ -392,6 +443,22 @@ export default function WaliopataPage() {
                       value={registeredTo} onChange={(e) => { setRegisteredTo(e.target.value); setPage(1); }} />
                   </div>
                 </div>
+                {(registeredFrom || registeredTo) && (
+                  <div className={clsx('mt-1.5 text-[11px] rounded-lg px-2.5 py-1.5',
+                    total === 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-brand-grey-50 text-brand-grey-600'
+                  )}>
+                    {total === 0 ? (
+                      <>⚠️ Hakuna waliopata wa kipindi hiki.{globalOldest && <> Wa zamani zaidi: <span className="font-bold">{ageWords(globalOldest)}</span> ({new Date(globalOldest).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short' })})</>}</>
+                    ) : (
+                      <>Wanaofaa: <span className="font-semibold">{total}</span></>
+                    )}
+                  </div>
+                )}
+                {!registeredFrom && !registeredTo && globalOldest && (
+                  <div className="mt-1.5 text-[11px] text-brand-grey-400 bg-brand-grey-50 rounded-lg px-2.5 py-1.5">
+                    Waliopata wa zamani zaidi: <span className="font-semibold text-brand-grey-600">{ageWords(globalOldest)}</span> iliyopita
+                  </div>
+                )}
               </div>
 
               {/* Hali ya malipo */}
