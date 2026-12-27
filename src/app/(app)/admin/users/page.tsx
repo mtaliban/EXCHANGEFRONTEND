@@ -1329,6 +1329,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [education_level, setEducationLevel] = useState(user.education_level || '');
   const [cheo, setCheo] = useState(user.cheo || '');
   const [years_of_service, setYearsOfService] = useState<string>(user.years_of_service ? String(user.years_of_service) : '');
+  const [has_match, setHasMatch] = useState<string>(user.has_match || '');
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [educationLevels, setEducationLevels] = useState<EducationLevel[]>([]);
@@ -1398,6 +1399,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
         education_level: education_level || null,
         cheo: cheo || null,
         years_of_service: years_of_service ? parseInt(years_of_service) : null,
+        has_match: has_match || '',
       };
       if (email) changes.email = email;
       if (new_password) changes.new_password = new_password;
@@ -1413,16 +1415,14 @@ function EditUserModal({ user, onClose, onSaved }: any) {
         };
       }
       const validDests = dests.filter((d) => d.region_id !== '');
-      if (validDests.length) {
-        changes.desired_destinations = validDests.map((d) => {
-          const r = regions.find((x) => x.id === Number(d.region_id));
-          const dd = districts.find((x) => x.id === Number(d.district_id));
-          return {
-            region_id: Number(d.region_id), region_name: r?.name || '',
-            district_id: dd ? Number(dd.id) : null, district_name: dd?.name || null,
-          };
-        });
-      }
+      changes.desired_destinations = validDests.map((d) => {
+        const r = regions.find((x) => x.id === Number(d.region_id));
+        const dd = (d._districts || []).find((x: any) => x.id === Number(d.district_id)) || districts.find((x) => x.id === Number(d.district_id));
+        return {
+          region_id: Number(d.region_id), region_name: r?.name || '',
+          district_id: dd ? Number(dd.id) : null, district_name: dd?.name || null,
+        };
+      });
       await adminUpdateUser(user._id, changes);
       onSaved({ ...user, ...changes, phone_alt: changes.phone_alt || user.phone_alt || null });
     } catch (e: any) {
@@ -1501,7 +1501,14 @@ function EditUserModal({ user, onClose, onSaved }: any) {
 
               {/* Destinations (nyingi) */}
               <div className="col-span-2">
-                <label className="label">{t('admin.destinations')}</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="label mb-0">{t('admin.destinations')}</label>
+                  <button type="button"
+                    onClick={() => setDests([...dests, { region_id: '', district_id: '', _districts: [] }])}
+                    className="text-xs font-bold text-brand-blue hover:text-brand-blue-700 px-2 py-0.5 rounded border border-brand-blue/30 hover:bg-brand-blue-50 transition">
+                    + Ongeza Mkoa
+                  </button>
+                </div>
                 <div className="space-y-2">
                   {dests.map((d, i) => (
                     <div key={i} className="flex gap-2 items-center">
@@ -1513,9 +1520,25 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                         <option value="">{t('step4.any_district')}</option>
                         {d.region_id && (d._districts || districts.filter((x) => x.region_id === Number(d.region_id))).map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}
                       </select>
+                      <button type="button" onClick={() => setDests(dests.filter((_, j) => j !== i))}
+                        className="text-red-400 hover:text-red-600 font-bold px-1.5 text-lg leading-none transition">×</button>
                     </div>
                   ))}
+                  {dests.length === 0 && (
+                    <p className="text-xs text-brand-grey-400 italic">Hakuna mahali — bonyeza "+ Ongeza Mkoa" kuongeza</p>
+                  )}
                 </div>
+              </div>
+
+              {/* Hali ya Mechi */}
+              <div className="col-span-2">
+                <label className="label">Hali ya Mechi (has_match)</label>
+                <select className="input" value={has_match} onChange={(e) => setHasMatch(e.target.value)}>
+                  <option value="">— Haijawekwa (ondoa flag) —</option>
+                  <option value="amepata">✅ Amepata Mwenzi</option>
+                  <option value="hajapata">⏳ Hajapata</option>
+                  <option value="hajajibu">❓ Hajajibu</option>
+                </select>
               </div>
 
               {/* Taarifa za Kitaaluma */}
