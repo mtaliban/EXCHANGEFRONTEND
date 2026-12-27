@@ -390,7 +390,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
         const dd=(destDistricts[Number(d.regionId)]||[]).find(x=>x.id===Number(d.districtId));
         return { region_id:Number(d.regionId), region_name:r?.name??'', district_id:dd?.id??null, district_name:dd?.name??null };
       });
-      const finalCadre = isLabTech ? 'LAB_TECH_SCHOOL' : (cadreCode || (isUmma ? ummaCadres[0]?.code : '')) || '';
+      const finalCadre = isLabTech ? 'LAB_TECH_SCHOOL' : isElimuJuu ? (salaryGrade?.replace(' ', '_') || '') : (cadreCode || (isUmma ? ummaCadres[0]?.code : '')) || '';
       await adminCreateUser({
         full_name: fullName.trim(),
         phone_primary: phone.replace(/\s/g,''),
