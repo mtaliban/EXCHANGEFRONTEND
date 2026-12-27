@@ -371,15 +371,9 @@ export default function AdminUsersPage() {
   }
 
   function applyPreset(days: number) {
-    const today = new Date();
-    const to = today.toISOString().split('T')[0];
-    if (days === 0) {
-      setRegisteredFrom(to); setRegisteredTo(to);
-    } else {
-      const from = new Date(today.getTime() - days * 86_400_000);
-      setRegisteredFrom(from.toISOString().split('T')[0]);
-      setRegisteredTo(to);
-    }
+    const cutoff = new Date(Date.now() - days * 86_400_000).toISOString().split('T')[0];
+    setRegisteredFrom('');
+    setRegisteredTo(cutoff);
     setPage(1);
   }
 
@@ -636,12 +630,12 @@ export default function AdminUsersPage() {
                 {/* Manual date pickers */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia</span>
+                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia (hiari)</span>
                     <input type="date" className="input text-sm"
                       value={registeredFrom} onChange={(e) => { setRegisteredFrom(e.target.value); setPage(1); }} />
                   </div>
                   <div>
-                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Hadi</span>
+                    <span className="text-[10px] text-brand-grey-500 mb-1 block">{!registeredFrom && registeredTo ? 'Waliojisajili kabla ya' : 'Hadi'}</span>
                     <input type="date" className="input text-sm"
                       value={registeredTo} onChange={(e) => { setRegisteredTo(e.target.value); setPage(1); }} />
                   </div>

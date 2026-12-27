@@ -273,22 +273,20 @@ export default function WaliopataPage() {
   }
 
   function applyPreset(days: number) {
-    const today = new Date();
-    const to = today.toISOString().split('T')[0];
-    if (days === 0) { setRegisteredFrom(to); setRegisteredTo(to); }
-    else {
-      setRegisteredFrom(new Date(today.getTime() - days * 86_400_000).toISOString().split('T')[0]);
-      setRegisteredTo(to);
-    }
+    const cutoff = new Date(Date.now() - days * 86_400_000).toISOString().split('T')[0];
+    setRegisteredFrom('');
+    setRegisteredTo(cutoff);
     setPage(1);
   }
 
-  async function bulkFilterAmepata() {
-    if (!confirm(`Weka Amepata watumiaji WOTE ${total} wanaofaa filters za sasa? Endelea?`)) return;
+  async function bulkFilterW(action: 'delete' | 'disable' | 'enable' | 'mark_amepata') {
+    const labels: Record<string, string> = { delete: 'Futa', disable: 'Suspend', enable: 'Activate', mark_amepata: 'Weka Amepata' };
+    const label = labels[action];
+    if (!confirm(`${label} watumiaji WOTE ${total} wanaofaa filters za sasa? Endelea?`)) return;
     setBulkFilterBusy(true);
     setBulkFilterMsg(null);
     try {
-      const body: { action: 'mark_amepata'; category?: string; cadre_codes_filter?: string; employment_sector_filter?: string; registered_from?: string; registered_to?: string; is_verified_filter?: boolean; region_id?: number; q?: string; has_match_filter?: string } = { action: 'mark_amepata' };
+      const body: { action: typeof action; category?: string; cadre_codes_filter?: string; employment_sector_filter?: string; registered_from?: string; registered_to?: string; is_verified_filter?: boolean; region_id?: number; q?: string } = { action };
       if (audience) body.category = audience;
       if (subOpt?.type === 'cadres' && subOpt.values?.length > 0) body.cadre_codes_filter = subOpt.values.join(',');
       if (subOpt?.type === 'sector' && subOpt.value) body.employment_sector_filter = subOpt.value;
@@ -298,7 +296,7 @@ export default function WaliopataPage() {
       if (regionId) body.region_id = regionId;
       if (q.trim()) body.q = q.trim();
       const r = await adminBulkFilterUsers(body);
-      setBulkFilterMsg(`Weka Amepata: watu ${r.processed} wamefanyiwa kitendo${r.skipped_admin ? ` — ${r.skipped_admin} admin walirukwa` : ''}`);
+      setBulkFilterMsg(`${label}: watu ${r.processed} wamefanyiwa kitendo${r.skipped_admin ? ` — ${r.skipped_admin} admin walirukwa` : ''}`);
       load(1);
     } catch (e: any) {
       setBulkFilterMsg(`Hitilafu: ${e?.response?.data?.detail || 'Imeshindwa'}`);
@@ -345,7 +343,7 @@ export default function WaliopataPage() {
             </button>
           )}
           {me?.is_admin && total > 0 && (
-            <button onClick={bulkFilterAmepata} disabled={bulkFilterBusy || loading}
+            <button onClick={() => bulkFilterW('mark_amepata')} disabled={bulkFilterBusy || loading}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 disabled:opacity-50 transition">
               {bulkFilterBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
               Weka Amepata Wote Wanaofaa ({total})
@@ -436,12 +434,12 @@ export default function WaliopataPage() {
                 <TimeRangeInputW onApply={applyPreset} onClear={() => { setRegisteredFrom(''); setRegisteredTo(''); setPage(1); }} hasFilter={!!(registeredFrom || registeredTo)} />
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia</span>
+                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia (hiari)</span>
                     <input type="date" className="input text-sm"
                       value={registeredFrom} onChange={(e) => { setRegisteredFrom(e.target.value); setPage(1); }} />
                   </div>
                   <div>
-                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Hadi</span>
+                    <span className="text-[10px] text-brand-grey-500 mb-1 block">{!registeredFrom && registeredTo ? 'Waliojisajili kabla ya' : 'Hadi'}</span>
                     <input type="date" className="input text-sm"
                       value={registeredTo} onChange={(e) => { setRegisteredTo(e.target.value); setPage(1); }} />
                   </div>
@@ -493,6 +491,29 @@ export default function WaliopataPage() {
                   {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
               </div>
+
+              {/* Vitendo vya wingi kwa WOTE wanaofaa filters */}
+              {me?.is_admin && (
+                <div className="border-t border-orange-100 pt-2">
+                  <div className="text-[11px] font-semibold text-orange-700 mb-1.5">
+                    ⚡ Fanya kwa Wote ({total}) wanaofaa:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button onClick={() => bulkFilterW('mark_amepata')} disabled={bulkFilterBusy || total === 0}
+                      className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold disabled:opacity-40">
+                      ✅ Weka Amepata ({total})
+                    </button>
+                    <button onClick={() => bulkFilterW('disable')} disabled={bulkFilterBusy || total === 0}
+                      className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 font-semibold disabled:opacity-40">
+                      ⏸ Suspend ({total})
+                    </button>
+                    <button onClick={() => bulkFilterW('delete')} disabled={bulkFilterBusy || total === 0}
+                      className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold disabled:opacity-40">
+                      🗑 Futa Wote ({total})
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
