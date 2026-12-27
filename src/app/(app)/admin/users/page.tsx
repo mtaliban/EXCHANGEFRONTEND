@@ -372,8 +372,8 @@ export default function AdminUsersPage() {
 
   function applyPreset(days: number) {
     const cutoff = new Date(Date.now() - days * 86_400_000).toISOString().split('T')[0];
-    setRegisteredFrom('');
-    setRegisteredTo(cutoff);
+    setRegisteredFrom(cutoff);
+    setRegisteredTo('');
     setPage(1);
   }
 
@@ -650,11 +650,11 @@ export default function AdminUsersPage() {
                     {data.total === 0 ? (
                       <>
                         ⚠️ Hakuna watumiaji wanaofaa vichujio hivi.
-                        {!registeredFrom && registeredTo && (
-                          <> Watumiaji wote kwenye mfumo walisajiliwa <span className="font-bold">baada ya {new Date(registeredTo).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' })}</span>.</>
-                        )}
                         {registeredFrom && !registeredTo && (
-                          <> Hakuna mtumiaji aliyesajiliwa <span className="font-bold">baada ya {new Date(registeredFrom).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' })}</span>.</>
+                          <> Miongoni mwa wanaofaa vichujio vingine, hakuna aliyesajiliwa <span className="font-bold">baada ya {new Date(registeredFrom).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' })}</span>.</>
+                        )}
+                        {!registeredFrom && registeredTo && (
+                          <> Miongoni mwa wanaofaa vichujio vingine, hakuna aliyesajiliwa <span className="font-bold">kabla ya {new Date(registeredTo).toLocaleDateString('sw-TZ', { year: 'numeric', month: 'short', day: 'numeric' })}</span>.</>
                         )}
                       </>
                     ) : (
