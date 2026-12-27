@@ -931,7 +931,7 @@ export default function RegisterContent() {
         phone_alt: clean(whatsapp) || undefined,
         category: isElimuJuu ? elimuJuuType : (isLabTech ? 'education' : category),
         employment_sector: isHealth ? (sector as 'wizara_afya' | 'tamisemi') : undefined,
-        cadre_code: isLabTech ? 'LAB_TECH_SCHOOL' : isElimuJuu ? (salaryGrade?.replace(' ', '_') || '') : cadreCode,
+        cadre_code: isLabTech ? 'LAB_TECH_SCHOOL' : isElimuJuu ? elimuJuuType.toUpperCase() : cadreCode,
         subjects: selectedSubjects,
         current_station,
         desired_destinations,

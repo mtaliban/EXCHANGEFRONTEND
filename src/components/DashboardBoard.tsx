@@ -41,6 +41,9 @@ const CADRE_LABELS: Record<string, string> = {
   'MALT': 'Medical Lab Technologist',
   'SR_LAB_ASST': 'Msaidizi Mkuu wa Maabara', 'PHARM_2': 'Dawa (Pharmacist II)',
   'MED_SPECIALIST': 'Daktari Bingwa', 'DENTAL_SPECIALIST': 'Daktari wa Meno (Bingwa)',
+  'TCU': 'Mwalimu wa Elimu ya Juu (TCU)',
+  'NACTVET': 'Mwalimu wa Elimu ya Juu (NACTVET)',
+  'VETA': 'Mwalimu wa Elimu ya Juu (VETA)',
   'PUTS_1': 'Tutorial Assistant (TCU)', 'PUTS_2': 'Assistant Lecturer (TCU)',
   'PUTS_3': 'Lecturer (TCU)', 'PUTS_4': 'Senior Lecturer (TCU)',
   'PUTS_5': 'Associate Professor (TCU)', 'PUTS_6': 'Professor (TCU)',
@@ -737,16 +740,24 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
           </div>
           {/* NI NANI: idara + kada/cheo/ngazi */}
           <div className="flex items-center gap-1 flex-wrap mt-0.5">
-            <span className="text-[10px] font-semibold text-brand-blue-600 dark:text-brand-blue-400">
-              {deptName(c.category)}
-            </span>
-            <span className="text-[11px] font-medium text-brand-grey-600 dark:text-brand-grey-300 break-words min-w-0 leading-snug">
-              {c.cadre_display || c.cadre_code || c.cheo || c.salary_grade}
-            </span>
-            {!isEdu && c.cadre_code && (
-              <span className="text-[9px] font-bold text-white bg-emerald-500 dark:bg-emerald-600 px-1.5 py-0.5 rounded-full">
-                {c.cadre_code}
+            {['tcu','nactvet','veta'].includes(c.category || '') ? (
+              <span className="text-[10px] font-semibold text-brand-blue-600 dark:text-brand-blue-400">
+                Elimu · Elimu ya Juu · {c.category?.toUpperCase()}
               </span>
+            ) : (
+              <>
+                <span className="text-[10px] font-semibold text-brand-blue-600 dark:text-brand-blue-400">
+                  {deptName(c.category)}
+                </span>
+                <span className="text-[11px] font-medium text-brand-grey-600 dark:text-brand-grey-300 break-words min-w-0 leading-snug">
+                  {c.cadre_display || c.cadre_code || c.cheo || c.salary_grade}
+                </span>
+                {!isEdu && c.cadre_code && (
+                  <span className="text-[9px] font-bold text-white bg-emerald-500 dark:bg-emerald-600 px-1.5 py-0.5 rounded-full">
+                    {c.cadre_code}
+                  </span>
+                )}
+              </>
             )}
           </div>
           {/* Taasisi (chuo, hospitali ya elimu ya juu) */}

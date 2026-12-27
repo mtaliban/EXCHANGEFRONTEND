@@ -1329,7 +1329,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [education_level, setEducationLevel] = useState(user.education_level || '');
   const [cheo, setCheo] = useState(user.cheo || '');
   const [years_of_service, setYearsOfService] = useState<string>(user.years_of_service ? String(user.years_of_service) : '');
-  const [has_match, setHasMatch] = useState<string>(user.has_match || '');
+  const [has_match, setHasMatch] = useState<string>(user.has_match === 'amepata' || user.has_match === 'hajapata' ? user.has_match : 'hajapata');
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [departments, setDepartments] = useState<any[]>([]);
   const [educationLevels, setEducationLevels] = useState<EducationLevel[]>([]);
@@ -1399,7 +1399,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
         education_level: education_level || null,
         cheo: cheo || null,
         years_of_service: years_of_service ? parseInt(years_of_service) : null,
-        has_match: has_match || '',
+        has_match: has_match,
       };
       if (email) changes.email = email;
       if (new_password) changes.new_password = new_password;
@@ -1534,7 +1534,6 @@ function EditUserModal({ user, onClose, onSaved }: any) {
               <div className="col-span-2">
                 <label className="label">Hali ya Mechi (has_match)</label>
                 <select className="input" value={has_match} onChange={(e) => setHasMatch(e.target.value)}>
-                  <option value="">—</option>
                   <option value="amepata">✅ Amepata Mwenzi</option>
                   <option value="hajapata">⏳ Hajapata</option>
                 </select>
