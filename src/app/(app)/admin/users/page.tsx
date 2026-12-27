@@ -504,10 +504,10 @@ export default function AdminUsersPage() {
 
       {/* ═══ Vitendo vya KUNDI ═══ */}
       <div className="bg-brand-grey-50 rounded-xl px-3 py-2 space-y-2">
-        <label className="flex items-center gap-2 text-sm font-semibold text-brand-grey-700">
-          <input type="checkbox" checked={allVisibleSelected} onChange={toggleAll} className="w-4 h-4 accent-brand-blue" />
-          {t('admin.select_all')} ({selected.size})
-        </label>
+        <div className="flex items-center gap-2 text-sm font-semibold text-brand-grey-700">
+          <input type="checkbox" checked={allVisibleSelected} onChange={toggleAll} className="w-4 h-4 accent-brand-blue cursor-pointer" />
+          <span>{t('admin.select_all')} ({selected.size})</span>
+        </div>
         <div className="flex gap-1.5">
           <button onClick={() => bulk('enable')} disabled={bulkBusy || selected.size === 0}
             className="flex-1 inline-flex items-center justify-center gap-1 text-[11px] py-1.5 rounded-lg bg-green-50 text-green-700 border border-green-200 font-semibold disabled:opacity-40">
