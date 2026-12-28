@@ -275,7 +275,7 @@ export default function TeacherDashboard() {
         kadaCode={!isEdu && !isElimuJuu ? user?.cadre_code || "" : undefined}
         idara={deptName}
         wilaya={isElimuJuu ? ((user as any)?.institution_name || "") : (myStation.district_name || "")}
-        mkoa={myRegionName}
+        mkoa={isElimuJuu ? "" : myRegionName}
         amelipa={viewedPaid}
         namba={PAY_NUMBER}
       />
@@ -304,20 +304,24 @@ export default function TeacherDashboard() {
               onChange={(v) => { setRegionSel(v); setDistrictId(null); setFacilityId(null); setPage(1); }}
             />
 
-            <p className={s.label}>Wilaya / Halmashauri</p>
-            <InlineDropdown
-              icon="pin"
-              value={districtId}
-              allLabel="Wilaya zote"
-              options={districtOpts}
-              layout="grid2"
-              countLabel="Wilaya"
-              disabled={!regionSel}
-              disabledText="Chagua mkoa kwanza"
-              onChange={(v) => { setDistrictId(v); setFacilityId(null); setPage(1); }}
-            />
+            {!isElimuJuu && (
+              <>
+                <p className={s.label}>Wilaya / Halmashauri</p>
+                <InlineDropdown
+                  icon="pin"
+                  value={districtId}
+                  allLabel="Wilaya zote"
+                  options={districtOpts}
+                  layout="grid2"
+                  countLabel="Wilaya"
+                  disabled={!regionSel}
+                  disabledText="Chagua mkoa kwanza"
+                  onChange={(v) => { setDistrictId(v); setFacilityId(null); setPage(1); }}
+                />
+              </>
+            )}
 
-            {hasFacility && (
+            {!isElimuJuu && hasFacility && (
               <>
                 <p className={s.label}>{isEdu ? "Kituo / Shule" : "Kituo"} <em>(hiari)</em></p>
                 <InlineDropdown
