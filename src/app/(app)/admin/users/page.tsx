@@ -88,9 +88,14 @@ const SUB_OPTS_U: Record<string, SubOptU[]> = {
  * REAL-TIME: SSE feed ya admin — mtumiaji mpya anapojisajili (au kufutwa /
  * kusasishwa) orodha inajirefresh PAPO HAPO bila refresh ya page (event-driven).
  */
-/** Badilisha tarehe kuwa maneno ya Kiswahili: "miezi 6", "wiki 2", "siku 3" */
+/** Badilisha tarehe kuwa maneno ya Kiswahili: "miezi 6", "wiki 2", "siku 3"
+ *  Inatumia siku za kalenda (sio milisekunde halisi) ili 26/12 → 28/12 = siku 2 */
 function ageWords(dateStr: string): string {
-  const days = Math.floor((Date.now() - new Date(dateStr).getTime()) / 86_400_000);
+  const reg = new Date(dateStr);
+  const now = new Date();
+  const regDay = new Date(reg.getFullYear(), reg.getMonth(), reg.getDate());
+  const nowDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((nowDay.getTime() - regDay.getTime()) / 86_400_000);
   if (days < 1) return 'leo';
   if (days < 7) return `siku ${days}`;
   if (days < 30) return `wiki ${Math.floor(days / 7)}`;
@@ -773,7 +778,20 @@ export default function AdminUsersPage() {
         </div>
       </div>
 
-      <div className="text-xs text-brand-grey-500">{t('admin.total')} {data?.total ?? '...'}</div>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="text-xs text-brand-grey-500">{t('admin.total')} {data?.total ?? '...'}</div>
+        {/* Vichujio vinavyofanya kazi sasa — ili admin aone kwa nini matokeo yanabadilika */}
+        {[
+          category && MAIN_AUDS_U.find((o) => o.v === category)?.label,
+          subOpt?.label,
+          registeredFrom && `kuanzia ${new Date(registeredFrom).toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short' })}`,
+          registeredTo && `hadi ${new Date(registeredTo).toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short' })}`,
+          hasMatchFilter === 'amepata' ? 'Amepata' : hasMatchFilter === 'hajapata' ? 'Hajapata' : null,
+          isVerifiedFilter === 'true' ? 'Wamelipa' : isVerifiedFilter === 'false' ? 'Hawajalipa' : null,
+        ].filter(Boolean).map((label, i) => (
+          <span key={i} className="text-[10px] font-semibold bg-brand-blue-50 text-brand-blue px-2 py-0.5 rounded-full border border-brand-blue-100">{label}</span>
+        ))}
+      </div>
 
       {/* ═══ MOBILE: Cards (md:hidden) ═══ */}
       <div className="md:hidden bg-white rounded-2xl border border-brand-grey-100 overflow-hidden">
