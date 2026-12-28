@@ -40,6 +40,7 @@ export default function TeacherDashboard() {
   const dests = (user?.desired_destinations || []) as any[];
   const isAdmin = !!(user as any)?.is_admin;
   const isEdu = isAdmin ? true : user?.category === "education";
+  const isElimuJuu = ['tcu', 'nactvet', 'veta'].includes(user?.category || '');
 
   const [regions, setRegions] = useState<Region[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
@@ -270,10 +271,10 @@ export default function TeacherDashboard() {
     <div className={s.wrap}>
       <WelcomeCard
         jina={user?.full_name || ""}
-        kada={user?.cadre_display || user?.cadre_code || ""}
-        kadaCode={!isEdu ? user?.cadre_code || "" : undefined}
+        kada={isElimuJuu ? ((user as any)?.cheo || user?.cadre_display || user?.cadre_code || "") : (user?.cadre_display || user?.cadre_code || "")}
+        kadaCode={!isEdu && !isElimuJuu ? user?.cadre_code || "" : undefined}
         idara={deptName}
-        wilaya={myStation.district_name || ""}
+        wilaya={isElimuJuu ? ((user as any)?.institution_name || "") : (myStation.district_name || "")}
         mkoa={myRegionName}
         amelipa={viewedPaid}
         namba={PAY_NUMBER}
@@ -358,14 +359,14 @@ export default function TeacherDashboard() {
             {(!isEdu || isAdmin) && (
               <>
                 {isEdu && <div className={s.divider} />}
-                <p className={s.label}>Kada</p>
+                <p className={s.label}>Cheo</p>
                 <InlineDropdown
                   icon="kit"
                   value={cadreCode}
-                  allLabel="Kada zote"
+                  allLabel="Vyeo vyote"
                   options={cadreOpts}
                   layout="scroll"
-                  countLabel="Kada"
+                  countLabel="Vyeo"
                   onChange={(v) => { setCadreCode(v); setPage(1); }}
                 />
               </>

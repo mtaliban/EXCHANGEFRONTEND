@@ -627,6 +627,15 @@ export default function RegisterContent() {
     () => regions.map((r) => ({ value: String(r.id), label: r.name })),
     [regions],
   );
+
+  // Kwa Elimu ya Juu: onyesha mikoa yenye vyuo tu (si mikoa yote 30)
+  const elimuJuuRegionOptions: Opt[] = useMemo(() => {
+    const full = effectiveCat === 'tcu' ? TCU_DATA : effectiveCat === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+    const mikoa = new Set(full.map((i) => i.mkoa.toLowerCase()));
+    return regions
+      .filter((r) => mikoa.has(r.name.toLowerCase()))
+      .map((r) => ({ value: String(r.id), label: r.name }));
+  }, [effectiveCat, regions]);
   const districtOptions: Opt[] = useMemo(
     () => curDistricts.map((d) => ({ value: String(d.id), label: d.name })),
     [curDistricts],
@@ -1488,7 +1497,7 @@ export default function RegisterContent() {
               <>
                 <Label icon="mapFold" err={attempted && !curRegion ? 'Chagua mkoa wako' : null}>Mkoa Wako</Label>
                 {!curRegion ? (
-                  <RegionGrid options={regionOptions} value={null} onPick={(v) => { setCurRegion(Number(v)); }} />
+                  <RegionGrid options={elimuJuuRegionOptions} value={null} onPick={(v) => { setCurRegion(Number(v)); }} />
                 ) : (
                   <Chosen icon="mapFold" text={regionName(curRegion)} onChange={() => { setCurRegion(''); setInstitutionId(''); }} />
                 )}
@@ -1616,7 +1625,7 @@ export default function RegisterContent() {
                     <Label icon="mapFold" err={attempted && !d.regionId ? 'Chagua mkoa' : null}>Mkoa</Label>
                     {!d.regionId ? (
                       <RegionGrid
-                        options={regionOptions}
+                        options={elimuJuuRegionOptions}
                         value={null}
                         hidden={dests.filter((_, idx) => idx !== i && !!dests[idx].regionId).map(dx => String(dx.regionId))}
                         onPick={(v) => updateDest(i, { regionId: Number(v), facilityIds: [], anyDistrict: false, districtIds: [] })}

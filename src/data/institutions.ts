@@ -477,7 +477,8 @@ export const VETA: Inst[] = [
 /* ─── Helpers ─── */
 
 export function getInstByMkoa(list: Inst[], mkoa: string): Inst[] {
-  return list.filter((i) => i.mkoa === mkoa);
+  const lower = mkoa.toLowerCase();
+  return list.filter((i) => i.mkoa.toLowerCase() === lower);
 }
 
 export function getMikoa(list: Inst[]): string[] {

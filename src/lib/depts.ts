@@ -8,6 +8,9 @@ const FULL: Record<string, string> = {
   watumishi_wa_umma: "Watumishi wa Umma",
   umma: "Watumishi wa Umma",
   public: "Watumishi wa Umma",
+  tcu: "TCU",
+  nactvet: "NACTVET",
+  veta: "VETA",
 };
 
 const SHORT: Record<string, string> = {

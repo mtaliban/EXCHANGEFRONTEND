@@ -9,9 +9,15 @@ import {
   getSalaryGrades, getMe, bustGetCache, extractErrorMessage,
   type Region, type District, type Facility, type Cadre, type Subject, type SalaryGrade,
 } from "@/lib/api";
+import { TCU as TCU_DATA, NACTVET as NACTVET_DATA, VETA as VETA_DATA, getInstByMkoa } from "@/data/institutions";
 
-// Scheme ambazo grade imefungwa na cadre — hazionyeshwi kwenye dropdown
 const FIXED_GRADE_SCHEMES = new Set(["PUTS", "PHTS", "PTSS", "VTS"]);
+const TCU_VYEO = ['Tutorial Assistant', 'Assistant Lecturer', 'Lecturer', 'Senior Lecturer', 'Associate Professor', 'Professor'];
+const ELIMU_JUU_GRADES: Record<string, string[]> = {
+  tcu: ['PUTS 1', 'PUTS 2', 'PUTS 3', 'PUTS 4', 'PUTS 5', 'PUTS 6'],
+  nactvet: ['PHTS 1', 'PHTS 2', 'PHTS 3', 'PTSS 1', 'PTSS 2', 'TGTS A', 'TGTS B', 'TGTS C'],
+  veta: ['VTS 2', 'VTS 3', 'VTS 4', 'VTS 5', 'VTS 6', 'VTS 7', 'VTS 8'],
+};
 import AppIcon from "@/components/app/AppIcon";
 import { InlineDropdown, cx, type Opt } from "@/components/app/dashboard";
 import s from "@/components/app/app.module.css";
@@ -35,7 +41,7 @@ const shortCadre = (name: string) => {
   return name.replace(/^Mwalimu wa /i, "");
 };
 
-type Goal = { region_id: number; region_name: string; district_id: number | null; district_name: string | null };
+type Goal = { region_id: number; region_name: string; district_id: number | null; district_name: string | null; institution_name?: string | null };
 
 export default function HaririWasifu() {
   const router = useRouter();
@@ -53,6 +59,8 @@ export default function HaririWasifu() {
   const [malengo, setMalengo] = useState<Goal[]>([]);
   const [gRegion, setGRegion] = useState<string | null>(null);
   const [gDistrict, setGDistrict] = useState<string | null>(null);
+  const [gInstitution, setGInstitution] = useState<string | null>(null);
+  const [cheoOther, setCheoOther] = useState(false);
 
   // Sehemu D — taarifa za kitaaluma
   const [yearsOfService, setYearsOfService] = useState<number | null>(null);
@@ -108,6 +116,7 @@ export default function HaririWasifu() {
             region_name: d.region_name,
             district_id: d.district_id ?? null,
             district_name: d.district_name ?? null,
+            institution_name: d.facility_name ?? null,
           }))
         );
         setYearsOfService(p.years_of_service ?? null);
@@ -178,6 +187,33 @@ export default function HaririWasifu() {
   );
   const gDistrictOpts: Opt[] = useMemo(() => gDistricts.map((d) => ({ value: String(d.id), label: d.name })), [gDistricts]);
 
+  const institutionOpts: Opt[] = useMemo(() => {
+    if (!isElimuJuu) return [];
+    const regionName = regions.find((r) => String(r.id) === regionId)?.name || '';
+    const full = category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+    const list = regionName ? getInstByMkoa(full, regionName) : full;
+    return list.map((i) => ({ value: i.name, label: i.name }));
+  }, [isElimuJuu, category, regionId, regions]);
+
+  const gInstitutionOpts: Opt[] = useMemo(() => {
+    if (!isElimuJuu || !gRegion) return [];
+    const regionName = regions.find((r) => String(r.id) === gRegion)?.name || '';
+    const full = category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+    const list = regionName ? getInstByMkoa(full, regionName) : full;
+    return [
+      { value: '__any__', label: 'Chuo chochote cha mkoa huu' },
+      ...list.map((i) => ({ value: i.name, label: i.name })),
+    ];
+  }, [isElimuJuu, gRegion, category, regions]);
+
+  // Baada ya cadres kupakia, angalia kama cheo kilichopo ni "Kingine"
+  useEffect(() => {
+    if (!isElimuJuu || !cheo) return;
+    const known = category === 'tcu' ? TCU_VYEO : cadres.map((c) => c.display_name);
+    if (known.length > 0 && !known.includes(cheo)) setCheoOther(true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cadres]);
+
   function toggleSubject(code: string) {
     setMasomo((m) => (m.includes(code) ? m.filter((x) => x !== code) : [...m, code]));
   }
@@ -186,13 +222,15 @@ export default function HaririWasifu() {
     if (!gRegion) return;
     const r = regions.find((x) => String(x.id) === gRegion);
     if (!r) return;
-    const d = gDistrict ? gDistricts.find((x) => String(x.id) === gDistrict) : null;
+    const d = !isElimuJuu && gDistrict ? gDistricts.find((x) => String(x.id) === gDistrict) : null;
+    const instName = isElimuJuu ? (gInstitution === '__any__' || !gInstitution ? null : gInstitution) : null;
     setMalengo((g) => [
       ...g,
-      { region_id: r.id, region_name: r.name, district_id: d?.id ?? null, district_name: d?.name ?? null },
+      { region_id: r.id, region_name: r.name, district_id: d?.id ?? null, district_name: d?.name ?? null, institution_name: instName },
     ]);
     setGRegion(null);
     setGDistrict(null);
+    setGInstitution(null);
   }
 
   async function autoSaveHasMatch(val: "amepata" | "hajapata") {
@@ -237,10 +275,10 @@ export default function HaririWasifu() {
         desired_destinations: malengo.map((g) => ({
           region_id: g.region_id,
           region_name: g.region_name,
-          district_id: g.district_id,
-          district_name: g.district_name,
+          district_id: isElimuJuu ? null : g.district_id,
+          district_name: isElimuJuu ? null : g.district_name,
           facility_id: null,
-          facility_name: null,
+          facility_name: isElimuJuu ? (g.institution_name || null) : null,
           notes: null,
         })),
         years_of_service: yearsOfService,
@@ -308,30 +346,34 @@ export default function HaririWasifu() {
           <p className={s.eLabel}>Idara</p>
           <div className={s.eLocked}>{dept}</div>
 
-          <p className={s.eLabel}>Kada</p>
-          {cadres.length > 0 && cadres.length <= 3 ? (
-            <div className={s.eSeg}>
-              {cadres.map((c) => (
-                <button
-                  type="button"
-                  key={c.code}
-                  className={cx(cadreCode === c.code && s.eSegOn)}
-                  onClick={() => { setCadreCode(c.code); setMasomo([]); }}
-                >
-                  {shortCadre(c.display_name)}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <InlineDropdown
-              icon="kit"
-              value={cadreCode || null}
-              allLabel="Chagua kada"
-              options={cadres.map((c) => ({ value: c.code, label: c.display_name }))}
-              layout="scroll"
-              countLabel="Kada"
-              onChange={(v) => { setCadreCode(v || ""); setMasomo([]); }}
-            />
+          {!isElimuJuu && (
+            <>
+              <p className={s.eLabel}>Kada</p>
+              {cadres.length > 0 && cadres.length <= 3 ? (
+                <div className={s.eSeg}>
+                  {cadres.map((c) => (
+                    <button
+                      type="button"
+                      key={c.code}
+                      className={cx(cadreCode === c.code && s.eSegOn)}
+                      onClick={() => { setCadreCode(c.code); setMasomo([]); }}
+                    >
+                      {shortCadre(c.display_name)}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <InlineDropdown
+                  icon="kit"
+                  value={cadreCode || null}
+                  allLabel="Chagua kada"
+                  options={cadres.map((c) => ({ value: c.code, label: c.display_name }))}
+                  layout="scroll"
+                  countLabel="Kada"
+                  onChange={(v) => { setCadreCode(v || ""); setMasomo([]); }}
+                />
+              )}
+            </>
           )}
 
           {showSubjects && subjects.length > 0 && (
@@ -357,20 +399,44 @@ export default function HaririWasifu() {
           <p className={s.eLabel}>Mkoa</p>
           <InlineDropdown
             icon="map" value={regionId} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
-            onChange={(v) => { setRegionId(v); setDistrictId(null); setFacilityId(null); }}
+            onChange={(v) => { setRegionId(v); setDistrictId(null); setFacilityId(null); if (isElimuJuu) setInstitutionName(''); }}
           />
-          <p className={s.eLabel}>Wilaya / Halmashauri</p>
-          <InlineDropdown
-            icon="pin" value={districtId} allLabel="Chagua wilaya" options={districtOpts} layout="grid2" countLabel="Wilaya"
-            disabled={!regionId} disabledText="Chagua mkoa kwanza"
-            onChange={(v) => { setDistrictId(v); setFacilityId(null); }}
-          />
-          <p className={s.eLabel}>Kituo / Shule</p>
-          <InlineDropdown
-            icon="school" value={facilityId} allLabel="Chagua kituo" options={facilityOpts} layout="scroll" countLabel="Vituo"
-            disabled={!districtId} disabledText="Chagua wilaya kwanza"
-            onChange={setFacilityId}
-          />
+          {!isElimuJuu && (
+            <>
+              <p className={s.eLabel}>Wilaya / Halmashauri</p>
+              <InlineDropdown
+                icon="pin" value={districtId} allLabel="Chagua wilaya" options={districtOpts} layout="grid2" countLabel="Wilaya"
+                disabled={!regionId} disabledText="Chagua mkoa kwanza"
+                onChange={(v) => { setDistrictId(v); setFacilityId(null); }}
+              />
+            </>
+          )}
+          {!isElimuJuu && (
+            <>
+              <p className={s.eLabel}>Kituo / Shule</p>
+              <InlineDropdown
+                icon="school" value={facilityId} allLabel="Chagua kituo" options={facilityOpts} layout="scroll" countLabel="Vituo"
+                disabled={!districtId} disabledText="Chagua wilaya kwanza"
+                onChange={setFacilityId}
+              />
+            </>
+          )}
+          {isElimuJuu && (
+            <>
+              <p className={s.eLabel}>Jina la Chuo</p>
+              <InlineDropdown
+                icon="school"
+                value={institutionName || null}
+                allLabel="Chagua chuo"
+                options={institutionOpts}
+                layout="scroll"
+                countLabel="Vyuo"
+                disabled={!regionId}
+                disabledText="Chagua mkoa kwanza"
+                onChange={(v) => setInstitutionName(v || '')}
+              />
+            </>
+          )}
         </Section>
 
         <Section title="C. Ninataka Kwenda">
@@ -379,7 +445,9 @@ export default function HaririWasifu() {
               <span className={s.eNum}>{i + 1}</span>
               <div className={s.w}>
                 <b>{g.region_name}</b>
-                {g.district_name && <span>{g.district_name}</span>}
+                {!isElimuJuu && g.district_name && <span>{g.district_name}</span>}
+                {isElimuJuu && g.institution_name && <span>{g.institution_name}</span>}
+                {isElimuJuu && !g.institution_name && <span style={{ color: '#9ca3af' }}>Chuo chochote</span>}
               </div>
               <button
                 type="button"
@@ -395,14 +463,23 @@ export default function HaririWasifu() {
             <p className={s.eAddTitle}>Ongeza eneo</p>
             <InlineDropdown
               icon="map" value={gRegion} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
-              onChange={(v) => { setGRegion(v); setGDistrict(null); }}
+              onChange={(v) => { setGRegion(v); setGDistrict(null); setGInstitution(null); }}
             />
             <div style={{ height: 8 }} />
-            <InlineDropdown
-              icon="pin" value={gDistrict} allLabel="Wilaya yoyote" options={gDistrictOpts} layout="grid2" countLabel="Wilaya"
-              disabled={!gRegion} disabledText="Chagua mkoa kwanza"
-              onChange={setGDistrict}
-            />
+            {!isElimuJuu && (
+              <InlineDropdown
+                icon="pin" value={gDistrict} allLabel="Wilaya yoyote" options={gDistrictOpts} layout="grid2" countLabel="Wilaya"
+                disabled={!gRegion} disabledText="Chagua mkoa kwanza"
+                onChange={setGDistrict}
+              />
+            )}
+            {isElimuJuu && (
+              <InlineDropdown
+                icon="school" value={gInstitution} allLabel="Chuo chochote cha mkoa huu" options={gInstitutionOpts} layout="scroll" countLabel="Vyuo"
+                disabled={!gRegion} disabledText="Chagua mkoa kwanza"
+                onChange={setGInstitution}
+              />
+            )}
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
               <button type="button" className={s.btnOut} disabled={!gRegion} onClick={addGoal}>
                 <AppIcon name="plus" size={14} sw={2} /> Ongeza
@@ -429,8 +506,17 @@ export default function HaririWasifu() {
           <div className={s.eGrid}>
             <div>
               <p className={s.eLabel}>Daraja la Mshahara</p>
-              {isFixedGrade ? (
-                <div className={s.eLocked}>{salaryGrade || "—"} <em style={{ fontSize: 10, color: '#6b7280' }}>(imewekwa na kada)</em></div>
+              {isElimuJuu ? (
+                <label className={s.input}>
+                  <select value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
+                    <option value="">-- Chagua daraja --</option>
+                    {(ELIMU_JUU_GRADES[category] || []).map((g) => (
+                      <option key={g} value={g}>{g}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : isFixedGrade ? (
+                <div className={s.eLocked}>{salaryGrade || "—"}</div>
               ) : gradeOpts.length > 0 ? (
                 <label className={s.input}>
                   <select value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
@@ -462,29 +548,40 @@ export default function HaririWasifu() {
           </div>
 
           {isElimuJuu && (
-            <div className={s.eGrid}>
-              <div>
-                <p className={s.eLabel}>Cheo / Wadhifa <em>(hiari)</em></p>
-                <label className={s.input}>
-                  <input value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Mfano: Profesa Mwandamizi" />
+            <>
+              <p className={s.eLabel}>Cheo</p>
+              <InlineDropdown
+                icon="kit"
+                value={cheoOther ? '__other__' : (cheo || null)}
+                allLabel="Chagua cheo"
+                options={[
+                  ...(category === 'tcu'
+                    ? TCU_VYEO.map((v) => ({ value: v, label: v }))
+                    : cadres.map((c) => ({ value: c.display_name, label: c.display_name }))),
+                  { value: '__other__', label: 'Kingine (andika)' },
+                ]}
+                layout="scroll"
+                countLabel="Vyeo"
+                onChange={(v) => {
+                  if (v === '__other__') { setCheoOther(true); setCheo(''); }
+                  else { setCheoOther(false); setCheo(v || ''); }
+                }}
+              />
+              {cheoOther && (
+                <label className={s.input} style={{ marginTop: 6 }}>
+                  <input value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Andika cheo chako" autoComplete="off" />
                 </label>
-              </div>
-              <div>
-                <p className={s.eLabel}>Fani / Utaalamu <em>(hiari)</em></p>
-                <label className={s.input}>
-                  <input value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi wa Kompyuta" />
-                </label>
-              </div>
-            </div>
+              )}
+            </>
           )}
 
           {isElimuJuu && (
-            <>
-              <p className={s.eLabel}>Jina la Taasisi <em>(chuo)</em></p>
+            <div>
+              <p className={s.eLabel}>Fani / Utaalamu <em>(hiari)</em></p>
               <label className={s.input}>
-                <input value={institutionName} onChange={(e) => setInstitutionName(e.target.value)} placeholder="Mfano: Chuo Kikuu cha Dar es Salaam" />
+                <input value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi wa Kompyuta" autoComplete="off" />
               </label>
-            </>
+            </div>
           )}
 
           <p className={s.eLabel}>Hali ya Kubadilishana {savingMatch && <em style={{ fontSize: 10, color: '#6b7280' }}>inaweka...</em>}</p>

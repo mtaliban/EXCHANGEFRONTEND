@@ -10,6 +10,7 @@ import {
   adminListFacilities, adminAddFacility, adminUpdateFacility, adminDeleteFacility,
   adminListSalaryGrades, adminAddSalaryGrade, adminUpdateSalaryGrade, adminDeleteSalaryGrade,
   adminListHigherEdInstitutions, adminAddHigherEdInstitution, adminUpdateHigherEdInstitution, adminDeleteHigherEdInstitution,
+  adminUsers,
 } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { useT } from '@/lib/i18n';
@@ -1619,6 +1620,9 @@ function VituoTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?: bool
         </div>
       ))}
 
+      {/* Ukaguzi: watumiaji wenye chuo kisichofanana na mkoa */}
+      <VituoAudit cat={cat} staticList={VITUO_STATIC[cat]} />
+
       {creating && (
         <VituoModal title="Ongeza Chuo" initial={VITUO_FORM_EMPTY} cat={cat}
           onClose={() => setCreating(false)} onSave={handleCreate} />
@@ -1628,6 +1632,81 @@ function VituoTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?: bool
           initial={{ code: editing.code, name: editing.name, mkoa: editing.mkoa, status: editing.status || 'active' }}
           onClose={() => setEditing(null)}
           onSave={(f) => handleEdit(editing, f)} />
+      )}
+    </div>
+  );
+}
+
+function VituoAudit({ cat, staticList }: { cat: VituoCategory; staticList: { code: string; name: string; mkoa: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const [users, setUsers] = useState<any[] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    try {
+      const res = await adminUsers({ category: cat, limit: 1000 }, true);
+      setUsers(Array.isArray(res) ? res : res?.users ?? []);
+    } catch { setUsers([]); }
+    finally { setLoading(false); }
+  }
+
+  useEffect(() => {
+    if (open && users === null) load();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const instByName = new Map(staticList.map((i) => [i.name, i.mkoa]));
+
+  const mismatched = (users || []).filter((u: any) => {
+    const instName = u.institution_name;
+    const regionName = u.current_station?.region_name;
+    if (!instName || !regionName) return false;
+    const expectedMkoa = instByName.get(instName);
+    return expectedMkoa && expectedMkoa !== regionName;
+  });
+
+  return (
+    <div className="border border-brand-grey-100 rounded-xl overflow-hidden mt-2">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between px-4 py-2.5 bg-brand-grey-50 hover:bg-brand-grey-100 text-sm font-semibold text-brand-grey-700 transition"
+      >
+        <span>Angalia Makosa ya Wasifu (chuo vs. mkoa)</span>
+        <span className="text-xs">{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <div className="p-4">
+          {loading && <div className="flex justify-center py-4"><Spinner /></div>}
+          {!loading && users !== null && mismatched.length === 0 && (
+            <p className="text-sm text-brand-grey-400 text-center py-2">Hakuna watumiaji wenye chuo kisichofanana na mkoa.</p>
+          )}
+          {!loading && mismatched.length > 0 && (
+            <>
+              <p className="text-xs text-brand-grey-500 mb-2">{mismatched.length} watumiaji — chuo hakiendani na mkoa (orodha tu, hakuna mabadiliko)</p>
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="bg-brand-grey-50 text-brand-grey-500 uppercase tracking-wide text-[10px]">
+                    <th className="px-3 py-1.5 text-left">Jina</th>
+                    <th className="px-3 py-1.5 text-left">Mkoa (Wasifu)</th>
+                    <th className="px-3 py-1.5 text-left">Chuo</th>
+                    <th className="px-3 py-1.5 text-left">Mkoa wa Chuo</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-brand-grey-50">
+                  {mismatched.map((u: any) => (
+                    <tr key={u.id || u._id} className="hover:bg-brand-grey-50">
+                      <td className="px-3 py-2 font-medium text-brand-grey-800">{u.full_name}</td>
+                      <td className="px-3 py-2 text-brand-grey-600">{u.current_station?.region_name || '—'}</td>
+                      <td className="px-3 py-2 text-brand-grey-600">{u.institution_name}</td>
+                      <td className="px-3 py-2 text-brand-red font-semibold">{instByName.get(u.institution_name) || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </div>
       )}
     </div>
   );
