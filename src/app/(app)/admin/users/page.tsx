@@ -25,6 +25,14 @@ import { emitDataChanged } from '@/lib/api';
 import { useDataVersion } from '@/lib/useDataVersion';
 import { getDistrictsByRegion } from '@/lib/tzDistricts';
 
+/* ── Helper: Kada display kwa Elimu ya Juu ───────── */
+const ELIMU_JUU_SET = new Set(['tcu', 'nactvet', 'veta']);
+function kadaLabel(u: any): string {
+  const cat = (u.category || '').toLowerCase();
+  if (ELIMU_JUU_SET.has(cat)) return cat.toUpperCase();
+  return u.cadre_display || u.cadre_code || '—';
+}
+
 /* ── Types ───────────────────────────────────────── */
 type SubOptU =
   | { type: 'sector'; value: string; label: string }
@@ -798,9 +806,9 @@ export default function AdminUsersPage() {
             </div>
             {/* Safu ya kati: kada · ngazi · mkoa · hali — badges ya taarifa tu */}
             <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
-              {u.cadre_code && (
+              {(u.cadre_code || ELIMU_JUU_SET.has(u.category)) && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-blue-50 text-brand-blue-700 text-[11px] font-semibold">
-                  <BookOpen size={10} />{u.cadre_display || u.cadre_code}
+                  <BookOpen size={10} />{kadaLabel(u)}
                 </span>
               )}
               {u.salary_grade && (
@@ -910,7 +918,7 @@ export default function AdminUsersPage() {
                   <div>{u.phone_primary}</div>
                   {u.created_at && <div className="text-[10px] text-brand-grey-400">{conversationTime(u.created_at)}</div>}
                 </td>
-                <td className="px-3 py-2 text-xs"><span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-blue-50 text-brand-blue-700 font-semibold"><BookOpen size={10} />{u.cadre_code}</span></td>
+                <td className="px-3 py-2 text-xs"><span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-blue-50 text-brand-blue-700 font-semibold"><BookOpen size={10} />{kadaLabel(u)}</span></td>
                 <td className="px-3 py-2 text-xs">{u.current_station?.region_name}</td>
                 <td className="px-3 py-2">
                   {u.status === 'disabled'
@@ -1029,7 +1037,7 @@ export default function AdminUsersPage() {
                       <div className="text-xs text-brand-blue">{u.phone_primary || '—'}</div>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-brand-grey-100 text-brand-grey-600 text-[10px] font-semibold">
-                          <BookOpen size={9} />{u.cadre_code || '—'}
+                          <BookOpen size={9} />{kadaLabel(u)}
                         </span>
                         <span className="text-[10px] text-brand-grey-500">{u.current_station?.region_name || '—'}</span>
                       </div>
@@ -1066,7 +1074,7 @@ export default function AdminUsersPage() {
                         <td className="px-3 py-2 text-center text-xs font-bold text-brand-grey-400">{i + 1}</td>
                         <td className="px-3 py-2 font-medium">{u.full_name}</td>
                         <td className="px-3 py-2 text-brand-blue text-xs">{u.phone_primary || '—'}</td>
-                        <td className="px-3 py-2 text-xs"><span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-grey-100 text-brand-grey-600 font-semibold"><BookOpen size={10} />{u.cadre_code || '—'}</span></td>
+                        <td className="px-3 py-2 text-xs"><span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-grey-100 text-brand-grey-600 font-semibold"><BookOpen size={10} />{kadaLabel(u)}</span></td>
                         <td className="px-3 py-2 text-xs">{u.current_station?.region_name || '—'}</td>
                         <td className="px-3 py-2 text-right whitespace-nowrap">
                           <button onClick={() => restore(u)}
