@@ -226,9 +226,12 @@ export default function AdminContactsPage() {
   // ── SMS Panel state ───────────────────────────────────────────────────────
   const [smsOpen, setSmsOpen] = useState(false);
   // Kipindi
-  const [smsPeriod, setSmsPeriod] = useState('all');
   const [smsDateFrom, setSmsDateFrom] = useState('');
   const [smsDateTo, setSmsDateTo] = useState('');
+  const [presetN, setPresetN] = useState('3');
+  const [presetUnit, setPresetUnit] = useState<'siku' | 'wiki' | 'miezi' | 'mwaka'>('miezi');
+  const [smsMonthFrom, setSmsMonthFrom] = useState('');
+  const [smsMonthTo, setSmsMonthTo] = useState('');
   // Walengwa
   const [smsLengo, setSmsLengo] = useState('both');
   const [smsContactType, setSmsContactType] = useState('');
@@ -249,8 +252,32 @@ export default function AdminContactsPage() {
   const [smsSendResult, setSmsSendResult] = useState<string | null>(null);
   const [smsSendError, setSmsSendError] = useState<string | null>(null);
 
+  function lastDayOfMonth(ym: string): string {
+    const [y, m] = ym.split('-').map(Number);
+    return `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+  }
+
+  function applyPreset() {
+    const n = parseInt(presetN) || 1;
+    const d = new Date();
+    if (presetUnit === 'miezi') d.setMonth(d.getMonth() - n);
+    else if (presetUnit === 'mwaka') d.setFullYear(d.getFullYear() - n);
+    else if (presetUnit === 'wiki') d.setDate(d.getDate() - n * 7);
+    else d.setDate(d.getDate() - n);
+    const from = d.toISOString().split('T')[0];
+    setSmsDateFrom(from); setSmsDateTo('');
+    setSmsMonthFrom(''); setSmsMonthTo('');
+    setSmsPreview(null);
+  }
+
+  function clearDates() {
+    setSmsDateFrom(''); setSmsDateTo('');
+    setSmsMonthFrom(''); setSmsMonthTo('');
+    setSmsPreview(null);
+  }
+
   function buildSmsFilters() {
-    const f: any = { period: smsPeriod, lengo: smsLengo };
+    const f: any = { period: 'all', lengo: smsLengo };
     if (smsDateFrom) f.date_from = smsDateFrom;
     if (smsDateTo) f.date_to = smsDateTo;
     if (smsContactType) f.contact_type = smsContactType;
@@ -298,6 +325,7 @@ export default function AdminContactsPage() {
   }
 
   const hasSmsFilters = !!(smsDateFrom || smsDateTo || smsAudience || smsSubOpt || smsHasMatch || smsIsVerified || smsContactType || smsLengo !== 'both');
+  const hasDateFilter = !!(smsDateFrom || smsDateTo);
 
   function formatTime(ts: string) {
     if (!ts) return '—';
@@ -434,49 +462,90 @@ export default function AdminContactsPage() {
           <div className="border-t border-brand-grey-100 px-4 py-4 space-y-4">
 
             {/* ── Kipindi ── */}
-            <div>
-              <p className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider mb-2 flex items-center gap-1">
+            <div className="space-y-3">
+              <p className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1">
                 <Calendar size={11} /> Kipindi cha Mawasiliano
               </p>
-              <div className="flex flex-wrap gap-2 mb-2">
-                {[
-                  { value: 'all', label: 'Zote' },
-                  { value: 'today', label: 'Leo' },
-                  { value: 'yesterday', label: 'Jana' },
-                  { value: 'this_week', label: 'Wiki hii' },
-                  { value: 'this_month', label: 'Mwezi huu' },
-                ].map((opt) => (
-                  <button key={opt.value} type="button"
-                    onClick={() => { setSmsPeriod(opt.value); setSmsDateFrom(''); setSmsDateTo(''); setSmsPreview(null); }}
-                    className={`text-xs px-3 py-1.5 rounded-full border font-semibold transition ${
-                      smsPeriod === opt.value && !smsDateFrom && !smsDateTo
-                        ? 'bg-brand-blue-50 border-brand-blue text-brand-blue'
-                        : 'bg-white border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue'
-                    }`}>
-                    {opt.label}
+
+              {/* Zote + Nyuma ya N flexible */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button"
+                  onClick={clearDates}
+                  className={`text-xs px-3 py-1.5 rounded-full border font-semibold transition ${!hasDateFilter ? 'bg-brand-blue-50 border-brand-blue text-brand-blue' : 'bg-white border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue'}`}>
+                  Zote
+                </button>
+                <span className="text-[11px] text-brand-grey-500 font-medium">Nyuma ya</span>
+                <input type="number" min={1} max={999} value={presetN}
+                  onChange={(e) => setPresetN(e.target.value)}
+                  className="input text-sm w-16 text-center py-1" />
+                <select value={presetUnit} onChange={(e) => setPresetUnit(e.target.value as any)}
+                  className="input text-sm py-1 pr-7">
+                  <option value="siku">Siku</option>
+                  <option value="wiki">Wiki</option>
+                  <option value="miezi">Miezi</option>
+                  <option value="mwaka">Mwaka</option>
+                </select>
+                <button type="button" onClick={applyPreset}
+                  className="text-[11px] px-3 py-1 rounded-lg bg-brand-blue text-white font-semibold hover:bg-brand-blue-700 transition">
+                  Tumia
+                </button>
+                {hasDateFilter && (
+                  <button type="button" onClick={clearDates}
+                    className="text-[11px] px-2 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-semibold transition">
+                    ✕ Futa
                   </button>
-                ))}
+                )}
               </div>
-              {/* Custom date pickers */}
+
+              {/* Month pickers */}
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia (maalum)</span>
-                  <input type="date" className="input text-sm"
-                    value={smsDateFrom}
-                    onChange={(e) => { setSmsDateFrom(e.target.value); setSmsPreview(null); }} />
+                  <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia mwezi</span>
+                  <input type="month" className="input text-sm"
+                    value={smsMonthFrom}
+                    onChange={(e) => {
+                      setSmsMonthFrom(e.target.value);
+                      setSmsDateFrom(e.target.value ? e.target.value + '-01' : '');
+                      setSmsPreview(null);
+                    }} />
                 </div>
                 <div>
-                  <span className="text-[10px] text-brand-grey-500 mb-1 block">Hadi (maalum)</span>
-                  <input type="date" className="input text-sm"
-                    value={smsDateTo}
-                    onChange={(e) => { setSmsDateTo(e.target.value); setSmsPreview(null); }} />
+                  <span className="text-[10px] text-brand-grey-500 mb-1 block">Hadi mwezi</span>
+                  <input type="month" className="input text-sm"
+                    value={smsMonthTo}
+                    onChange={(e) => {
+                      setSmsMonthTo(e.target.value);
+                      setSmsDateTo(e.target.value ? lastDayOfMonth(e.target.value) : '');
+                      setSmsPreview(null);
+                    }} />
                 </div>
               </div>
-              {(smsDateFrom || smsDateTo) && (
-                <button type="button" onClick={() => { setSmsDateFrom(''); setSmsDateTo(''); setSmsPreview(null); }}
-                  className="mt-1 text-[10px] text-brand-grey-500 hover:text-brand-red transition">
-                  ✕ Futa tarehe maalum
-                </button>
+
+              {/* Tarehe maalum (siku) */}
+              <details className="text-[11px] text-brand-grey-500 cursor-pointer">
+                <summary className="font-semibold hover:text-brand-blue transition select-none">Chagua siku maalum ↓</summary>
+                <div className="grid grid-cols-2 gap-2 mt-2">
+                  <div>
+                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Kuanzia tarehe</span>
+                    <input type="date" className="input text-sm"
+                      value={smsDateFrom}
+                      onChange={(e) => { setSmsDateFrom(e.target.value); setSmsMonthFrom(''); setSmsPreview(null); }} />
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-brand-grey-500 mb-1 block">Hadi tarehe</span>
+                    <input type="date" className="input text-sm"
+                      value={smsDateTo}
+                      onChange={(e) => { setSmsDateTo(e.target.value); setSmsMonthTo(''); setSmsPreview(null); }} />
+                  </div>
+                </div>
+              </details>
+
+              {hasDateFilter && (
+                <div className="text-[11px] bg-brand-blue-50 text-brand-blue px-3 py-1.5 rounded-lg font-semibold">
+                  📅 {smsDateFrom ? `Kuanzia ${new Date(smsDateFrom + 'T00:00:00').toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Tangu mwanzo'}
+                  {' → '}
+                  {smsDateTo ? new Date(smsDateTo + 'T00:00:00').toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Leo'}
+                </div>
               )}
             </div>
 
