@@ -184,10 +184,18 @@ export default function TeacherDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length, loadBoard]);
 
-  const regionOpts: Opt[] = useMemo(
-    () => regions.map((r) => ({ value: String(r.id), label: r.name })),
-    [regions]
-  );
+  // Kwa elimu juu: mikoa inayotoka kwa institution lists — si lazima iwe 26
+  const instMikoaSet = useMemo<Set<string>>(() => {
+    if (!isElimuJuu) return new Set();
+    const list = user?.category === 'tcu' ? TCU_DATA : user?.category === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+    return new Set(list.map(i => i.mkoa.toLowerCase()));
+  }, [isElimuJuu, user?.category]);
+
+  const regionOpts: Opt[] = useMemo(() => {
+    const all = regions.map((r) => ({ value: String(r.id), label: r.name }));
+    if (!isElimuJuu) return all;
+    return all.filter(r => instMikoaSet.has(r.label.toLowerCase()));
+  }, [regions, isElimuJuu, instMikoaSet]);
   const districtOpts: Opt[] = useMemo(
     () => districts.map((d) => ({ value: String(d.id), label: d.name })),
     [districts]
@@ -299,11 +307,14 @@ export default function TeacherDashboard() {
     <div className={s.wrap}>
       <WelcomeCard
         jina={user?.full_name || ""}
-        kada={isElimuJuu ? ((user as any)?.cheo || user?.cadre_display || user?.cadre_code || "") : (user?.cadre_display || user?.cadre_code || "")}
+        kada={isElimuJuu
+          ? ((user as any)?.cheo || "")
+          : (user?.cadre_display || user?.cadre_code || "")}
         kadaCode={!isEdu && !isElimuJuu ? user?.cadre_code || "" : undefined}
         idara={deptName}
-        wilaya={isElimuJuu ? ((user as any)?.institution_name || "") : (myStation.district_name || "")}
-        mkoa={isElimuJuu ? "" : myRegionName}
+        wilaya={isElimuJuu ? "" : (myStation.district_name || "")}
+        mkoa={myRegionName}
+        chuo={isElimuJuu ? ((user as any)?.institution_name || myStation.facility_name || "") : undefined}
         amelipa={viewedPaid}
         namba={PAY_NUMBER}
       />
@@ -329,7 +340,7 @@ export default function TeacherDashboard() {
               options={regionOpts}
               layout="grid3"
               countLabel="Mikoa"
-              onChange={(v) => { setRegionSel(v); setDistrictId(null); setFacilityId(null); setPage(1); }}
+              onChange={(v) => { setRegionSel(v); setDistrictId(null); setFacilityId(null); setInstitutionFilter(null); setPage(1); }}
             />
 
             {!isElimuJuu && (

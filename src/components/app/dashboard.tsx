@@ -22,10 +22,14 @@ export function WelcomeCard(p: {
   mkoa: string;
   amelipa: boolean;
   namba: string;
+  /** Elimu ya Juu: jina la chuo (linaloonyeshwa badala ya idara ya bluu) */
+  chuo?: string;
 }) {
   // Kifupi cha kada (mf. "ANO") kinaonyeshwa kama kibandiko cha bluu – kiondolewe kwenye maandishi
   const kada = p.kadaCode ? p.kada.replace(new RegExp(`\\s*\\(${p.kadaCode}\\)\\s*$`), "") : p.kada;
-  const nafasi = [p.wilaya, p.mkoa].filter(Boolean).join(", ");
+  const nafasi = p.chuo !== undefined
+    ? p.mkoa  // elimu juu: mkoa tu (wilaya haipo)
+    : [p.wilaya, p.mkoa].filter(Boolean).join(", ");
   return (
     <div className={cx(s.card, s.welcome)}>
       <div className={s.wLeft}>
@@ -33,7 +37,14 @@ export function WelcomeCard(p: {
         <div style={{ minWidth: 0 }}>
           <span className={s.muted}>Karibu,</span>
           <p className={s.wName}>{p.jina}</p>
-          {kada ? (
+          {p.chuo !== undefined ? (
+            /* Elimu ya Juu: Cheo (bluu) → Chuo → Mkoa — mistari tupu hufichwa */
+            <>
+              {kada && <p className={s.wLine}><span className={s.blue}>{kada}</span></p>}
+              {p.chuo && <p className={s.wLine}>{p.chuo}</p>}
+              {nafasi && <p className={s.wLine}><span className={s.wLoc}>{nafasi}</span></p>}
+            </>
+          ) : kada ? (
             <>
               <p className={s.wLine}>
                 {kada}
