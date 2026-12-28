@@ -375,7 +375,7 @@ export default function TeacherDashboard() {
             <div className={s.liveBar}>
               <span className={cx(s.liveChip, !connected && s.liveChipOff)}>
                 <i />
-                {connected ? t("board.live", "Live") : "Inaunganisha..."}
+                {connected ? "LIVE" : "Inaunganisha..."}
               </span>
               <span className={s.countPill}>
                 <AppIcon name="idcard" size={13} sw={2} /> {total} {noun}

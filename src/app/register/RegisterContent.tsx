@@ -103,14 +103,13 @@ const TCU_ELIMU_OPTS: Opt[] = [
   { value: 'phd', label: 'Uzamivu (PhD)' },
 ];
 const NACTVET_ELIMU_OPTS: Opt[] = [
-  { value: 'diploma', label: 'Diploma' },
   { value: 'degree', label: 'Shahada (Degree)' },
   { value: 'masters', label: 'Uzamili (Masters)' },
 ];
 const VETA_ELIMU_OPTS: Opt[] = [
-  { value: 'certificate', label: 'Cheti (Certificate)' },
-  { value: 'diploma', label: 'Diploma' },
   { value: 'degree', label: 'Shahada (Degree)' },
+  { value: 'masters', label: 'Uzamili (Masters)' },
+  { value: 'phd', label: 'Uzamivu (PhD)' },
 ];
 const LABTECH_ELIMU_OPTS: Opt[] = [
   { value: 'certificate', label: 'Cheti (Certificate)' },

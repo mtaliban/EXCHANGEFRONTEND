@@ -200,10 +200,7 @@ export default function HaririWasifu() {
     const regionName = regions.find((r) => String(r.id) === gRegion)?.name || '';
     const full = category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA;
     const list = regionName ? getInstByMkoa(full, regionName) : full;
-    return [
-      { value: '__any__', label: 'Chuo chochote cha mkoa huu' },
-      ...list.map((i) => ({ value: i.name, label: i.name })),
-    ];
+    return list.map((i) => ({ value: i.name, label: i.name }));
   }, [isElimuJuu, gRegion, category, regions]);
 
   // Baada ya cadres kupakia, angalia kama cheo kilichopo ni "Kingine"
@@ -223,7 +220,7 @@ export default function HaririWasifu() {
     const r = regions.find((x) => String(x.id) === gRegion);
     if (!r) return;
     const d = !isElimuJuu && gDistrict ? gDistricts.find((x) => String(x.id) === gDistrict) : null;
-    const instName = isElimuJuu ? (gInstitution === '__any__' || !gInstitution ? null : gInstitution) : null;
+    const instName = isElimuJuu ? (gInstitution || null) : null;
     setMalengo((g) => [
       ...g,
       { region_id: r.id, region_name: r.name, district_id: d?.id ?? null, district_name: d?.name ?? null, institution_name: instName },
@@ -475,7 +472,7 @@ export default function HaririWasifu() {
             )}
             {isElimuJuu && (
               <InlineDropdown
-                icon="school" value={gInstitution} allLabel="Chuo chochote cha mkoa huu" options={gInstitutionOpts} layout="scroll" countLabel="Vyuo"
+                icon="school" value={gInstitution} allLabel="Chagua chuo (hiari)" options={gInstitutionOpts} layout="scroll" countLabel="Vyuo"
                 disabled={!gRegion} disabledText="Chagua mkoa kwanza"
                 onChange={setGInstitution}
               />
@@ -537,8 +534,8 @@ export default function HaririWasifu() {
               <label className={s.input}>
                 <select value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
                   <option value="">-- Chagua --</option>
-                  <option value="certificate">Cheti (Certificate)</option>
-                  <option value="diploma">Stashahada (Diploma)</option>
+                  {!isElimuJuu && <option value="certificate">Cheti (Certificate)</option>}
+                  {!isElimuJuu && <option value="diploma">Stashahada (Diploma)</option>}
                   <option value="degree">Shahada (Degree)</option>
                   <option value="masters">Uzamili (Masters)</option>
                   <option value="phd">Uzamivu (PhD)</option>
