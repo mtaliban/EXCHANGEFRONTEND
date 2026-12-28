@@ -28,6 +28,7 @@ import {
   type Station,
 } from '@/lib/api';
 import { getDistrictsByRegion } from '@/lib/tzDistricts';
+import { TCU as TCU_DATA, NACTVET as NACTVET_DATA, VETA as VETA_DATA, getInstByMkoa } from '@/data/institutions';
 import { useAuth } from '@/lib/auth';
 
 const STEP_NAMES = ['Kwanza', 'Pili', 'Tatu', 'Nne', 'Tano', 'Sita', 'Saba', 'Nane'];
@@ -84,67 +85,16 @@ function prettyCadreName(name: string): string {
     .join(' ');
 }
 
-// ── Elimu ya Juu: Institutions ──────────────────────────────────────
-const TCU_INSTITUTIONS: Opt[] = [
-  { value: 'UDSM', label: 'Chuo Kikuu cha Dar es Salaam (UDSM)' },
-  { value: 'UDOM', label: 'Chuo Kikuu cha Dodoma (UDOM)' },
-  { value: 'SUA', label: 'Chuo Kikuu cha Kilimo Sokoine (SUA)' },
-  { value: 'ARDHI', label: 'Chuo Kikuu cha Ardhi' },
-  { value: 'MUHAS', label: 'Chuo Kikuu cha Muhimbili (MUHAS)' },
-  { value: 'OUT', label: 'Chuo Kikuu Huria (OUT)' },
-  { value: 'MZUMBE', label: 'Chuo Kikuu cha Mzumbe' },
-  { value: 'NM_AIST', label: 'NM-AIST' },
-  { value: 'MOCU', label: 'Chuo Kikuu cha Ushirika Moshi (MoCU)' },
-  { value: 'IFM', label: 'Taasisi ya Fedha (IFM)' },
-  { value: 'CBE', label: 'Chuo cha Biashara (CBE)' },
-  { value: 'ISW', label: 'Taasisi ya Kazi ya Jamii (ISW)' },
-  { value: 'TIA', label: 'Taasisi ya Uhasibu (TIA)' },
-  { value: 'DUCE', label: 'DUCE' },
-  { value: 'MUCE', label: 'MUCE' },
-  { value: 'SUZA', label: 'Chuo Kikuu cha Zanzibar (SUZA)' },
-  { value: 'DIT', label: 'DIT' },
-];
-const NACTVET_INSTITUTIONS: Opt[] = [
-  { value: 'DTC', label: 'Dar es Salaam Technical College (DTC)' },
-  { value: 'ATC', label: 'Arusha Technical College (ATC)' },
-  { value: 'MBEYA_TC', label: 'Mbeya Technical College' },
-  { value: 'DODOMA_TC', label: 'Dodoma Technical College' },
-  { value: 'MOSHI_TC', label: 'Moshi Technical College' },
-  { value: 'TANGA_TC', label: 'Tanga Technical College' },
-  { value: 'MOROGORO_TC', label: 'Morogoro Technical College' },
-  { value: 'MWANZA_TC', label: 'Mwanza Technical College' },
-  { value: 'TABORA_TC', label: 'Tabora Technical College' },
-  { value: 'SONGEA_TC', label: 'Songea Technical College' },
-  { value: 'LINDI_TC', label: 'Lindi Technical College' },
-  { value: 'MTWARA_TC', label: 'Mtwara Technical College' },
-  { value: 'KIGOMA_TC', label: 'Kigoma Technical College' },
-  { value: 'SHINYANGA_TC', label: 'Shinyanga Technical College' },
-  { value: 'SINGIDA_TC', label: 'Singida Technical College' },
-  { value: 'IRINGA_TC', label: 'Iringa Technical College' },
-];
-const VETA_INSTITUTIONS: Opt[] = [
-  { value: 'VETA_DSM', label: 'VETA Dar es Salaam' },
-  { value: 'VETA_ARUSHA', label: 'VETA Arusha' },
-  { value: 'VETA_KILIMANJARO', label: 'VETA Kilimanjaro' },
-  { value: 'VETA_MWANZA', label: 'VETA Mwanza' },
-  { value: 'VETA_MBEYA', label: 'VETA Mbeya' },
-  { value: 'VETA_DODOMA', label: 'VETA Dodoma' },
-  { value: 'VETA_MOROGORO', label: 'VETA Morogoro' },
-  { value: 'VETA_TANGA', label: 'VETA Tanga' },
-  { value: 'VETA_TABORA', label: 'VETA Tabora' },
-  { value: 'VETA_KIGOMA', label: 'VETA Kigoma' },
-  { value: 'VETA_LINDI', label: 'VETA Lindi' },
-  { value: 'VETA_MTWARA', label: 'VETA Mtwara' },
-  { value: 'VETA_RUVUMA', label: 'VETA Ruvuma' },
-  { value: 'VETA_SHINYANGA', label: 'VETA Shinyanga' },
-  { value: 'VETA_SINGIDA', label: 'VETA Singida' },
-  { value: 'VETA_IRINGA', label: 'VETA Iringa' },
-  { value: 'VETA_KAGERA', label: 'VETA Kagera' },
-  { value: 'VETA_MARA', label: 'VETA Mara' },
-  { value: 'VETA_RUKWA', label: 'VETA Rukwa' },
-  { value: 'VETA_PWANI', label: 'VETA Pwani' },
-  { value: 'VETA_ZANZIBAR', label: 'VETA Zanzibar' },
-];
+// ── Elimu ya Juu: Institutions (filtered by mkoa at runtime) ──────────
+function getInstOpts(cat: string, mkoa: string): Opt[] {
+  const full = cat === 'tcu' ? TCU_DATA : cat === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+  const list = mkoa ? getInstByMkoa(full, mkoa) : full;
+  return list.map((i) => ({ value: i.code, label: i.name }));
+}
+function getInstitutionLabel(code: string, cat: string): string {
+  const full = cat === 'tcu' ? TCU_DATA : cat === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+  return full.find((i) => i.code === code)?.name || code;
+}
 
 // ── Elimu ya Juu: Education levels by category ──────────────────────
 const TCU_ELIMU_OPTS: Opt[] = [
@@ -271,15 +221,6 @@ function getCheoOpts(cat: string): Opt[] {
   if (cat === 'nactvet') return NACTVET_CHEO_OPTS;
   if (cat === 'veta') return VETA_CHEO_OPTS;
   return [];
-}
-function getInstitutions(cat: string): Opt[] {
-  if (cat === 'tcu') return TCU_INSTITUTIONS;
-  if (cat === 'nactvet') return NACTVET_INSTITUTIONS;
-  if (cat === 'veta') return VETA_INSTITUTIONS;
-  return [];
-}
-function getInstitutionLabel(id: string, cat: string): string {
-  return getInstitutions(cat).find(i => i.value === id)?.label || id;
 }
 
 const PHONE_RE = /^(\+?255|0)\d{9}$/;
@@ -759,7 +700,9 @@ export default function RegisterContent() {
         return true;
       case 'kituo':
         if (!curRegion) return false;
-        if (isElimuJuu) return !!institutionId;
+        if (isElimuJuu) {
+          return !!institutionId;
+        }
         return isWizara ? !!curFacility : !!curDistrict;
       case 'lengo':
         if (last && !years) return false;
@@ -1558,7 +1501,7 @@ export default function RegisterContent() {
                       <Chosen icon="graduation" text={getInstitutionLabel(institutionId, effectiveCat)} onChange={() => setInstitutionId('')} />
                     ) : (
                       <SquareChips
-                        options={getInstitutions(effectiveCat)}
+                        options={getInstOpts(effectiveCat, regionName(curRegion))}
                         value={[]}
                         onToggle={(v) => setInstitutionId(v)}
                       />
@@ -1690,7 +1633,7 @@ export default function RegisterContent() {
                           <Chosen icon="graduation" text={getInstitutionLabel(d.facilityIds[0], effectiveCat)} onChange={() => updateDest(i, { facilityIds: [] })} />
                         ) : (
                           <SquareChips
-                            options={getInstitutions(effectiveCat)}
+                            options={getInstOpts(effectiveCat, regionName(d.regionId))}
                             value={[]}
                             onToggle={(v) => updateDest(i, { facilityIds: [v] })}
                           />

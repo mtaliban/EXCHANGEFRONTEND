@@ -350,10 +350,11 @@ export interface HigherEdInstitution {
   nactvet_category?: string | null;
   status: string;
 }
-export const getHigherEdInstitutions = (type?: string, nactvet_category?: string, bypass = false) => {
+export const getHigherEdInstitutions = (type?: string, nactvet_category?: string, region_id?: number, bypass = false) => {
   const params: Record<string, string> = {};
   if (type) params.type = type;
   if (nactvet_category) params.nactvet_category = nactvet_category;
+  if (region_id) params.region_id = String(region_id);
   return client.get<HigherEdInstitution[]>(`${LOC}/higher-ed/institutions`, { params, ttl: 60_000, bypassCache: bypass } as any)
     .then((r) => r.data);
 };
@@ -760,6 +761,16 @@ export const adminUpdateSalaryGrade = (code: string, body: { code: string; schem
   client.patch(`${ADMIN}/admin/data/salary-grades/${code}`, body).then((r) => r.data);
 export const adminDeleteSalaryGrade = (code: string) =>
   client.delete(`${ADMIN}/admin/data/salary-grades/${code}`).then((r) => r.data);
+
+/* ── Admin: Higher Ed Institutions CRUD ── */
+export const adminListHigherEdInstitutions = (type?: string, bypass = false) =>
+  client.get(`${ADMIN}/admin/data/higher-ed-institutions`, { params: type ? { type } : {}, ttl: _ADMIN_TTL, bypassCache: bypass } as any).then((r) => r.data as HigherEdInstitution[]);
+export const adminAddHigherEdInstitution = (body: { code: string; name: string; type: string; region_name: string; region_id?: number | null; status?: string }) =>
+  client.post(`${ADMIN}/admin/data/higher-ed-institutions`, body).then((r) => r.data);
+export const adminUpdateHigherEdInstitution = (code: string, body: { code: string; name: string; type: string; region_name: string; region_id?: number | null; status: string }) =>
+  client.patch(`${ADMIN}/admin/data/higher-ed-institutions/${code}`, body).then((r) => r.data);
+export const adminDeleteHigherEdInstitution = (code: string) =>
+  client.delete(`${ADMIN}/admin/data/higher-ed-institutions/${code}`).then((r) => r.data);
 
 /* ── Admin: exports + cleanup ── */
 export const adminEventsExport = (event_type?: string, fmt: 'pdf' | 'docx' | 'csv' | 'xlsx' = 'pdf') =>

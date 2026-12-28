@@ -9,6 +9,7 @@ import {
   adminListDistricts, adminAddDistrict, adminUpdateDistrict, adminDeleteDistrict,
   adminListFacilities, adminAddFacility, adminUpdateFacility, adminDeleteFacility,
   adminListSalaryGrades, adminAddSalaryGrade, adminUpdateSalaryGrade, adminDeleteSalaryGrade,
+  adminListHigherEdInstitutions, adminAddHigherEdInstitution, adminUpdateHigherEdInstitution, adminDeleteHigherEdInstitution,
 } from '@/lib/api';
 import { API_URL } from '@/lib/config';
 import { useT } from '@/lib/i18n';
@@ -156,7 +157,7 @@ export default function AdminDataPage() {
       {tab === 'regions' && <RegionsTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
       {tab === 'districts' && <DistrictsTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
       {tab === 'facilities' && <FacilitiesTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
-      {tab === 'vituo' && <VituoTab />}
+      {tab === 'vituo' && <VituoTab flash={flash} tick={tick} markOwnAction={markOwnAction} />}
     </div>
   );
 }
@@ -1424,7 +1425,7 @@ function SalaryGradeModal({ initial, isNew, onClose, onSaved }: { initial: any; 
 
 type VituoCategory = 'tcu' | 'nactvet' | 'veta';
 
-const VITUO_LISTS = { tcu: TCU, nactvet: NACTVET, veta: VETA };
+const VITUO_STATIC = { tcu: TCU, nactvet: NACTVET, veta: VETA };
 const VITUO_MIKOA = { tcu: MIKOA_TCU, nactvet: MIKOA_NACTVET, veta: MIKOA_VETA };
 const VITUO_LABELS: Record<VituoCategory, string> = {
   tcu: 'TCU — Vyuo Vikuu',
@@ -1432,30 +1433,122 @@ const VITUO_LABELS: Record<VituoCategory, string> = {
   veta: 'VETA — Ufundi Stadi',
 };
 
-function VituoTab() {
+type VituoRow = { code: string; name: string; mkoa: string; source: 'static' | 'db'; dbId?: string; status?: string };
+
+type VituoFormState = { code: string; name: string; mkoa: string; status: string };
+const VITUO_FORM_EMPTY: VituoFormState = { code: '', name: '', mkoa: '', status: 'active' };
+
+function VituoModal({ title, initial, cat, onClose, onSave }: {
+  title: string;
+  initial: VituoFormState;
+  cat: VituoCategory;
+  onClose: () => void;
+  onSave: (f: VituoFormState) => Promise<void>;
+}) {
+  const [f, setF] = useState<VituoFormState>(initial);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const mikoa = VITUO_MIKOA[cat];
+  const set = (k: keyof VituoFormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setF((p) => ({ ...p, [k]: e.target.value }));
+  const canSave = !!f.code.trim() && !!f.name.trim() && !!f.mkoa.trim();
+  async function handleSave() {
+    setBusy(true); setErr(null);
+    try { await onSave(f); onClose(); }
+    catch (e: any) { setErr(await errText(e)); setBusy(false); }
+  }
+  return (
+    <ModalShell title={title} onClose={onClose} onSave={handleSave} saveLabel="Hifadhi" busy={busy} canSave={canSave} error={err}>
+      <div className="space-y-2">
+        <label className="block text-xs font-semibold text-brand-grey-600">Msimbo wa Chuo <span className="text-brand-red">*</span></label>
+        <input className="input w-full text-sm font-mono uppercase" placeholder="Mfano: TCU-DSM-001" value={f.code} onChange={set('code')} disabled={!!initial.code} />
+        <label className="block text-xs font-semibold text-brand-grey-600 pt-1">Jina la Chuo <span className="text-brand-red">*</span></label>
+        <input className="input w-full text-sm" placeholder="Jina kamili la chuo" value={f.name} onChange={set('name')} />
+        <label className="block text-xs font-semibold text-brand-grey-600 pt-1">Mkoa <span className="text-brand-red">*</span></label>
+        <select className="input w-full text-sm" value={f.mkoa} onChange={set('mkoa')}>
+          <option value="">— Chagua mkoa —</option>
+          {mikoa.map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+        <label className="block text-xs font-semibold text-brand-grey-600 pt-1">Hali</label>
+        <select className="input w-full text-sm" value={f.status} onChange={set('status')}>
+          <option value="active">Hai</option>
+          <option value="inactive">Imefungwa</option>
+        </select>
+      </div>
+    </ModalShell>
+  );
+}
+
+function VituoTab({ flash, tick, markOwnAction }: { flash: (m: string, ok?: boolean) => void; tick: number; markOwnAction: () => void }) {
   const [cat, setCat] = useState<VituoCategory>('tcu');
   const [filterMkoa, setFilterMkoa] = useState('');
   const [search, setSearch] = useState('');
+  const [dbItems, setDbItems] = useState<any[] | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<VituoRow | null>(null);
 
-  const list = VITUO_LISTS[cat];
-  const mikoa = VITUO_MIKOA[cat];
+  async function load(c: VituoCategory) {
+    try { setDbItems(await adminListHigherEdInstitutions(c, true)); }
+    catch (e: any) { flash(await errText(e), false); setDbItems([]); }
+  }
+  useEffect(() => { setDbItems(null); load(cat); /* eslint-disable-next-line */ }, [cat, tick]);
 
-  const visible = list.filter((inst) => {
-    if (filterMkoa && inst.mkoa !== filterMkoa) return false;
+  // Merge static + DB rows
+  const rows: VituoRow[] = [];
+  const staticList = VITUO_STATIC[cat];
+  for (const s of staticList) rows.push({ code: s.code, name: s.name, mkoa: s.mkoa, source: 'static' });
+  if (dbItems) {
+    for (const d of dbItems) {
+      if (!rows.find((r) => r.code === d.code)) {
+        rows.push({ code: d.code, name: d.name, mkoa: d.region_name || '', source: 'db', dbId: d.code, status: d.status });
+      }
+    }
+  }
+
+  // Filter
+  const visible = rows.filter((r) => {
+    if (filterMkoa && r.mkoa !== filterMkoa) return false;
     if (search) {
       const q = search.toLowerCase();
-      return inst.name.toLowerCase().includes(q) || inst.code.toLowerCase().includes(q) || inst.mkoa.toLowerCase().includes(q);
+      return r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || r.mkoa.toLowerCase().includes(q);
     }
     return true;
   });
 
-  // Group visible by mkoa
-  const grouped: Record<string, typeof list> = {};
-  for (const inst of visible) {
-    if (!grouped[inst.mkoa]) grouped[inst.mkoa] = [];
-    grouped[inst.mkoa].push(inst);
+  // Group by mkoa
+  const grouped: Record<string, VituoRow[]> = {};
+  for (const r of visible) {
+    if (!grouped[r.mkoa]) grouped[r.mkoa] = [];
+    grouped[r.mkoa].push(r);
   }
   const groupedMikoa = Object.keys(grouped).sort();
+
+  const mikoa = VITUO_MIKOA[cat];
+  const dbCount = dbItems ? dbItems.filter((d) => !staticList.find((s) => s.code === d.code)).length : 0;
+
+  async function handleDelete(row: VituoRow) {
+    if (!await askConfirm({ title: `Futa chuo?`, message: `"${row.name}" itafutwa kabisa. Hatua hii haiwezi kutenduliwa.`, danger: true, confirmLabel: 'Futa' })) return;
+    try {
+      markOwnAction();
+      await adminDeleteHigherEdInstitution(row.code);
+      flash('Chuo kimefutwa.', true);
+      setDbItems(await adminListHigherEdInstitutions(cat, true));
+    } catch (e: any) { flash(await errText(e), false); }
+  }
+
+  async function handleCreate(f: VituoFormState) {
+    markOwnAction();
+    await adminAddHigherEdInstitution({ code: f.code.trim().toUpperCase(), name: f.name.trim(), type: cat, region_name: f.mkoa, status: f.status });
+    flash('Chuo kimeongezwa.', true);
+    setDbItems(await adminListHigherEdInstitutions(cat, true));
+  }
+
+  async function handleEdit(row: VituoRow, f: VituoFormState) {
+    markOwnAction();
+    await adminUpdateHigherEdInstitution(row.code, { code: row.code, name: f.name.trim(), type: cat, region_name: f.mkoa, status: f.status });
+    flash('Chuo kimesasishwa.', true);
+    setDbItems(await adminListHigherEdInstitutions(cat, true));
+  }
 
   return (
     <div className="space-y-4">
@@ -1465,35 +1558,28 @@ function VituoTab() {
           <button key={c} onClick={() => { setCat(c); setFilterMkoa(''); setSearch(''); }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${cat === c ? 'bg-brand-blue text-white border-brand-blue' : 'bg-white border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue hover:text-brand-blue'}`}>
             {VITUO_LABELS[c]}
-            <span className="ml-1.5 text-[10px] opacity-70">({VITUO_LISTS[c].length})</span>
+            <span className="ml-1.5 text-[10px] opacity-70">({VITUO_STATIC[c].length}{dbCount > 0 ? `+${dbCount}` : ''})</span>
           </button>
         ))}
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-2 flex-wrap">
-        <select
-          className="input w-auto text-sm"
-          value={filterMkoa}
-          onChange={(e) => setFilterMkoa(e.target.value)}
-        >
+      {/* Filters + actions */}
+      <div className="flex gap-2 flex-wrap items-center">
+        <select className="input w-auto text-sm" value={filterMkoa} onChange={(e) => setFilterMkoa(e.target.value)}>
           <option value="">Mikoa yote</option>
-          {mikoa.map((m) => (
-            <option key={m} value={m}>{m}</option>
-          ))}
+          {mikoa.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
-        <input
-          type="text"
-          className="input flex-1 min-w-[180px] text-sm"
-          placeholder="Tafuta jina au msimbo..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <span className="self-center text-xs text-brand-grey-400">{visible.length} vituo</span>
+        <input type="text" className="input flex-1 min-w-[160px] text-sm" placeholder="Tafuta jina au msimbo..."
+          value={search} onChange={(e) => setSearch(e.target.value)} />
+        <span className="text-xs text-brand-grey-400 whitespace-nowrap">{visible.length} vituo</span>
+        <button onClick={() => setCreating(true)} className="btn-outline text-xs px-3 py-1.5 whitespace-nowrap flex-shrink-0">+ Ongeza Chuo</button>
       </div>
 
+      {/* Loading */}
+      {dbItems === null && <div className="py-4 flex justify-center"><Spinner /></div>}
+
       {/* Grouped list */}
-      {groupedMikoa.length === 0 ? (
+      {dbItems !== null && (groupedMikoa.length === 0 ? (
         <p className="text-sm text-brand-grey-400 py-4 text-center">Hakuna vituo vilivyopatikana.</p>
       ) : (
         <div className="space-y-4">
@@ -1505,10 +1591,25 @@ function VituoTab() {
               </div>
               <table className="w-full text-sm">
                 <tbody className="divide-y divide-brand-grey-50">
-                  {grouped[mkoa].map((inst) => (
-                    <tr key={inst.code} className="hover:bg-brand-grey-50">
-                      <td className="px-4 py-2 font-mono text-xs text-brand-grey-400 w-28 shrink-0">{inst.code}</td>
-                      <td className="px-4 py-2 text-brand-grey-800">{inst.name}</td>
+                  {grouped[mkoa].map((row) => (
+                    <tr key={row.code} className="hover:bg-brand-grey-50">
+                      <td className="px-4 py-2 font-mono text-xs text-brand-grey-400 w-28 shrink-0">{row.code}</td>
+                      <td className="px-4 py-2 text-brand-grey-800">{row.name}
+                        {row.source === 'db' && (
+                          <span className="ml-2 text-[10px] font-semibold bg-brand-blue-50 text-brand-blue px-1.5 py-0.5 rounded-full">DB</span>
+                        )}
+                        {row.status === 'inactive' && (
+                          <span className="ml-1 text-[10px] font-semibold bg-brand-grey-100 text-brand-grey-500 px-1.5 py-0.5 rounded-full">Imefungwa</span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2 text-right w-20">
+                        {row.source === 'db' && (
+                          <RowAction
+                            onEdit={() => setEditing(row)}
+                            onDelete={() => handleDelete(row)}
+                          />
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1516,6 +1617,17 @@ function VituoTab() {
             </div>
           ))}
         </div>
+      ))}
+
+      {creating && (
+        <VituoModal title="Ongeza Chuo" initial={VITUO_FORM_EMPTY} cat={cat}
+          onClose={() => setCreating(false)} onSave={handleCreate} />
+      )}
+      {editing && (
+        <VituoModal title="Hariri Chuo" cat={cat}
+          initial={{ code: editing.code, name: editing.name, mkoa: editing.mkoa, status: editing.status || 'active' }}
+          onClose={() => setEditing(null)}
+          onSave={(f) => handleEdit(editing, f)} />
       )}
     </div>
   );
