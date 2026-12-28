@@ -18,6 +18,7 @@ import {
   type Cadre, type Department, type District, type Facility, type Region,
 } from '@/lib/api';
 import { getDistrictsByRegion } from '@/lib/tzDistricts';
+import { TCU as TCU_INST, NACTVET as NACTVET_INST, VETA as VETA_INST, getInstByMkoa } from '@/data/institutions';
 import { Loader2, X } from 'lucide-react';
 
 // ── Shared constants (same as RegisterContent) ───────────────────────────────
@@ -105,6 +106,11 @@ function getInstitutions(cat: string): Opt[] {
 function getInstitutionLabel(id: string, cat: string): string {
   return getInstitutions(cat).find(i => i.value === id)?.label || id;
 }
+function getInstitutionsByMkoa(cat: string, mkoa: string): Opt[] {
+  const list = cat === 'tcu' ? TCU_INST : cat === 'nactvet' ? NACTVET_INST : cat === 'veta' ? VETA_INST : [];
+  if (!mkoa) return [];
+  return getInstByMkoa(list, mkoa).map(i => ({ value: i.code, label: i.name }));
+}
 const KILIMO_RE = /kilimo|agric|livestock|mifugo/i;
 const UMMA_RE = /public|umma|utumishi/i;
 const ELIMU_JUU_CATS = new Set(['tcu','nactvet','veta']);
@@ -118,7 +124,7 @@ const facId = (f: Facility) => String(f.id ?? f.code ?? '');
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
-type DestEntry = { regionId: number|''; districtId: number|''; };
+type DestEntry = { regionId: number|''; districtId: number|''; institution_code?: string; institution_name?: string; };
 
 export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (u: any) => void }) {
   // ── HATUA 1: Utambulisho ─────────────────────────────────────────────────
@@ -157,7 +163,8 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
   const [educationLevelFull, setEduLevelFull] = useState('');
   const [salaryGrade, setSalaryGrade] = useState('');
   const [cheo, setCheo] = useState('');
-  const [institutionId, setInstitutionId] = useState('');
+  const [institutionId, setInstitutionId] = useState(''); // institution CODE (e.g. "UDSM")
+  const [institutionNameFull, setInstitutionNameFull] = useState(''); // institution full name
 
   // ── HATUA: Kituo ─────────────────────────────────────────────────────────
   const [regions, setRegions] = useState<Region[]>([]);
@@ -301,12 +308,15 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
 
   // ── Dest districts ────────────────────────────────────────────────────────
   function pickDestRegion(i: number, regionId: number|'') {
-    const copy = [...dests]; copy[i]={regionId,districtId:''};
+    const copy = [...dests]; copy[i]={regionId, districtId:'', institution_code:'', institution_name:''};
     setDests(copy);
     if (regionId) setDestDistricts(d=>({...d,[Number(regionId)]:getDistrictsByRegion(Number(regionId)) as District[]}));
   }
   function pickDestDistrict(i: number, districtId: number|'') {
     const copy=[...dests]; copy[i]={...copy[i],districtId}; setDests(copy);
+  }
+  function pickDestInstitution(i: number, code: string, name: string) {
+    const copy=[...dests]; copy[i]={...copy[i], institution_code: code, institution_name: name}; setDests(copy);
   }
 
   const phoneErr = (v: string) => { const c=cleanPhone(v); if(!c) return 'Andika namba'; return PHONE_RE.test(c)?null:'Namba si sahihi'; };
@@ -382,11 +392,21 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
       const facility = curFacilities.find(f=>facId(f)===curFacility);
       const station = region ? {
         region_id: region.id, region_name: region.name,
-        district_id: district?.id??null, district_name: district?.name??null,
-        facility_id: facility ? facId(facility) : null, facility_name: facility?.name??null,
+        district_id: isElimuJuu ? null : (district?.id??null),
+        district_name: isElimuJuu ? null : (district?.name??null),
+        facility_id: isElimuJuu ? (institutionId || null) : (facility ? facId(facility) : null),
+        facility_name: isElimuJuu ? (institutionNameFull || null) : (facility?.name??null),
       } : null;
       const desired_destinations = dests.filter(d=>d.regionId!=='').map(d=>{
         const r=regions.find(x=>x.id===Number(d.regionId));
+        if (isElimuJuu) {
+          return {
+            region_id: Number(d.regionId), region_name: r?.name??'',
+            district_id: null, district_name: null,
+            facility_id: d.institution_code || null,
+            facility_name: d.institution_name || null,
+          };
+        }
         const dd=(destDistricts[Number(d.regionId)]||[]).find(x=>x.id===Number(d.districtId));
         return { region_id:Number(d.regionId), region_name:r?.name??'', district_id:dd?.id??null, district_name:dd?.name??null };
       });
@@ -403,7 +423,7 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
         salary_grade: salaryGrade||undefined,
         education_level: educationLevelFull||undefined,
         fani: fani||undefined,
-        institution_name: institutionId ? getInstitutionLabel(institutionId,effectiveCat) : undefined,
+        institution_name: institutionId ? (institutionNameFull || getInstitutionsByMkoa(effectiveCat, regionName(curRegion)).find(i=>i.value===institutionId)?.label || institutionId) : undefined,
         cheo: cheo||undefined,
         years_of_service: years ? parseInt(years) : undefined,
         current_station: station,
@@ -629,15 +649,26 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
               <Label icon="mapFold" err={attempted && !curRegion ? 'Chagua mkoa wako' : null}>Mkoa Wako</Label>
               {!curRegion
                 ? <RegionGrid options={regionOptions} value={null} onPick={v=>setCurRegion(Number(v))}/>
-                : <Chosen icon="mapFold" text={regionName(curRegion)} onChange={()=>{setCurRegion('');setInstitutionId('');}}/>
+                : <Chosen icon="mapFold" text={regionName(curRegion)} onChange={()=>{setCurRegion('');setInstitutionId('');setInstitutionNameFull('');}}/>
               }
               {curRegion!=='' && (<>
                 <Label icon="graduation" err={attempted && !institutionId ? 'Chagua chuo chako' : null}>
                   {isTCU?'Chuo Chako cha Sasa':isNACTVET?'Chuo cha Ufundi Chako':'Kituo cha VETA Chako'}
                 </Label>
                 {institutionId
-                  ? <Chosen icon="graduation" text={getInstitutionLabel(institutionId,effectiveCat)} onChange={()=>setInstitutionId('')}/>
-                  : <SquareChips options={getInstitutions(effectiveCat)} value={[]} onToggle={v=>setInstitutionId(v)}/>
+                  ? <Chosen icon="graduation" text={institutionNameFull || getInstitutionsByMkoa(effectiveCat, regionName(curRegion)).find(i=>i.value===institutionId)?.label || institutionId} onChange={()=>{setInstitutionId('');setInstitutionNameFull('');}}/>
+                  : <ThirdList
+                      head={`VYUO · ${regionName(curRegion)}`}
+                      options={getInstitutionsByMkoa(effectiveCat, regionName(curRegion))}
+                      value={[]}
+                      onToggle={v=>{
+                        const name = getInstitutionsByMkoa(effectiveCat, regionName(curRegion)).find(i=>i.value===v)?.label || v;
+                        setInstitutionId(v);
+                        setInstitutionNameFull(name);
+                      }}
+                      placeholder="Tafuta chuo..."
+                      loading={false}
+                    />
                 }
               </>)}
             </>) : (<>
@@ -682,11 +713,28 @@ export default function AdminCreateUserWizard({ onClose, onCreated }: { onClose:
                   ? <RegionGrid options={regionOptions} value={null} hidden={dests.filter((_,j)=>j!==i&&!!dests[j].regionId).map(dx=>String(dx.regionId))} onPick={v=>pickDestRegion(i,Number(v))}/>
                   : <Chosen icon="mapFold" text={regionName(d.regionId)} onChange={()=>pickDestRegion(i,'')}/>
                 }
-                {d.regionId!=='' && (<>
+                {d.regionId!=='' && !isElimuJuu && (<>
                   <Label icon="mapPin">Wilaya <span className="text-brand-grey-400 font-normal">(hiari)</span></Label>
                   {d.districtId
                     ? <Chosen icon="mapPin" text={(destDistricts[Number(d.regionId)]||[]).find(x=>x.id===Number(d.districtId))?.name||''} onChange={()=>pickDestDistrict(i,'')}/>
                     : <SquareChips options={(destDistricts[Number(d.regionId)]||[]).map(x=>({value:String(x.id),label:x.name}))} value={[]} onToggle={v=>pickDestDistrict(i,Number(v))}/>
+                  }
+                </>)}
+                {d.regionId!=='' && isElimuJuu && (<>
+                  <Label icon="graduation">Chuo <span className="text-brand-grey-400 font-normal">(hiari)</span></Label>
+                  {d.institution_code
+                    ? <Chosen icon="graduation" text={d.institution_name||d.institution_code} onChange={()=>pickDestInstitution(i,'','')}/>
+                    : <ThirdList
+                        head={`VYUO · ${regionName(d.regionId)}`}
+                        options={getInstitutionsByMkoa(effectiveCat, regionName(d.regionId))}
+                        value={[]}
+                        onToggle={v=>{
+                          const name = getInstitutionsByMkoa(effectiveCat, regionName(d.regionId)).find(x=>x.value===v)?.label||v;
+                          pickDestInstitution(i, v, name);
+                        }}
+                        placeholder="Tafuta chuo..."
+                        loading={false}
+                      />
                   }
                 </>)}
               </div>

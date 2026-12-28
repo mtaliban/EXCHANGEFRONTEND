@@ -25,6 +25,7 @@ import AdminCreateUserWizard from '@/components/AdminCreateUserWizard';
 import { emitDataChanged } from '@/lib/api';
 import { useDataVersion } from '@/lib/useDataVersion';
 import { getDistrictsByRegion } from '@/lib/tzDistricts';
+import { TCU as TCU_DATA, NACTVET as NACTVET_DATA, VETA as VETA_DATA } from '@/data/institutions';
 
 /* ── Helper: Kada display kwa Elimu ya Juu ───────── */
 const ELIMU_JUU_SET = new Set(['tcu', 'nactvet', 'veta']);
@@ -118,42 +119,6 @@ function fullDateDisplay(dateStr?: string | null): string {
   return `${datePart}, ${timePart} (${age} iliyopita)`;
 }
 
-/** Input flexible ya muda — wewe weka namba yoyote ya siku/wiki/miezi/mwaka */
-function TimeRangeInput({ onApply, onClear, hasFilter }: { onApply: (n: number, unit: 'siku' | 'wiki' | 'miezi' | 'mwaka') => void; onClear: () => void; hasFilter: boolean }) {
-  const [n, setN] = useState('3');
-  const [unit, setUnit] = useState<'siku' | 'wiki' | 'miezi' | 'mwaka'>('miezi');
-  function apply() {
-    const num = parseInt(n) || 1;
-    onApply(num, unit);
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2 mb-2">
-      <span className="text-[11px] text-brand-grey-500 font-medium">Nyuma ya</span>
-      <input
-        type="number" min={1} max={999} value={n}
-        onChange={(e) => setN(e.target.value)}
-        className="input text-sm w-16 text-center py-1"
-      />
-      <select value={unit} onChange={(e) => setUnit(e.target.value as any)}
-        className="input text-sm py-1 pr-7">
-        <option value="siku">Siku</option>
-        <option value="wiki">Wiki</option>
-        <option value="miezi">Miezi</option>
-        <option value="mwaka">Mwaka</option>
-      </select>
-      <button type="button" onClick={apply}
-        className="text-[11px] px-3 py-1 rounded-lg bg-brand-blue text-white font-semibold hover:bg-brand-blue-700 transition">
-        Tumia
-      </button>
-      {hasFilter && (
-        <button type="button" onClick={onClear}
-          className="text-[11px] px-2 py-1 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 font-semibold transition">
-          ✕ Futa
-        </button>
-      )}
-    </div>
-  );
-}
 
 function useLiveUsersRefresh(onEvent: (ev: any) => void) {
   useEffect(() => {
@@ -398,18 +363,6 @@ export default function AdminUsersPage() {
       setMessage(extractErrorMessage(e, t('admin.failed')));
     } finally { setBulkBusy(false); }
     setTimeout(() => setMessage(null), 5000);
-  }
-
-  function applyPreset(n: number, unit: 'siku' | 'wiki' | 'miezi' | 'mwaka') {
-    const d = new Date();
-    if (unit === 'miezi') d.setMonth(d.getMonth() - n);
-    else if (unit === 'mwaka') d.setFullYear(d.getFullYear() - n);
-    else if (unit === 'wiki') d.setDate(d.getDate() - n * 7);
-    else d.setDate(d.getDate() - n);
-    const cutoff = d.toISOString().split('T')[0];
-    setRegisteredFrom('');
-    setRegisteredTo(cutoff);
-    setPage(1);
   }
 
   async function bulkFilter(action: 'delete' | 'disable' | 'enable' | 'mark_amepata' | 'mark_hajapata') {
@@ -664,8 +617,6 @@ export default function AdminUsersPage() {
                 <label className="text-[11px] font-semibold text-brand-grey-500 uppercase tracking-wider flex items-center gap-1 mb-1.5">
                   <Calendar size={12} /> Waliojisajili — chagua kipindi
                 </label>
-                {/* Input flexible ya muda — wewe weka namba yoyote */}
-                <TimeRangeInput onApply={applyPreset} onClear={() => { setRegisteredFrom(''); setRegisteredTo(''); setPage(1); }} hasFilter={!!(registeredFrom || registeredTo)} />
                 {/* Manual date pickers */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
@@ -1538,12 +1489,16 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [facility_id, setFacilityId] = useState<string | ''>(String(st.facility_id || ''));
   const [dests, setDests] = useState<any[]>((user.desired_destinations || []).map((d: any) => ({
     region_id: d.region_id || '', district_id: d.district_id || '',
+    facility_id: d.facility_id || '', facility_name: d.facility_name || '',
     _districts: d.region_id ? getDistrictsByRegion(Number(d.region_id)) : [],
   })));
   // REAL-TIME: admin akibadilisha data (masomo/kada/mikoa) → form inajirefresh
   // PAPO HAPO bila refresh ya page (event-driven).
   const dv = useDataVersion();
   const isElimuJuuEdit = ELIMU_JUU_CATS.includes(category);
+  // Institution state kwa Elimu ya Juu (kituo cha sasa)
+  const [instCode, setInstCode] = useState<string>(ELIMU_JUU_CATS.includes(user.category) ? (st.facility_id || '') : '');
+  const [instName, setInstName] = useState<string>(ELIMU_JUU_CATS.includes(user.category) ? (st.facility_name || '') : '');
 
   useEffect(() => { getDepartments().then(setDepartments).catch(() => {}); }, [dv]);
   useEffect(() => { getCadres(category).then(setCadres).catch(() => {}); }, [category, dv]);
@@ -1568,6 +1523,8 @@ function EditUserModal({ user, onClose, onSaved }: any) {
     copy[i][field] = v;
     if (field === 'region_id') {
       copy[i].district_id = '';
+      copy[i].facility_id = '';
+      copy[i].facility_name = '';
       if (v) {
         copy[i]._districts = getDistrictsByRegion(Number(v)) as District[]; setDests([...copy]);
       } else {
@@ -1599,17 +1556,32 @@ function EditUserModal({ user, onClose, onSaved }: any) {
       // Kituo + destinations ikiwa zimebadilishwa (zina jina pia kwa matching).
       if (region_id) {
         const region = regions.find((r) => r.id === Number(region_id));
-        const district = districts.find((d) => d.id === Number(district_id));
-        const facility = facilities.find((f: any) => String(f.id || f.code) === facility_id);
-        changes.current_station = {
-          region_id: Number(region_id), region_name: region?.name || st.region_name || '',
-          district_id: district ? Number(district.id) : null, district_name: district?.name || null,
-          facility_id: facility ? String(facility.id || facility.code) : null, facility_name: facility?.name || null,
-        };
+        if (isElimuJuuEdit) {
+          changes.current_station = {
+            region_id: Number(region_id), region_name: region?.name || st.region_name || '',
+            district_id: null, district_name: null,
+            facility_id: instCode || null, facility_name: instName || null,
+          };
+        } else {
+          const district = districts.find((d) => d.id === Number(district_id));
+          const facility = facilities.find((f: any) => String(f.id || f.code) === facility_id);
+          changes.current_station = {
+            region_id: Number(region_id), region_name: region?.name || st.region_name || '',
+            district_id: district ? Number(district.id) : null, district_name: district?.name || null,
+            facility_id: facility ? String(facility.id || facility.code) : null, facility_name: facility?.name || null,
+          };
+        }
       }
       const validDests = dests.filter((d) => d.region_id !== '');
       changes.desired_destinations = validDests.map((d) => {
         const r = regions.find((x) => x.id === Number(d.region_id));
+        if (isElimuJuuEdit) {
+          return {
+            region_id: Number(d.region_id), region_name: r?.name || '',
+            district_id: null, district_name: null,
+            facility_id: d.facility_id || null, facility_name: d.facility_name || null,
+          };
+        }
         const dd = (d._districts || []).find((x: any) => x.id === Number(d.district_id)) || districts.find((x) => x.id === Number(d.district_id));
         return {
           region_id: Number(d.region_id), region_name: r?.name || '',
@@ -1680,28 +1652,46 @@ function EditUserModal({ user, onClose, onSaved }: any) {
 
               {/* Kituo cha sasa — admin anaweza kubadilisha (real-time matching) */}
               <div><label className="label">{t('admin.region')}</label>
-                <select className="input" value={region_id} onChange={(e) => { setRegionId(Number(e.target.value) || ''); setDistrictId(''); setFacilityId(''); }}>
+                <select className="input" value={region_id} onChange={(e) => { setRegionId(Number(e.target.value) || ''); setDistrictId(''); setFacilityId(''); setInstCode(''); setInstName(''); }}>
                   <option value="">--</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                 </select>
               </div>
-              <div><label className="label">{t('admin.district')}</label>
-                <select className="input" value={district_id} onChange={(e) => { setDistrictId(Number(e.target.value) || ''); setFacilityId(''); }}>
-                  <option value="">--</option>{districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-              </div>
-              <div className="col-span-2"><label className="label">{t('admin.facility')}</label>
-                <select className="input" value={facility_id} onChange={(e) => setFacilityId(e.target.value || '')} disabled={!district_id}>
-                  <option value="">--</option>
-                  {facilities.map((f: any) => <option key={f.id || f.code} value={String(f.id || f.code)}>{f.name}</option>)}
-                </select>
-              </div>
+              {!isElimuJuuEdit && (<>
+                <div><label className="label">{t('admin.district')}</label>
+                  <select className="input" value={district_id} onChange={(e) => { setDistrictId(Number(e.target.value) || ''); setFacilityId(''); }}>
+                    <option value="">--</option>{districts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                </div>
+                <div className="col-span-2"><label className="label">{t('admin.facility')}</label>
+                  <select className="input" value={facility_id} onChange={(e) => setFacilityId(e.target.value || '')} disabled={!district_id}>
+                    <option value="">--</option>
+                    {facilities.map((f: any) => <option key={f.id || f.code} value={String(f.id || f.code)}>{f.name}</option>)}
+                  </select>
+                </div>
+              </>)}
+              {isElimuJuuEdit && region_id && (
+                <div className="col-span-2">
+                  <label className="label">Chuo cha Sasa</label>
+                  <select className="input" value={instCode} onChange={(e) => {
+                    const v = e.target.value;
+                    const list = category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+                    const inst = list.find(i => i.code === v);
+                    setInstCode(v); setInstName(inst?.name || '');
+                  }}>
+                    <option value="">-- Chagua Chuo --</option>
+                    {(category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA)
+                      .filter(i => i.mkoa.toLowerCase() === (regions.find(r => r.id === Number(region_id))?.name || '').toLowerCase())
+                      .map(i => <option key={i.code} value={i.code}>{i.name}</option>)}
+                  </select>
+                </div>
+              )}
 
               {/* Destinations (nyingi) */}
               <div className="col-span-2">
                 <div className="flex items-center justify-between mb-1">
                   <label className="label mb-0">{t('admin.destinations')}</label>
                   <button type="button"
-                    onClick={() => setDests([...dests, { region_id: '', district_id: '', _districts: [] }])}
+                    onClick={() => setDests([...dests, { region_id: '', district_id: '', facility_id: '', facility_name: '', _districts: [] }])}
                     className="text-xs font-bold text-brand-blue hover:text-brand-blue-700 px-2 py-0.5 rounded border border-brand-blue/30 hover:bg-brand-blue-50 transition">
                     + Ongeza Mkoa
                   </button>
@@ -1713,10 +1703,26 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                         <option value="">{t('admin.wants_region')}</option>
                         {regions.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
                       </select>
-                      <select className="input flex-1" value={d.district_id} onChange={(e) => updateDest(i, 'district_id', Number(e.target.value) || '')} disabled={!d.region_id}>
-                        <option value="">{t('step4.any_district')}</option>
-                        {d.region_id && (d._districts || districts.filter((x) => x.region_id === Number(d.region_id))).map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                      </select>
+                      {!isElimuJuuEdit ? (
+                        <select className="input flex-1" value={d.district_id} onChange={(e) => updateDest(i, 'district_id', Number(e.target.value) || '')} disabled={!d.region_id}>
+                          <option value="">{t('step4.any_district')}</option>
+                          {d.region_id && (d._districts || districts.filter((x: any) => x.region_id === Number(d.region_id))).map((x: any) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                        </select>
+                      ) : (
+                        <select className="input flex-1" value={d.facility_id || ''} onChange={(e) => {
+                          const v = e.target.value;
+                          const list = category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+                          const inst = list.find(x => x.code === v);
+                          const copy = dests.map((x: any) => ({...x}));
+                          copy[i].facility_id = v; copy[i].facility_name = inst?.name || '';
+                          setDests(copy);
+                        }} disabled={!d.region_id}>
+                          <option value="">Chuo chochote</option>
+                          {d.region_id && (category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA)
+                            .filter(x => x.mkoa.toLowerCase() === (regions.find(r => r.id === Number(d.region_id))?.name || '').toLowerCase())
+                            .map(x => <option key={x.code} value={x.code}>{x.name}</option>)}
+                        </select>
+                      )}
                       <button type="button" onClick={() => setDests(dests.filter((_, j) => j !== i))}
                         className="text-red-400 hover:text-red-600 font-bold px-1.5 text-lg leading-none transition">×</button>
                     </div>

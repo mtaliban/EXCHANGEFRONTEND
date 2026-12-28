@@ -41,7 +41,7 @@ const shortCadre = (name: string) => {
   return name.replace(/^Mwalimu wa /i, "");
 };
 
-type Goal = { region_id: number; region_name: string; district_id: number | null; district_name: string | null; institution_name?: string | null };
+type Goal = { region_id: number; region_name: string; district_id: number | null; district_name: string | null; institution_name?: string | null; facility_id?: string | null; facility_name?: string | null };
 
 export default function HaririWasifu() {
   const router = useRouter();
@@ -60,6 +60,7 @@ export default function HaririWasifu() {
   const [gRegion, setGRegion] = useState<string | null>(null);
   const [gDistrict, setGDistrict] = useState<string | null>(null);
   const [gInstitution, setGInstitution] = useState<string | null>(null);
+  const [gInstitutionCode, setGInstitutionCode] = useState<string | null>(null);
   const [cheoOther, setCheoOther] = useState(false);
 
   // Sehemu D — taarifa za kitaaluma
@@ -117,6 +118,8 @@ export default function HaririWasifu() {
             district_id: d.district_id ?? null,
             district_name: d.district_name ?? null,
             institution_name: d.facility_name ?? null,
+            facility_id: d.facility_id ?? null,
+            facility_name: d.facility_name ?? null,
           }))
         );
         setYearsOfService(p.years_of_service ?? null);
@@ -199,8 +202,8 @@ export default function HaririWasifu() {
     if (!isElimuJuu || !gRegion) return [];
     const regionName = regions.find((r) => String(r.id) === gRegion)?.name || '';
     const full = category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA;
-    const list = regionName ? getInstByMkoa(full, regionName) : full;
-    return list.map((i) => ({ value: i.name, label: i.name }));
+    const inRegion = regionName ? getInstByMkoa(full, regionName) : full;
+    return inRegion.map((i) => ({ value: i.code, label: i.name }));
   }, [isElimuJuu, gRegion, category, regions]);
 
   // Baada ya cadres kupakia, angalia kama cheo kilichopo ni "Kingine"
@@ -220,14 +223,22 @@ export default function HaririWasifu() {
     const r = regions.find((x) => String(x.id) === gRegion);
     if (!r) return;
     const d = !isElimuJuu && gDistrict ? gDistricts.find((x) => String(x.id) === gDistrict) : null;
+    const instCode = isElimuJuu ? (gInstitutionCode || null) : null;
     const instName = isElimuJuu ? (gInstitution || null) : null;
     setMalengo((g) => [
       ...g,
-      { region_id: r.id, region_name: r.name, district_id: d?.id ?? null, district_name: d?.name ?? null, institution_name: instName },
+      {
+        region_id: r.id, region_name: r.name,
+        district_id: d?.id ?? null, district_name: d?.name ?? null,
+        institution_name: instName,
+        facility_id: instCode,
+        facility_name: instName,
+      },
     ]);
     setGRegion(null);
     setGDistrict(null);
     setGInstitution(null);
+    setGInstitutionCode(null);
   }
 
   async function autoSaveHasMatch(val: "amepata" | "hajapata") {
@@ -274,8 +285,8 @@ export default function HaririWasifu() {
           region_name: g.region_name,
           district_id: isElimuJuu ? null : g.district_id,
           district_name: isElimuJuu ? null : g.district_name,
-          facility_id: null,
-          facility_name: isElimuJuu ? (g.institution_name || null) : null,
+          facility_id: isElimuJuu ? (g.facility_id || null) : null,
+          facility_name: isElimuJuu ? (g.facility_name || g.institution_name || null) : null,
           notes: null,
         })),
         years_of_service: yearsOfService,
@@ -443,8 +454,8 @@ export default function HaririWasifu() {
               <div className={s.w}>
                 <b>{g.region_name}</b>
                 {!isElimuJuu && g.district_name && <span>{g.district_name}</span>}
-                {isElimuJuu && g.institution_name && <span>{g.institution_name}</span>}
-                {isElimuJuu && !g.institution_name && <span style={{ color: '#9ca3af' }}>Chuo chochote</span>}
+                {isElimuJuu && (g.facility_name || g.institution_name) && <span>{g.facility_name || g.institution_name}</span>}
+                {isElimuJuu && !(g.facility_name || g.institution_name) && <span style={{ color: '#9ca3af' }}>Chuo chochote</span>}
               </div>
               <button
                 type="button"
@@ -452,7 +463,8 @@ export default function HaririWasifu() {
                 onClick={() => {
                   setGRegion(String(g.region_id));
                   setGDistrict(g.district_id ? String(g.district_id) : null);
-                  setGInstitution(g.institution_name || null);
+                  setGInstitution(g.facility_name || g.institution_name || null);
+                  setGInstitutionCode(g.facility_id || null);
                   setMalengo((x) => x.filter((_, j) => j !== i));
                 }}
               >
@@ -472,7 +484,7 @@ export default function HaririWasifu() {
             <p className={s.eAddTitle}>Ongeza eneo</p>
             <InlineDropdown
               icon="map" value={gRegion} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
-              onChange={(v) => { setGRegion(v); setGDistrict(null); setGInstitution(null); }}
+              onChange={(v) => { setGRegion(v); setGDistrict(null); setGInstitution(null); setGInstitutionCode(null); }}
             />
             <div style={{ height: 8 }} />
             {!isElimuJuu && (
@@ -484,9 +496,18 @@ export default function HaririWasifu() {
             )}
             {isElimuJuu && (
               <InlineDropdown
-                icon="school" value={gInstitution} allLabel="Chagua chuo (hiari)" options={gInstitutionOpts} layout="scroll" countLabel="Vyuo"
-                disabled={!gRegion} disabledText="Chagua mkoa kwanza"
-                onChange={setGInstitution}
+                icon="school"
+                value={gInstitutionCode}
+                allLabel="Chagua chuo (hiari)"
+                options={gInstitutionOpts}
+                layout="scroll"
+                countLabel="Vyuo"
+                disabled={!gRegion}
+                disabledText="Chagua mkoa kwanza"
+                onChange={(v) => {
+                  setGInstitutionCode(v);
+                  setGInstitution(v ? (gInstitutionOpts.find((o) => o.value === v)?.label || v) : null);
+                }}
               />
             )}
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>

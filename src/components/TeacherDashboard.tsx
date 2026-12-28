@@ -21,6 +21,7 @@ import {
 import s from "@/components/app/app.module.css";
 import { EmptyMatch } from "@/components/app/EmptyMatch";
 import { getDistrictsByRegion } from "@/lib/tzDistricts";
+import { TCU as TCU_DATA, NACTVET as NACTVET_DATA, VETA as VETA_DATA } from "@/data/institutions";
 
 const PAGE_SIZE = 5;
 const PAY_NUMBER = "0763 795 801";
@@ -31,6 +32,17 @@ const SUBJECT_FILTERS = [
   { value: "any", label: "Somo moja" },
   { value: "none", label: "Wasio match" },
 ] as const;
+
+const TCU_CHEO_OPTS: Opt[] = ['Tutorial Assistant','Assistant Lecturer','Lecturer','Senior Lecturer','Associate Professor','Professor'].map(v=>({value:v,label:v}));
+const NACTVET_CHEO_OPTS: Opt[] = ['Instructor','Senior Instructor','Principal Instructor','Lecturer','Senior Lecturer'].map(v=>({value:v,label:v}));
+const VETA_CHEO_OPTS: Opt[] = ['Instructor Grade II','Instructor Grade I','Senior Instructor','Principal Instructor'].map(v=>({value:v,label:v}));
+
+function getCheoOpts(category: string): Opt[] {
+  if (category === 'tcu') return TCU_CHEO_OPTS;
+  if (category === 'nactvet') return NACTVET_CHEO_OPTS;
+  if (category === 'veta') return VETA_CHEO_OPTS;
+  return [];
+}
 
 export default function TeacherDashboard() {
   const t = useT();
@@ -50,6 +62,8 @@ export default function TeacherDashboard() {
   const [facilityId, setFacilityId] = useState<string | null>(null);
   const [subjectFilter, setSubjectFilter] = useState<"off" | "any" | "all" | "none">("off");
   const [cadreCode, setCadreCode] = useState<string | null>(null);
+  const [cheoFilter, setCheoFilter] = useState<string | null>(null);
+  const [institutionFilter, setInstitutionFilter] = useState<string | null>(null);
   const [cadres, setCadres] = useState<Cadre[]>([]);
   const [board, setBoard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -132,6 +146,9 @@ export default function TeacherDashboard() {
         if (facilityId) params.facility_id = facilityId;
         if (subjectFilter !== "off") params.subject_filter = subjectFilter;
         if (cadreCode) params.cadre_code = cadreCode;
+        // Elimu ya Juu filters — TODO: backend support needed for cheo_filter and institution_filter
+        if (isElimuJuu && cheoFilter) params.cheo_filter = cheoFilter;
+        if (isElimuJuu && institutionFilter) params.institution_filter = institutionFilter;
         bustGetCache();
         const b = await getBoard(params, forceFresh);
         setBoard(b);
@@ -139,7 +156,7 @@ export default function TeacherDashboard() {
         setLoading(false);
       }
     },
-    [regionSel, districtId, facilityId, subjectFilter, cadreCode]
+    [regionSel, districtId, facilityId, subjectFilter, cadreCode, isElimuJuu, cheoFilter, institutionFilter]
   );
 
   useEffect(() => {
@@ -183,6 +200,15 @@ export default function TeacherDashboard() {
     () => cadres.map((c) => ({ value: c.code, label: c.display_name, code: c.code })),
     [cadres]
   );
+
+  const instOpts: Opt[] = useMemo(() => {
+    if (!isElimuJuu || !regionSel) return [];
+    const regionName = regions.find(r => String(r.id) === regionSel)?.name || '';
+    const list = user?.category === 'tcu' ? TCU_DATA : user?.category === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+    return list
+      .filter(i => i.mkoa.toLowerCase() === regionName.toLowerCase())
+      .map(i => ({ value: i.code, label: i.name }));
+  }, [isElimuJuu, regionSel, regions, user?.category]);
 
   const regionName = useMemo(() => {
     if (!regionSel) return "Mikoa yote";
@@ -249,6 +275,8 @@ export default function TeacherDashboard() {
     setFacilityId(null);
     setSubjectFilter("off");
     setCadreCode(null);
+    setCheoFilter(null);
+    setInstitutionFilter(null);
     setPage(1);
   };
 
@@ -339,9 +367,26 @@ export default function TeacherDashboard() {
               </>
             )}
 
+            {isElimuJuu && (
+              <>
+                <p className={s.label}>Chuo wanakotoka <em>(hiari)</em></p>
+                <InlineDropdown
+                  icon="school"
+                  value={institutionFilter}
+                  allLabel="Vyuo vyote"
+                  options={instOpts}
+                  layout="scroll"
+                  countLabel="Vyuo"
+                  disabled={!regionSel}
+                  disabledText="Chagua mkoa kwanza"
+                  onChange={(v) => { setInstitutionFilter(v); setPage(1); }}
+                />
+              </>
+            )}
+
             <div className={s.divider} />
 
-            {isEdu && (
+            {isEdu && !isElimuJuu && (
               <>
                 <p className={s.label}>Masomo</p>
                 <div className={s.chips}>
@@ -360,7 +405,22 @@ export default function TeacherDashboard() {
               </>
             )}
 
-            {(!isEdu || isAdmin) && (
+            {isElimuJuu && (
+              <>
+                <p className={s.label}>Cheo</p>
+                <InlineDropdown
+                  icon="kit"
+                  value={cheoFilter}
+                  allLabel="Vyeo vyote"
+                  options={getCheoOpts(user?.category || '')}
+                  layout="scroll"
+                  countLabel="Vyeo"
+                  onChange={(v) => { setCheoFilter(v); setPage(1); }}
+                />
+              </>
+            )}
+
+            {(!isEdu || isAdmin) && !isElimuJuu && (
               <>
                 {isEdu && <div className={s.divider} />}
                 <p className={s.label}>Cheo</p>
@@ -385,7 +445,7 @@ export default function TeacherDashboard() {
                 <AppIcon name="idcard" size={13} sw={2} /> {total} {noun}
               </span>
             </div>
-            {(regionSel || districtId || facilityId || subjectFilter !== "off" || cadreCode) && (
+            {(regionSel || districtId || facilityId || subjectFilter !== "off" || cadreCode || cheoFilter || institutionFilter) && (
               <div className={s.clearRow}>
                 <button type="button" className={s.clearBtn} onClick={resetFilters}>
                   Ondoa vichujio

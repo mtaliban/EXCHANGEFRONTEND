@@ -91,7 +91,7 @@ export default function Wasifu() {
           ["Simu ya pili",   p.phone_alt ? fmt(p.phone_alt) : <em className={s.pNone}>—</em>],
           ["Idara",          deptLabel(p.category, p.employment_sector)],
           ["Kada",           p.cadre_display || p.cadre_code || "—"],
-          ["Masomo",         p.subjects?.length ? p.subjects.join(", ") : <em className={s.pNone}>—</em>],
+          ...(!isElimuJuu ? [["Masomo", p.subjects?.length ? p.subjects.join(", ") : <em className={s.pNone}>—</em>] as [string, React.ReactNode]] : []),
         ]}
       />
 
@@ -121,8 +121,8 @@ export default function Wasifu() {
         title="C. Kituo cha Sasa"
         rows={[
           ["Mkoa",   station.region_name || "—"],
-          ["Wilaya", station.district_name || "—"],
-          ["Kituo",  station.facility_name || <em className={s.pNone}>—</em>],
+          ...(!isElimuJuu ? [["Wilaya", station.district_name || "—"] as [string, React.ReactNode]] : []),
+          ["Kituo",  (isElimuJuu ? (station.facility_name || station.region_name) : station.facility_name) || <em className={s.pNone}>—</em>],
         ]}
       />
 
@@ -137,7 +137,10 @@ export default function Wasifu() {
                     `Chaguo ${i + 1}`,
                     <span className={s.pGo} key={i}>
                       {d.region_name || "—"}
-                      {d.district_name && <i>{d.district_name}</i>}
+                      {isElimuJuu
+                        ? <i>{d.facility_name || "chuo chochote"}</i>
+                        : d.district_name && <i>{d.district_name}</i>
+                      }
                     </span>,
                   ] as [string, React.ReactNode]
               )

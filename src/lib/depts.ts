@@ -22,6 +22,9 @@ const SHORT: Record<string, string> = {
   watumishi_wa_umma: "Umma",
   umma: "Umma",
   public: "Umma",
+  tcu: "TCU",
+  nactvet: "NACTVET",
+  veta: "VETA",
 };
 
 const key = (c?: string) => (c || "").trim().toLowerCase();
