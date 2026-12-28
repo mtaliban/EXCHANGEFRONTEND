@@ -486,9 +486,16 @@ function fallback(text: string, done: () => void) {
   document.body.removeChild(ta);
 }
 
+const EDU_LABELS: Record<string, string> = {
+  certificate: 'Cheti', diploma: 'Diploma', degree: 'Shahada',
+  masters: 'Masters', phd: 'PhD', primary: 'Msingi', secondary: 'Sekondari',
+};
+
 function UserHalf({ user: u }: { user: any }) {
   const initials = (u.full_name || '?').split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase();
   const [copied, setCopied] = useState(false);
+  const isEdu = u.category === 'education';
+  const isHealth = u.category === 'health';
 
   function copyPhone() {
     if (!u.phone_primary) return;
@@ -500,8 +507,11 @@ function UserHalf({ user: u }: { user: any }) {
     }
   }
 
+  const destsDisplay = (u.destinations_full || u.destinations?.map((r: string) => ({ region_name: r })) || []) as any[];
+
   return (
     <div className="rounded-lg bg-brand-grey-50 border border-brand-grey-200 p-3 space-y-2">
+      {/* Jina + malipo */}
       <div className="flex items-center gap-2">
         <div className="w-9 h-9 rounded-full bg-brand-blue text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
           {initials}
@@ -512,22 +522,58 @@ function UserHalf({ user: u }: { user: any }) {
             {u.is_verified
               ? <span className="text-[9px] font-bold text-white bg-emerald-500 px-1.5 py-0.5 rounded-full flex-shrink-0">✓ PAID</span>
               : <span className="text-[9px] font-bold text-white bg-red-400 px-1.5 py-0.5 rounded-full flex-shrink-0">✗</span>}
+            {u.online && <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full flex-shrink-0">● Online</span>}
           </div>
           <div className="text-[11px] text-brand-grey-500 truncate">{u.cadre_display || u.cadre_code || '—'}</div>
         </div>
       </div>
 
+      {/* Kituo cha sasa */}
       <div className="text-xs space-y-1 bg-white rounded-md px-2.5 py-2 border border-brand-grey-100">
-        <div className="flex items-center gap-1 text-brand-grey-600">
-          <MapPin size={10} className="flex-shrink-0 text-brand-grey-400" />
-          <span>Kutoka: <b className="text-brand-grey-900">{u.current_region}{u.current_district ? `, ${u.current_district}` : ''}</b></span>
+        <div className="flex items-start gap-1 text-brand-grey-600">
+          <MapPin size={10} className="flex-shrink-0 text-brand-grey-400 mt-0.5" />
+          <div>
+            <span className="text-brand-grey-500">Kutoka: </span>
+            <b className="text-brand-grey-900">{u.current_region || '—'}{u.current_district ? `, ${u.current_district}` : ''}</b>
+            {(isHealth || !isEdu) && u.current_facility && (
+              <div className="text-[10px] text-brand-grey-400 mt-0.5">{u.current_facility}</div>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-1 text-brand-blue font-semibold">
-          <ArrowLeftRight size={10} className="flex-shrink-0" />
-          <span>Anataka: <b>{u.destinations?.join(', ') || '—'}</b></span>
+        <div className="flex items-start gap-1 text-brand-blue">
+          <ArrowLeftRight size={10} className="flex-shrink-0 mt-0.5" />
+          <div>
+            <span className="font-semibold text-brand-grey-500">Anataka: </span>
+            {destsDisplay.length === 0 ? <b>—</b> : (
+              <span className="font-semibold">
+                {destsDisplay.map((d: any, i: number) => (
+                  <span key={i}>
+                    {i > 0 && <span className="text-brand-grey-300 mx-0.5">·</span>}
+                    <b>{d.region_name}</b>
+                    {d.district_name && <span className="text-brand-grey-400 font-normal"> {d.district_name}</span>}
+                    {d.facility_name && <span className="text-brand-grey-400 font-normal"> ({d.facility_name})</span>}
+                  </span>
+                ))}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
+      {/* Taarifa za kazi */}
+      <div className="text-[10px] text-brand-grey-500 space-y-0.5 bg-white rounded-md px-2.5 py-2 border border-brand-grey-100">
+        {u.salary_grade && <div><span className="text-brand-grey-400">Ngazi: </span><b className="text-brand-grey-700">{u.salary_grade}</b></div>}
+        {u.education_level && <div><span className="text-brand-grey-400">Elimu: </span><b className="text-brand-grey-700">{EDU_LABELS[u.education_level] || u.education_level}</b></div>}
+        {u.years_of_service != null && <div><span className="text-brand-grey-400">Miaka ya kazi: </span><b className="text-brand-grey-700">{u.years_of_service >= 3 ? '3+' : u.years_of_service}</b></div>}
+        <div>
+          <span className="text-brand-grey-400">Hali: </span>
+          <b className={u.has_match === 'amepata' ? 'text-emerald-600' : 'text-amber-600'}>
+            {u.has_match === 'amepata' ? '✓ Amepata' : '✗ Hajapata'}
+          </b>
+        </div>
+      </div>
+
+      {/* Masomo */}
       {u.subjects && u.subjects.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {u.subjects.map((s: string) => (
@@ -538,6 +584,7 @@ function UserHalf({ user: u }: { user: any }) {
         </div>
       )}
 
+      {/* Simu */}
       {u.phone_primary && (
         <button type="button" onClick={copyPhone}
           className={clsx(
@@ -549,6 +596,9 @@ function UserHalf({ user: u }: { user: any }) {
           {copied ? <Check size={10} /> : <Copy size={10} />}
           {copied ? 'Imenakiliwa!' : u.phone_primary}
         </button>
+      )}
+      {u.phone_alt && (
+        <div className="text-[10px] text-brand-grey-500 text-center">Simu 2: {u.phone_alt}</div>
       )}
     </div>
   );
