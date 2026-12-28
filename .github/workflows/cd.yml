@@ -43,6 +43,7 @@ jobs:
       - name: Build Next.js
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://api.13-51-176-163.sslip.io' }}
+          NEXT_STANDALONE: '1'
         run: npm run build
 
       - name: Login to Docker Hub
