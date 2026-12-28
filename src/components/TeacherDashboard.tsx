@@ -53,6 +53,7 @@ export default function TeacherDashboard() {
   const isAdmin = !!(user as any)?.is_admin;
   const isEdu = isAdmin ? true : user?.category === "education";
   const isElimuJuu = ['tcu', 'nactvet', 'veta'].includes(user?.category || '');
+  const isLabTech = user?.cadre_code === 'LAB_TECH_SCHOOL';
 
   const [regions, setRegions] = useState<Region[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
@@ -145,6 +146,8 @@ export default function TeacherDashboard() {
         if (districtId) params.district_id = Number(districtId);
         if (facilityId) params.facility_id = facilityId;
         if (subjectFilter !== "off") params.subject_filter = subjectFilter;
+        // Lab aone Lab tu — tuma cadre_code yake mwenyewe kama kichujio cha msingi
+        if (isLabTech && !cadreCode) params.cadre_code = 'LAB_TECH_SCHOOL';
         if (cadreCode) params.cadre_code = cadreCode;
         // Elimu ya Juu filters — TODO: backend support needed for cheo_filter and institution_filter
         if (isElimuJuu && cheoFilter) params.cheo_filter = cheoFilter;
@@ -156,7 +159,7 @@ export default function TeacherDashboard() {
         setLoading(false);
       }
     },
-    [regionSel, districtId, facilityId, subjectFilter, cadreCode, isElimuJuu, cheoFilter, institutionFilter]
+    [regionSel, districtId, facilityId, subjectFilter, cadreCode, isElimuJuu, isLabTech, cheoFilter, institutionFilter]
   );
 
   useEffect(() => {
@@ -260,7 +263,7 @@ export default function TeacherDashboard() {
   }, [board, liveOnline, user?.category, user?.cadre_display, user?.cadre_code, user?.desired_destinations, mySubjects, myRegionName, myStation.district_name]);
 
   const total = board?.total ?? rows.length;
-  const noun = isEdu ? "walimu" : `watu wa ${deptShort(user?.category)}`;
+  const noun = isLabTech ? "Lab Technician" : isEdu ? "walimu" : `watu wa ${deptShort(user?.category)}`;
   // Kilimo haina kituo — Mkoa na Wilaya tu
   const hasFacility = isAdmin || deptHasFacility(user?.category);
   const facilityIcon = deptFacilityIcon(user?.category);
@@ -292,9 +295,11 @@ export default function TeacherDashboard() {
 
   // "Hakuna matokeo": nani, mkoa, wilaya/kituo na kada aliyochuja
   const nani = isEdu
-    ? ngaziYa(user?.cadre_display || user?.cadre_code, mySubjects) === "sekondari"
-      ? "Walimu wa sekondari"
-      : "Walimu wa msingi"
+    ? isLabTech
+      ? "Lab Technician"
+      : ngaziYa(user?.cadre_display || user?.cadre_code, mySubjects) === "sekondari"
+        ? "Walimu wa sekondari"
+        : "Walimu wa msingi"
     : `Watu wa ${deptShort(user?.category)}`;
   const mkoaChuja = regionSel ? regionOpts.find((r) => r.value === regionSel)?.label ?? null : null;
   const chiniChuja = facilityId
@@ -360,7 +365,7 @@ export default function TeacherDashboard() {
               </>
             )}
 
-            {!isElimuJuu && hasFacility && (
+            {!isElimuJuu && hasFacility && !isEdu && (
               <>
                 <p className={s.label}>{isEdu ? "Kituo / Shule" : "Kituo"} <em>(hiari)</em></p>
                 <InlineDropdown
@@ -397,7 +402,7 @@ export default function TeacherDashboard() {
 
             <div className={s.divider} />
 
-            {isEdu && !isElimuJuu && (
+            {isEdu && !isElimuJuu && !isLabTech && (
               <>
                 <p className={s.label}>Masomo</p>
                 <div className={s.chips}>

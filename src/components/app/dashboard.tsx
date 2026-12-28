@@ -282,14 +282,16 @@ export function TeacherCard({
   const kada = isHealth ? rawKada.replace(/\s*\([^)]*\)\s*$/, "").trim() : rawKada;
   const codeLabel = isHealth ? cleanCode(c.cadre_code) : c.cadre_code;
   const deptBtn = deptAsButton(c.category);
-  // Walimu: kitufe kifupi "Mwalimu wa Msingi" / "Mwalimu wa Sekondari"
-  const kadaBtnLabel = /sekondari/i.test(kada)
-    ? "Mwalimu wa Sekondari"
-    : /msingi/i.test(kada)
-      ? "Mwalimu wa Msingi"
-      : /pekee/i.test(kada)
-        ? "Mwalimu wa Pekee"
-        : kada;
+  // Walimu: tumia cadre_code — sio regex, kwa sababu LAB_TECH_SCHOOL na TEACHER_SECONDARY zote zina "Sekondari" kwenye cadre_display
+  const kadaBtnLabel = c.cadre_code === "LAB_TECH_SCHOOL"
+    ? "Lab Technician"
+    : c.cadre_code === "TEACHER_SECONDARY" || /sekondari/i.test(c.cadre_code || "")
+      ? "Mwalimu wa Sekondari"
+      : c.cadre_code === "TEACHER_PRIMARY" || /msingi/i.test(c.cadre_code || "")
+        ? "Mwalimu wa Msingi"
+        : /pekee/i.test(kada)
+          ? "Mwalimu wa Pekee"
+          : kada;
 
   return (
     <div className={s.card} style={{ padding: 16 }}>
@@ -362,7 +364,7 @@ export function TeacherCard({
               <b>{from.region_name || "—"}</b>
               {from.district_name && <span>, {from.district_name}</span>}
             </p>
-            {from.facility_name && (
+            {from.facility_name && !isEdu && (
               <p style={{ fontSize: 10, color: '#6b7280', marginTop: 1 }}>{from.facility_name}</p>
             )}
           </div>

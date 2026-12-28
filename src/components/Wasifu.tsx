@@ -122,7 +122,8 @@ export default function Wasifu() {
         rows={[
           ["Mkoa",   station.region_name || "—"],
           ...(!isElimuJuu ? [["Wilaya", station.district_name || "—"] as [string, React.ReactNode]] : []),
-          ["Kituo",  (isElimuJuu ? (station.facility_name || station.region_name) : station.facility_name) || <em className={s.pNone}>—</em>],
+          ...(isElimuJuu ? [["Kituo", (station.facility_name || station.region_name) || <em className={s.pNone}>—</em>] as [string, React.ReactNode]] : []),
+          ...(!isElimuJuu && p.category !== 'education' ? [["Kituo", station.facility_name || <em className={s.pNone}>—</em>] as [string, React.ReactNode]] : []),
         ]}
       />
 
