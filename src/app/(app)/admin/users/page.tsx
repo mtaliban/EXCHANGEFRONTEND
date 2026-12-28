@@ -1340,10 +1340,6 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
         </div>
         <div className="rounded-xl border border-brand-grey-100 p-3 divide-y divide-brand-grey-100">
           {row(t('admin.col_phone'), <span className="text-brand-blue font-semibold">{user.phone_primary}</span>)}
-          {row('Password', user.has_password
-            ? <span className="text-green-600 font-semibold text-xs flex items-center gap-1"><CheckCircle2 size={12} /> Imewekwa — reset kwenye Hariri</span>
-            : <span className="text-brand-grey-500 font-medium text-xs flex items-center gap-1 bg-brand-grey-50 px-2 py-1 rounded-md"><XCircle size={12} /> Haijawekwa password</span>
-          )}
           {user.phone_alt && row('WhatsApp', (
             <a href={`https://wa.me/${user.phone_alt.replace(/\D/g, '').replace(/^0/, '255')}`}
               target="_blank" rel="noreferrer"
@@ -1367,7 +1363,11 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
           {!user.is_admin && row(t('admin.district'), st.district_name)}
           {!user.is_admin && st.facility_name && row(t('admin.facility'), st.facility_name)}
           {!user.is_admin && row(t('admin.destinations'), dests.length
-            ? dests.map((d: any) => [d.district_name, d.region_name].filter(Boolean).join(', ')).join(' ; ')
+            ? dests.map((d: any) => {
+                const isElimuJuu = ELIMU_JUU_SET.has(user.category);
+                const sub = isElimuJuu ? (d.facility_name || 'chuo chochote') : (d.district_name || '');
+                return [d.region_name, sub].filter(Boolean).join(' · ');
+              }).join(' ; ')
             : '—')}
           {row(t('admin.status'),
             <span className={`inline-flex items-center gap-1 ${user.status === 'disabled'
