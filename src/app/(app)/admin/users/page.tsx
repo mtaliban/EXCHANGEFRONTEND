@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { API_URL } from '@/lib/config';
-import { conversationTime } from '@/lib/dates';
+import { conversationTime, parseServerDate } from '@/lib/dates';
 import { deptFull } from '@/lib/depts';
 import { useT } from '@/lib/i18n';
 import { askConfirm } from '@/components/confirm';
@@ -108,14 +108,23 @@ function ageWords(dateStr: string): string {
   return m > 0 ? `mwaka ${y}, miezi ${m}` : `mwaka ${y}`;
 }
 
+function fullDateDisplay(dateStr?: string | null): string {
+  if (!dateStr) return '';
+  const d = parseServerDate(dateStr);
+  if (!d) return '';
+  const datePart = d.toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short', year: 'numeric' });
+  const timePart = d.toLocaleTimeString('sw-TZ', { hour: '2-digit', minute: '2-digit' });
+  const age = ageWords(dateStr);
+  return `${datePart}, ${timePart} (${age} iliyopita)`;
+}
+
 /** Input flexible ya muda — wewe weka namba yoyote ya siku/wiki/miezi/mwaka */
-function TimeRangeInput({ onApply, onClear, hasFilter }: { onApply: (days: number) => void; onClear: () => void; hasFilter: boolean }) {
+function TimeRangeInput({ onApply, onClear, hasFilter }: { onApply: (n: number, unit: 'siku' | 'wiki' | 'miezi' | 'mwaka') => void; onClear: () => void; hasFilter: boolean }) {
   const [n, setN] = useState('3');
   const [unit, setUnit] = useState<'siku' | 'wiki' | 'miezi' | 'mwaka'>('miezi');
-  const unitDays = { siku: 1, wiki: 7, miezi: 30, mwaka: 365 };
   function apply() {
     const num = parseInt(n) || 1;
-    onApply(num * unitDays[unit]);
+    onApply(num, unit);
   }
   return (
     <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -222,7 +231,7 @@ export default function AdminUsersPage() {
   const lastEvent = useRef(0);
   const isFirstMount = useRef(true);
   const [page, setPage] = useState(1);
-  const PAGE_SIZE = 5;
+  const [pageSize, setPageSize] = useState(20);
   const [regionFilter, setRegionFilter] = useState<number | ''>('');
   const [districtFilter, setDistrictFilter] = useState<number | ''>('');
   const [facilityFilter, setFacilityFilter] = useState<string>('');
@@ -249,7 +258,7 @@ export default function AdminUsersPage() {
   }, [category]);
 
   async function load(bypass = false) {
-    const params: any = { limit: 200 };
+    const params: any = { limit: pageSize, skip: (page - 1) * pageSize };
     if (q) params.q = q;
     if (category) params.category = category;
     if (subOpt?.type === 'sector' && (subOpt as any).value) {
@@ -292,7 +301,7 @@ export default function AdminUsersPage() {
     debounceRef.current = setTimeout(() => load(bypass), q ? 300 : 0);
     return () => clearTimeout(debounceRef.current);
     // eslint-disable-next-line
-  }, [q, category, subOpt, hasMatchFilter, isVerifiedFilter, registeredFrom, registeredTo, regionFilter, districtFilter, facilityFilter, subjectFilter]);
+  }, [q, category, subOpt, hasMatchFilter, isVerifiedFilter, registeredFrom, registeredTo, regionFilter, districtFilter, facilityFilter, subjectFilter, page, pageSize]);
   // Trash ifunguke na iwe IMEJAA data tangu mwanzo (mtu akifutwa, aonekane
   // hapo papo hapo) — bila hii, trash inaonekana tupu mpaka tukio lingine
   // litokee. Event-driven: delete → SSE user.deleted → loadTrash pia.
@@ -323,9 +332,10 @@ export default function AdminUsersPage() {
   useEffect(() => { setSelected(new Set()); setPage(1); }, [q, category, subOpt, hasMatchFilter, isVerifiedFilter, registeredFrom, registeredTo, regionFilter, districtFilter, facilityFilter, subjectFilter]);
 
   const visibleUsers = (data?.users || []) as any[];
-  const totalPages = Math.max(1, Math.ceil(visibleUsers.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pageItems = visibleUsers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const totalItems = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pageItems = visibleUsers; // server already paginates
   const allVisibleSelected = visibleUsers.length > 0 && visibleUsers.every((u) => selected.has(u._id));
 
   function toggleOne(id: string) {
@@ -390,10 +400,15 @@ export default function AdminUsersPage() {
     setTimeout(() => setMessage(null), 5000);
   }
 
-  function applyPreset(days: number) {
-    const cutoff = new Date(Date.now() - days * 86_400_000).toISOString().split('T')[0];
-    setRegisteredFrom(cutoff);
-    setRegisteredTo('');
+  function applyPreset(n: number, unit: 'siku' | 'wiki' | 'miezi' | 'mwaka') {
+    const d = new Date();
+    if (unit === 'miezi') d.setMonth(d.getMonth() - n);
+    else if (unit === 'mwaka') d.setFullYear(d.getFullYear() - n);
+    else if (unit === 'wiki') d.setDate(d.getDate() - n * 7);
+    else d.setDate(d.getDate() - n);
+    const cutoff = d.toISOString().split('T')[0];
+    setRegisteredFrom('');
+    setRegisteredTo(cutoff);
     setPage(1);
   }
 
@@ -829,7 +844,7 @@ export default function AdminUsersPage() {
                   {u.phone_primary}
                 </a>
                 {u.created_at && (
-                  <div className="text-[10px] text-brand-grey-400 mt-0.5">{conversationTime(u.created_at)}</div>
+                  <div className="text-[10px] text-brand-grey-400 mt-0.5">{fullDateDisplay(u.created_at)}</div>
                 )}
               </div>
               {/* Malipo badge — pembeni mwa jina, si kwenye safu ya badges */}
@@ -935,7 +950,7 @@ export default function AdminUsersPage() {
           <tbody className="divide-y divide-brand-grey-100">
             {pageItems.map((u: any, i: number) => (
               <tr key={u._id} className={`hover:bg-brand-grey-50 ${u.status === 'disabled' ? 'opacity-50' : ''}`}>
-                <td className="px-3 py-2 text-center text-xs font-bold text-brand-grey-400">{(safePage - 1) * PAGE_SIZE + i + 1}</td>
+                <td className="px-3 py-2 text-center text-xs font-bold text-brand-grey-400">{(page - 1) * pageSize + i + 1}</td>
                 <td className="px-3 py-2">
                   <input type="checkbox" checked={selected.has(u._id)}
                     onChange={() => toggleOne(u._id)} disabled={u.is_admin}
@@ -949,7 +964,7 @@ export default function AdminUsersPage() {
                 </td>
                 <td className="px-3 py-2 text-brand-blue">
                   <div>{u.phone_primary}</div>
-                  {u.created_at && <div className="text-[10px] text-brand-grey-400">{conversationTime(u.created_at)}</div>}
+                  {u.created_at && <div className="text-[10px] text-brand-grey-400">{fullDateDisplay(u.created_at)}</div>}
                 </td>
                 <td className="px-3 py-2 text-xs"><span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-brand-blue-50 text-brand-blue-700 font-semibold"><BookOpen size={10} />{kadaLabel(u)}</span></td>
                 <td className="px-3 py-2 text-xs">{u.current_station?.region_name}</td>
@@ -1004,23 +1019,35 @@ export default function AdminUsersPage() {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-3 pt-1">
-          <button type="button" disabled={safePage <= 1}
-            onClick={() => setPage(safePage - 1)}
-            className="min-w-[44px] min-h-[44px] px-3 rounded-xl border border-brand-grey-200 text-sm font-semibold text-brand-grey-700 disabled:opacity-40 hover:border-brand-blue hover:text-brand-blue transition active:scale-95">
-            ← Rudi
-          </button>
-          <span className="text-sm font-bold text-brand-grey-500 px-2">
-            {safePage} / {totalPages}
-          </span>
-          <button type="button" disabled={safePage >= totalPages}
-            onClick={() => setPage(safePage + 1)}
-            className="min-w-[44px] min-h-[44px] px-3 rounded-xl border border-brand-grey-200 text-sm font-semibold text-brand-grey-700 disabled:opacity-40 hover:border-brand-blue hover:text-brand-blue transition active:scale-95">
-            Endelea →
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-brand-grey-500">Kwa ukurasa:</span>
+          {[20, 50, 100].map((s) => (
+            <button key={s} type="button"
+              onClick={() => { setPageSize(s); setPage(1); }}
+              className={`text-xs px-2.5 py-1 rounded-full font-semibold border transition ${pageSize === s ? 'bg-brand-blue text-white border-brand-blue' : 'border-brand-grey-200 text-brand-grey-600 hover:border-brand-blue'}`}>
+              {s}
+            </button>
+          ))}
         </div>
-      )}
+        {totalPages > 1 && (
+          <div className="flex items-center gap-3">
+            <button type="button" disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+              className="min-w-[44px] min-h-[44px] px-3 rounded-xl border border-brand-grey-200 text-sm font-semibold text-brand-grey-700 disabled:opacity-40 hover:border-brand-blue hover:text-brand-blue transition active:scale-95">
+              ← Rudi
+            </button>
+            <span className="text-sm font-bold text-brand-grey-500 px-2">
+              {page} / {totalPages}
+            </span>
+            <button type="button" disabled={page >= totalPages}
+              onClick={() => setPage(page + 1)}
+              className="min-w-[44px] min-h-[44px] px-3 rounded-xl border border-brand-grey-200 text-sm font-semibold text-brand-grey-700 disabled:opacity-40 hover:border-brand-blue hover:text-brand-blue transition active:scale-95">
+              Endelea →
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* ═══ TRASH — akaunti zilizofutwa (zinaweza kurudishwa au kufutwa KABISA) ═══ */}
       {showTrash && (
@@ -1320,8 +1347,6 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
   const dests = user.desired_destinations || [];
   const [matches, setMatches] = useState<any[] | null>(null);
 
-  const [showPw, setShowPw] = useState<string | null>(null);
-  const [pwLoading, setPwLoading] = useState(false);
   useEffect(() => {
     if (user.is_admin) return;
     let alive = true;
@@ -1364,47 +1389,10 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
         </div>
         <div className="rounded-xl border border-brand-grey-100 p-3 divide-y divide-brand-grey-100">
           {row(t('admin.col_phone'), <span className="text-brand-blue font-semibold">{user.phone_primary}</span>)}
-          {row('Password', (
-            <div className="flex flex-col items-end gap-1">
-              {showPw ? (
-                <div className="flex flex-col items-end gap-0.5">
-                  <span className="text-brand-blue font-mono text-sm font-bold bg-brand-blue-50 px-3 py-1 rounded-lg border border-brand-blue/20">{showPw}</span>
-                  <button onClick={() => setShowPw(null)} className="text-[10px] text-brand-grey-400 hover:text-brand-grey-600 underline">Ficha</button>
-                </div>
-              ) : user.has_password ? (
-                <button
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    setPwLoading(true);
-                    try {
-                      const raw = localStorage.getItem('kv_auth');
-                      let token: string | null = null;
-                      try { token = raw ? (JSON.parse(raw)?.state?.token || null) : null; } catch {}
-                      const res = await fetch(`${API_URL}/admin/users/${user._id}/password`, {
-                        headers: token ? { Authorization: `Bearer ${token}` } : {},
-                      });
-                      if (res.ok) {
-                        const d = await res.json();
-                        if (d.password_plain) {
-                          setShowPw(d.password_plain);
-                        } else if (d.status === 'hash_only') {
-                          setShowPw('Password imeshahashwa — reset ili kuiona');
-                        } else {
-                          setShowPw(d.message || 'Haijawekwa');
-                        }
-                      }
-                    } catch {}
-                    setPwLoading(false);
-                  }}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-brand-blue hover:bg-brand-blue-700 px-3 py-1.5 rounded-lg transition shadow-sm"
-                >
-                  {pwLoading ? <Loader2 size={13} className="animate-spin" /> : <Eye size={13} />} Ona Password
-                </button>
-              ) : (
-                <span className="text-brand-grey-500 font-medium text-xs flex items-center gap-1 bg-brand-grey-50 px-2 py-1 rounded-md"><XCircle size={12} /> Haijawekwa password</span>
-              )}
-            </div>
-          ))}
+          {row('Password', user.has_password
+            ? <span className="text-green-600 font-semibold text-xs flex items-center gap-1"><CheckCircle2 size={12} /> Imewekwa — reset kwenye Hariri</span>
+            : <span className="text-brand-grey-500 font-medium text-xs flex items-center gap-1 bg-brand-grey-50 px-2 py-1 rounded-md"><XCircle size={12} /> Haijawekwa password</span>
+          )}
           {user.phone_alt && row('WhatsApp', (
             <a href={`https://wa.me/${user.phone_alt.replace(/\D/g, '').replace(/^0/, '255')}`}
               target="_blank" rel="noreferrer"
