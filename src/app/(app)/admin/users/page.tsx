@@ -1486,12 +1486,18 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [region_id, setRegionId] = useState<number | ''>(st.region_id || '');
   const [district_id, setDistrictId] = useState<number | ''>(st.district_id || '');
   const [facility_id, setFacilityId] = useState<string | ''>(String(st.facility_id || ''));
-  const [dests, setDests] = useState<any[]>((user.desired_destinations || []).map((d: any) => ({
-    region_id: d.region_id || '', region_name: d.region_name || '',
-    district_id: d.district_id || '',
-    facility_id: d.facility_id || '', facility_name: d.facility_name || '',
-    _districts: d.region_id ? getDistrictsByRegion(Number(d.region_id)) : [],
-  })));
+  const _instList = user.category === 'tcu' ? TCU_DATA : user.category === 'nactvet' ? NACTVET_DATA : user.category === 'veta' ? VETA_DATA : [];
+  const [dests, setDests] = useState<any[]>((user.desired_destinations || []).map((d: any) => {
+    let fid = d.facility_id || '';
+    if (!fid && d.facility_name && _instList.length)
+      fid = _instList.find((x: any) => x.name.toLowerCase() === (d.facility_name || '').toLowerCase())?.code || '';
+    return {
+      region_id: d.region_id || '', region_name: d.region_name || '',
+      district_id: d.district_id || '',
+      facility_id: fid, facility_name: d.facility_name || '',
+      _districts: d.region_id ? getDistrictsByRegion(Number(d.region_id)) : [],
+    };
+  }));
   // REAL-TIME: admin akibadilisha data (masomo/kada/mikoa) → form inajirefresh
   // PAPO HAPO bila refresh ya page (event-driven).
   const dv = useDataVersion();
