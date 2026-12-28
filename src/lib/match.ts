@@ -2,10 +2,11 @@
 // MECHI ("Inalingana") — sheria za kulinganisha mtumiaji na mtumishi
 //   Shule ya Msingi: masomo hayazingatiwi (100 / 90 / 80)
 //   Sekondari: lazima somo 1 lilingane (mahali max 70 + masomo max 30)
+//   Afya: mkoa (50) + facility/wilaya (→80) + elimu (+10) + miaka 3+ (+10)
 // Sheria za ngazi zote: mkoa pande zote mbili.
 // =========================================================
 
-export type Mahali = { region_name?: string; district_name?: string };
+export type Mahali = { region_name?: string; district_name?: string; facility_id?: string };
 
 export type Mimi = {
   ngazi: "msingi" | "sekondari";
@@ -19,6 +20,8 @@ export type Mtu = {
   current_station?: Mahali;
   destinations?: Mahali[];
   masomo?: string[];
+  education_level?: string;
+  years_of_service?: number;
 };
 
 export type Matokeo = { pct: number; sababu: string; masomoSawa: string[] };
@@ -100,33 +103,69 @@ export function mechi(me: Mimi, t: Mtu): Matokeo | null {
 }
 
 // =========================================================
-// AFYA — sharti: kada ile ile (kadaCode sawa) + mkoa pande zote mbili
+// AFYA — sharti: employment_sector sawa + mkoa pande zote mbili
+// Score: mkoa (50%) → facility/wilaya (+30%→80%) → elimu (+10%) → miaka 3+ (+10%)
 // =========================================================
-export type MimiAfya = { kadaCode: string; mkoa: string; wilaya?: string; malengo: Mahali[] };
+export type MimiAfya = {
+  kadaCode: string;
+  mkoa: string;
+  wilaya?: string;
+  facilityId?: string;
+  education_level?: string;
+  years_of_service?: number;
+  malengo: Mahali[];
+};
 
 export function mechiAfya(me: MimiAfya, t: Mtu & { kada_code?: string }): Matokeo | null {
   const from = t.current_station || {};
   const myRegion = norm(me.mkoa);
   if (!myRegion || !norm(from.region_name)) return null;
 
-  // (0) kada lazima iwe ile ile — ANO ↔ ANO
+  // kada lazima iwe ile ile — ANO↔ANO
   if (!norm(me.kadaCode) || norm(me.kadaCode) !== norm(t.kada_code)) return null;
 
-  // (1) anatoka mkoa mmoja wa malengo yangu
+  // anatoka mkoa mmoja wa malengo yangu
   const goal = (me.malengo || []).find((m) => norm(m.region_name) === norm(from.region_name));
   if (!goal) return null;
 
-  // (2) anataka kuja mkoa ulipo
+  // anataka kuja mkoa ulipo
   const dest = (t.destinations || []).find((d) => norm(d.region_name) === myRegion);
   if (!dest) return null;
 
-  const a = !wilayaZilizotajwa(goal.district_name, from.district_name) || wilayaSawa(goal.district_name, from.district_name);
-  const b = !wilayaZilizotajwa(me.wilaya, dest.district_name) || wilayaSawa(me.wilaya, dest.district_name);
-  const sawa = Number(a) + Number(b);
+  let pct = 50;
+  let sababu = "Mkoa unalingana tu";
 
-  if (sawa === 2) return { pct: 100, sababu: "Kada na mkoa, wilaya zinalingana pande zote mbili", masomoSawa: [] };
-  if (sawa === 1) return { pct: 90, sababu: "Kada na mkoa vinalingana, wilaya upande mmoja", masomoSawa: [] };
-  return { pct: 80, sababu: "Kada na mkoa vinalingana, wilaya tofauti", masomoSawa: [] };
+  // Wizara ya Afya: angalia facility match; TAMISEMI: angalia wilaya match
+  const isWizara = !!(me.facilityId);
+  let hasGoodMatch = false;
+
+  if (isWizara) {
+    const facA = goal.facility_id && from.facility_id && goal.facility_id === from.facility_id;
+    const facB = dest.facility_id && me.facilityId && dest.facility_id === me.facilityId;
+    hasGoodMatch = !!(facA || facB);
+    if (hasGoodMatch) sababu = "Hospitali inafanana";
+  } else {
+    const wilA = !wilayaZilizotajwa(goal.district_name, from.district_name) || wilayaSawa(goal.district_name, from.district_name);
+    const wilB = !wilayaZilizotajwa(me.wilaya, dest.district_name) || wilayaSawa(me.wilaya, dest.district_name);
+    hasGoodMatch = wilA || wilB;
+    if (hasGoodMatch) sababu = "Wilaya inafanana";
+  }
+
+  if (hasGoodMatch) pct = 80;
+
+  // Education level bonus +10%
+  if (me.education_level && t.education_level && me.education_level === t.education_level) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", elimu inafanana";
+  }
+
+  // Miaka ya kazi 3+ bonus +10%
+  if ((me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", miaka 3+";
+  }
+
+  return { pct, sababu, masomoSawa: [] };
 }
 
 /** Ngazi kutoka kada: "Mwalimu wa Elimu ya Sekondari" => sekondari */

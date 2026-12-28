@@ -64,6 +64,7 @@ export default function Wasifu() {
   const dests: any[] = p.desired_destinations || [];
 
   const isElimuJuu = ["tcu", "nactvet", "veta"].includes(p.category || "");
+  const isHealth = p.category === "health";
 
   if (loading) {
     return (
@@ -123,7 +124,8 @@ export default function Wasifu() {
           ["Mkoa",   station.region_name || "—"],
           ...(!isElimuJuu ? [["Wilaya", station.district_name || "—"] as [string, React.ReactNode]] : []),
           ...(isElimuJuu ? [["Kituo", (station.facility_name || station.region_name) || <em className={s.pNone}>—</em>] as [string, React.ReactNode]] : []),
-          ...(!isElimuJuu && p.category !== 'education' ? [["Kituo", station.facility_name || <em className={s.pNone}>—</em>] as [string, React.ReactNode]] : []),
+          ...(isHealth ? [["Hospitali", station.facility_name ? <b>{station.facility_name}</b> : <em className={s.pNone}>—</em>] as [string, React.ReactNode]] : []),
+          ...(!isElimuJuu && !isHealth && p.category !== 'education' ? [["Kituo", station.facility_name || <em className={s.pNone}>—</em>] as [string, React.ReactNode]] : []),
         ]}
       />
 
@@ -142,6 +144,7 @@ export default function Wasifu() {
                         ? <i>{d.facility_name || "chuo chochote"}</i>
                         : d.district_name && <i>{d.district_name}</i>
                       }
+                      {isHealth && d.facility_name && <i><b>{d.facility_name}</b></i>}
                     </span>,
                   ] as [string, React.ReactNode]
               )

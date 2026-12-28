@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import {
-  getBoard, getRegions, getFacilities, getMe, getCadres, logContact, bustGetCache,
+  getBoard, getRegions, getFacilities, getFacilitiesByRegion, getMe, getCadres, logContact, bustGetCache,
   isDefaultName, type Region, type District, type Facility, type Cadre,
 } from "@/lib/api";
 import { useLiveEvents } from "@/lib/useLiveEvents";
@@ -54,6 +54,7 @@ export default function TeacherDashboard() {
   const isEdu = isAdmin ? true : user?.category === "education";
   const isElimuJuu = ['tcu', 'nactvet', 'veta'].includes(user?.category || '');
   const isLabTech = user?.cadre_code === 'LAB_TECH_SCHOOL';
+  const isWizara = !isAdmin && user?.category === 'health' && (user as any)?.employment_sector === 'wizara_afya';
 
   const [regions, setRegions] = useState<Region[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
@@ -66,6 +67,7 @@ export default function TeacherDashboard() {
   const [cheoFilter, setCheoFilter] = useState<string | null>(null);
   const [institutionFilter, setInstitutionFilter] = useState<string | null>(null);
   const [cadres, setCadres] = useState<Cadre[]>([]);
+  const [healthFacilities, setHealthFacilities] = useState<Facility[]>([]);
   const [board, setBoard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -113,12 +115,20 @@ export default function TeacherDashboard() {
     getCadres(isAdmin ? undefined : (user?.category as any)).then(setCadres).catch(() => {});
   }, [isAdmin, user?.category]);
 
-  // Wilaya za mkoa uliochaguliwa
+  // Wilaya za mkoa uliochaguliwa (TAMISEMI/Elimu)
   useEffect(() => {
     const rid = regionSel ? Number(regionSel) : NaN;
-    if (!Number.isNaN(rid)) setDistricts(getDistrictsByRegion(rid) as any[]);
+    if (!isWizara && !Number.isNaN(rid)) setDistricts(getDistrictsByRegion(rid) as any[]);
     else setDistricts([]);
-  }, [regionSel]);
+  }, [regionSel, isWizara]);
+
+  // Hospitali za mkoa uliochaguliwa (Wizara ya Afya)
+  useEffect(() => {
+    if (!isWizara || !regionSel) { setHealthFacilities([]); return; }
+    getFacilitiesByRegion(Number(regionSel), 'health', undefined, 'wizara_afya')
+      .then(setHealthFacilities)
+      .catch(() => setHealthFacilities([]));
+  }, [regionSel, isWizara]);
 
   // Vituo vya wilaya iliyochaguliwa
   useEffect(() => {
@@ -251,10 +261,29 @@ export default function TeacherDashboard() {
         const destinations = (c.desired_destinations?.length
           ? c.desired_destinations
           : c.matching_destination ? [c.matching_destination] : []) as any[];
-        const mtu = { current_station: c.current_station, destinations, masomo: c.subjects || [], kada_code: c.cadre_code };
+        const mtu = {
+          current_station: c.current_station,
+          destinations,
+          masomo: c.subjects || [],
+          kada_code: c.cadre_code,
+          education_level: c.education_level,
+          years_of_service: c.years_of_service,
+        };
         const m = mimi.mkoa && mimi.malengo.length
           ? niAfya
-            ? mechiAfya({ kadaCode: user?.cadre_code || "", mkoa: mimi.mkoa, wilaya: mimi.wilaya, malengo: mimi.malengo }, mtu)
+            ? mechiAfya({
+                kadaCode: user?.cadre_code || "",
+                mkoa: mimi.mkoa,
+                wilaya: myStation.district_name || "",
+                facilityId: myStation.facility_id || undefined,
+                education_level: (user as any)?.education_level || undefined,
+                years_of_service: (user as any)?.years_of_service ?? undefined,
+                malengo: ((user?.desired_destinations || []) as any[]).map((d) => ({
+                  region_name: d?.region_name,
+                  district_name: d?.district_name,
+                  facility_id: d?.facility_id || undefined,
+                })),
+              }, mtu)
             : mechi(mimi, mtu)
           : null;
         return { c, m };
@@ -320,6 +349,7 @@ export default function TeacherDashboard() {
         wilaya={isElimuJuu ? "" : (myStation.district_name || "")}
         mkoa={myRegionName}
         chuo={isElimuJuu ? ((user as any)?.institution_name || myStation.facility_name || "") : undefined}
+        facilityName={!isEdu && !isElimuJuu && user?.category === 'health' ? (myStation.facility_name || "") : undefined}
         amelipa={viewedPaid}
         namba={PAY_NUMBER}
       />
@@ -348,7 +378,25 @@ export default function TeacherDashboard() {
               onChange={(v) => { setRegionSel(v); setDistrictId(null); setFacilityId(null); setInstitutionFilter(null); setPage(1); }}
             />
 
-            {!isElimuJuu && (
+            {!isElimuJuu && isWizara && (
+              <>
+                <p className={s.label}>Hospitali ya Rufaa</p>
+                <InlineDropdown
+                  icon={facilityIcon}
+                  rowIcon={facilityIcon}
+                  value={facilityId}
+                  allLabel="Hospitali zote"
+                  options={healthFacilities.map((f: any) => ({ value: String(f.id ?? f.code), label: f.name }))}
+                  layout="scroll"
+                  countLabel="Hospitali"
+                  disabled={!regionSel}
+                  disabledText="Chagua mkoa kwanza"
+                  onChange={(v) => { setFacilityId(v); setPage(1); }}
+                />
+              </>
+            )}
+
+            {!isElimuJuu && !isWizara && (
               <>
                 <p className={s.label}>Wilaya / Halmashauri</p>
                 <InlineDropdown
@@ -365,9 +413,9 @@ export default function TeacherDashboard() {
               </>
             )}
 
-            {!isElimuJuu && hasFacility && !isEdu && (
+            {!isElimuJuu && !isWizara && hasFacility && !isEdu && (
               <>
-                <p className={s.label}>{isEdu ? "Kituo / Shule" : "Kituo"} <em>(hiari)</em></p>
+                <p className={s.label}>Kituo <em>(hiari)</em></p>
                 <InlineDropdown
                   icon={facilityIcon}
                   rowIcon={facilityIcon}

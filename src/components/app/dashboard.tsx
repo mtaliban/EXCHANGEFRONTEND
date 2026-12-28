@@ -24,12 +24,16 @@ export function WelcomeCard(p: {
   namba: string;
   /** Elimu ya Juu: jina la chuo (linaloonyeshwa badala ya idara ya bluu) */
   chuo?: string;
+  /** Afya: jina la hospitali/kituo (linaonyeshwa mstari wake chini ya mkoa·wilaya) */
+  facilityName?: string;
 }) {
   // Kifupi cha kada (mf. "ANO") kinaonyeshwa kama kibandiko cha bluu – kiondolewe kwenye maandishi
   const kada = p.kadaCode ? p.kada.replace(new RegExp(`\\s*\\(${p.kadaCode}\\)\\s*$`), "") : p.kada;
   const nafasi = p.chuo !== undefined
     ? p.mkoa  // elimu juu: mkoa tu (wilaya haipo)
-    : [p.wilaya, p.mkoa].filter(Boolean).join(", ");
+    : p.facilityName !== undefined
+      ? [p.mkoa, p.wilaya].filter(Boolean).join(" · ")  // afya: mkoa · wilaya
+      : [p.wilaya, p.mkoa].filter(Boolean).join(", ");
   return (
     <div className={cx(s.card, s.welcome)}>
       <div className={s.wLeft}>
@@ -50,10 +54,19 @@ export function WelcomeCard(p: {
                 {kada}
                 {p.kadaCode && <span className={s.kCode}>{p.kadaCode}</span>}
               </p>
-              <p className={s.wLine}>
-                <span className={s.blue}>{p.idara}</span>
-                {nafasi && <span className={s.wLoc}> · {nafasi}</span>}
-              </p>
+              {p.facilityName !== undefined ? (
+                // Afya: idara, mkoa·wilaya, hospitali — mistari mitatu
+                <>
+                  <p className={s.wLine}><span className={s.blue}>{p.idara}</span></p>
+                  {nafasi && <p className={s.wLine}><span className={s.wLoc}>{nafasi}</span></p>}
+                  {p.facilityName && <p className={s.wLine}><b>{p.facilityName}</b></p>}
+                </>
+              ) : (
+                <p className={s.wLine}>
+                  <span className={s.blue}>{p.idara}</span>
+                  {nafasi && <span className={s.wLoc}> · {nafasi}</span>}
+                </p>
+              )}
             </>
           ) : (
             /* Kada haipo: idara yenyewe ni kibandiko cha bluu */
@@ -364,7 +377,12 @@ export function TeacherCard({
               <b>{from.region_name || "—"}</b>
               {from.district_name && <span>, {from.district_name}</span>}
             </p>
-            {from.facility_name && !isEdu && (
+            {isHealth && from.facility_name && (
+              <p style={{ fontSize: 11, color: '#1d4ed8', fontWeight: 600, marginTop: 2 }}>
+                🏥 {from.facility_name}
+              </p>
+            )}
+            {!isHealth && from.facility_name && !isEdu && (
               <p style={{ fontSize: 10, color: '#6b7280', marginTop: 1 }}>{from.facility_name}</p>
             )}
           </div>
@@ -377,6 +395,11 @@ export function TeacherCard({
               <b>{to?.region_name || "—"}</b>
               {to?.district_name && <span>, {to.district_name}</span>}
             </p>
+            {isHealth && to?.facility_name && (
+              <p style={{ fontSize: 11, color: '#1d4ed8', fontWeight: 600, marginTop: 2 }}>
+                🏥 {to.facility_name}
+              </p>
+            )}
           </div>
         </div>
         <div className={cx(s.stop, s.stopCome)}>
