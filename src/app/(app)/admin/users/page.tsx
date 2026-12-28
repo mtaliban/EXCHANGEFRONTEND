@@ -1465,7 +1465,6 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [status, setStatus] = useState(user.status || 'active');
   const [is_verified, setVerified] = useState(!!user.is_verified);
   const [is_admin, setAdmin] = useState(!!user.is_admin);
-  const [new_password, setNewPassword] = useState('');
   const [employment_sector, setEmploymentSector] = useState(user.employment_sector || '');
   const [salary_grade, setSalaryGrade] = useState(user.salary_grade || '');
   const [fani, setFani] = useState(user.fani || '');
@@ -1552,7 +1551,6 @@ function EditUserModal({ user, onClose, onSaved }: any) {
         has_match: has_match,
       };
       if (email) changes.email = email;
-      if (new_password) changes.new_password = new_password;
       // Kituo + destinations ikiwa zimebadilishwa (zina jina pia kwa matching).
       if (region_id) {
         const region = regions.find((r) => r.id === Number(region_id));
@@ -1614,8 +1612,6 @@ function EditUserModal({ user, onClose, onSaved }: any) {
               <option value="disabled">{t('admin.status_disabled')}</option>
             </select>
           </div>
-          <div><label className="label">{t('admin.new_password')}</label><input type="password" className="input" value={new_password} onChange={(e) => setNewPassword(e.target.value)} placeholder={t('admin.leave_blank')} /></div>
-
           {/* ADMIN hana IDARA wala SHULE — fields za kada/masomo/kituo/
               destinations ni za WATUMIAJI WENGINE pekee (walimu/madaktari).
               Ikiwa mtu anakuwa admin (checkbox), tupa taarifa za shule. */}
