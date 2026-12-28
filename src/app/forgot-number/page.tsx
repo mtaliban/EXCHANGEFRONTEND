@@ -18,17 +18,28 @@ import s from './forgot.module.css';
 type Matokeo = { jina: string; kada: string; simu: string; whatsapp: string };
 
 /* API halisi: POST /auth/lookup-by-name → { users: [...] }.
-   Inarudisha mtu aliyesajiliwa kwa jina hili, au null kama hakuna. */
-async function tafutaNamba(jina: string): Promise<Matokeo | null> {
+   Inarudisha watumiaji wote waliosaijili kwa jina hili. */
+async function tafutaNamba(jina: string): Promise<Matokeo[]> {
   const res = await lookupByName(jina);
-  const u: any = (res?.users || [])[0];
-  if (!u) return null;
-  return {
-    jina: u.full_name || jina,
-    kada: u.cadre_display || u.cadre_code || '',
-    simu: u.phone_primary || '',
-    whatsapp: u.phone_alt || '',
-  };
+  const wote: any[] = res?.users || [];
+  if (!wote.length) return [];
+  // Deduplicate kwa namba ya simu — onyesha kila namba mara moja tu
+  const seen = new Set<string>();
+  const result: Matokeo[] = [];
+  for (const u of wote) {
+    const simu = u.phone_primary || '';
+    const wa = u.phone_alt || '';
+    const key = `${simu}|${wa}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push({
+      jina: u.full_name || jina,
+      kada: u.cadre_display || u.cadre_code || '',
+      simu,
+      whatsapp: wa,
+    });
+  }
+  return result;
 }
 
 /* ---------- Ikoni ---------- */
@@ -50,7 +61,7 @@ export default function ForgotNumberPage() {
   const [jina, setJina] = useState('');
   const [loading, setLoading] = useState(false);
   const [kosa, setKosa] = useState('');
-  const [mtu, setMtu] = useState<Matokeo | null>(null);
+  const [watumiaji, setWatumiaji] = useState<Matokeo[]>([]);
 
   async function tafuta(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -58,8 +69,8 @@ export default function ForgotNumberPage() {
     setLoading(true);
     setKosa('');
     try {
-      const m = await tafutaNamba(jina.trim());
-      if (m) setMtu(m);
+      const wote = await tafutaNamba(jina.trim());
+      if (wote.length > 0) setWatumiaji(wote);
       else setKosa('Hakuna namba kwa jina hili');
     } catch {
       setKosa('Hakuna namba kwa jina hili');
@@ -91,7 +102,7 @@ export default function ForgotNumberPage() {
           </div>
         </div>
 
-        {!mtu ? (
+        {watumiaji.length === 0 ? (
           /* ---------- SKRINI 1: Tafuta ---------- */
           <form className={s.form} onSubmit={tafuta}>
             <h1 className={s.title}>Umesahau namba yako?</h1>
@@ -140,51 +151,51 @@ export default function ForgotNumberPage() {
             </Link>
           </form>
         ) : (
-          /* ---------- SKRINI 2: Namba zako ---------- */
+          /* ---------- SKRINI 2: Namba zako (wote) ---------- */
           <div className={s.form}>
             <h1 className={s.title}>Namba zako</h1>
+            <p className={s.whoKada} style={{ marginBottom: 12, color: '#6b7280' }}>
+              Akaunti {watumiaji.length} zinazolingana na jina hili
+            </p>
 
-            <div className={s.who}>
-              <span className={s.whoIc}>
-                <Mtu />
-              </span>
-              <div className={s.w}>
-                <p className={s.whoName}>{mtu.jina}</p>
-                <p className={s.whoKada}>{mtu.kada}</p>
-              </div>
-            </div>
-
-            <div className={s.list}>
-              <div className={s.row}>
-                <span className={s.rowIc}>
-                  <Simu />
-                </span>
-                <div className={s.w}>
-                  <small>Simu</small>
-                  <b>{mtu.simu}</b>
-                </div>
-                <button type="button" className={s.go} onClick={() => ingia(mtu.simu)}>
-                  Ingia <Mbele />
-                </button>
-              </div>
-              {mtu.whatsapp && (
-                <div className={s.row}>
-                  <span className={`${s.rowIc} ${s.rowIcWa}`}>
-                    <WhatsApp />
-                  </span>
+            {watumiaji.map((mtu, idx) => (
+              <div key={idx} className={s.list} style={{ marginBottom: 16 }}>
+                <div className={s.who}>
+                  <span className={s.whoIc}><Mtu /></span>
                   <div className={s.w}>
-                    <small>WhatsApp</small>
-                    <b>{mtu.whatsapp}</b>
+                    <p className={s.whoName}>{mtu.jina}</p>
+                    {mtu.kada && <p className={s.whoKada}>{mtu.kada}</p>}
                   </div>
-                  <button type="button" className={s.go} onClick={() => ingia(mtu.whatsapp)}>
-                    Ingia <Mbele />
-                  </button>
                 </div>
-              )}
-            </div>
 
-            {/* Jina linabaki kwenye kisanduku ili arekebishe tu */}
-            <button type="button" className={s.btnSec} onClick={() => setMtu(null)}>
+                {mtu.simu && (
+                  <div className={s.row}>
+                    <span className={s.rowIc}><Simu /></span>
+                    <div className={s.w}>
+                      <small>Simu</small>
+                      <b>{mtu.simu}</b>
+                    </div>
+                    <button type="button" className={s.go} onClick={() => ingia(mtu.simu)}>
+                      Ingia <Mbele />
+                    </button>
+                  </div>
+                )}
+                {mtu.whatsapp && (
+                  <div className={s.row}>
+                    <span className={`${s.rowIc} ${s.rowIcWa}`}><WhatsApp /></span>
+                    <div className={s.w}>
+                      <small>WhatsApp</small>
+                      <b>{mtu.whatsapp}</b>
+                    </div>
+                    <button type="button" className={s.go} onClick={() => ingia(mtu.whatsapp)}>
+                      Ingia <Mbele />
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+
+            <button type="button" className={s.btnSec} onClick={() => setWatumiaji([])}>
               <ChevronLeft size={16} strokeWidth={2.6} aria-hidden="true" />
               Badilisha jina
             </button>
