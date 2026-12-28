@@ -892,6 +892,7 @@ export default function RegisterContent() {
         cheo: isElimuJuu ? cheo : undefined,
         fani: isElimuJuu ? fani : undefined,
         institution_name: isElimuJuu ? getInstitutionLabel(institutionId, effectiveCat) : undefined,
+        has_match: 'hajapata',
       });
 
       if (res?.access_token) {

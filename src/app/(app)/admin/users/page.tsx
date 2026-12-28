@@ -340,12 +340,13 @@ export default function AdminUsersPage() {
     setSelected(allVisibleSelected ? new Set() : new Set(visibleUsers.map((u) => u._id)));
   }
 
-  async function bulk(action: 'delete' | 'disable' | 'enable' | 'mark_amepata') {
+  async function bulk(action: 'delete' | 'disable' | 'enable' | 'mark_amepata' | 'mark_hajapata') {
     const ids = Array.from(selected);
     if (!ids.length) return;
     const label = action === 'delete' ? t('admin.bulk_delete_confirm')
       : action === 'disable' ? t('admin.bulk_suspend_confirm')
       : action === 'mark_amepata' ? `Weka "Amepata" kwa watumiaji ${ids.length}?`
+      : action === 'mark_hajapata' ? `Weka "Hajapata" kwa watumiaji ${ids.length}?`
       : t('admin.bulk_enable_confirm');
     const ok = await askConfirm({
       title: label,
@@ -359,6 +360,7 @@ export default function AdminUsersPage() {
       const msg = action === 'delete' ? t('admin.deleted')
         : action === 'disable' ? t('admin.suspended')
         : action === 'mark_amepata' ? 'Amewekwa "Amepata"'
+        : action === 'mark_hajapata' ? 'Amewekwa "Hajapata"'
         : t('admin.unsuspended');
       setMessage(`${msg} ${r.processed} ${t('admin.users')}${r.skipped_admin ? ` — ${r.skipped_admin} ${t('admin.bulk_skipped_admin')}` : ''}`);
       setSelected(new Set());
@@ -372,6 +374,10 @@ export default function AdminUsersPage() {
         }
         if (action === 'mark_amepata') {
           const users = prev.users.map((u: any) => idSet.has(u._id) ? { ...u, has_match: 'amepata' } : u);
+          return { ...prev, users };
+        }
+        if (action === 'mark_hajapata') {
+          const users = prev.users.map((u: any) => idSet.has(u._id) ? { ...u, has_match: 'hajapata' } : u);
           return { ...prev, users };
         }
         const users = prev.users.map((u: any) => idSet.has(u._id) ? { ...u, status: action === 'disable' ? 'disabled' : 'active' } : u);
@@ -391,8 +397,8 @@ export default function AdminUsersPage() {
     setPage(1);
   }
 
-  async function bulkFilter(action: 'delete' | 'disable' | 'enable' | 'mark_amepata') {
-    const label = action === 'delete' ? 'Futa' : action === 'disable' ? 'Suspend' : action === 'enable' ? 'Activate' : 'Weka Amepata';
+  async function bulkFilter(action: 'delete' | 'disable' | 'enable' | 'mark_amepata' | 'mark_hajapata') {
+    const label = action === 'delete' ? 'Futa' : action === 'disable' ? 'Suspend' : action === 'enable' ? 'Activate' : action === 'mark_amepata' ? 'Weka Amepata' : 'Weka Hajapata';
     const count = data?.total ?? 0;
     const ok = await askConfirm({
       title: `${label} watumiaji WOTE ${count} wanaofaa filters za sasa?`,
@@ -559,6 +565,10 @@ export default function AdminUsersPage() {
           <button onClick={() => bulk('mark_amepata')} disabled={bulkBusy || selected.size === 0}
             className="flex-1 inline-flex items-center justify-center gap-1 text-[11px] py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold disabled:opacity-40">
             <UserCheck size={11} /> Weka Wamepata
+          </button>
+          <button onClick={() => bulk('mark_hajapata')} disabled={bulkBusy || selected.size === 0}
+            className="flex-1 inline-flex items-center justify-center gap-1 text-[11px] py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold disabled:opacity-40">
+            <UserCheck size={11} /> Weka Hajapata
           </button>
         </div>
       </div>
@@ -762,6 +772,10 @@ export default function AdminUsersPage() {
                   <button onClick={() => bulkFilter('mark_amepata')} disabled={bulkFilterBusy || (data?.total ?? 0) === 0}
                     className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold disabled:opacity-40">
                     ✅ Weka Amepata ({data?.total ?? 0})
+                  </button>
+                  <button onClick={() => bulkFilter('mark_hajapata')} disabled={bulkFilterBusy || (data?.total ?? 0) === 0}
+                    className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-semibold disabled:opacity-40">
+                    ⏳ Weka Hajapata ({data?.total ?? 0})
                   </button>
                   <button onClick={() => bulkFilter('disable')} disabled={bulkFilterBusy || (data?.total ?? 0) === 0}
                     className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-orange-50 text-orange-700 border border-orange-200 font-semibold disabled:opacity-40">
@@ -1431,7 +1445,7 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
               ? <span className="text-amber-600 font-semibold"><XCircle size={13} className="inline mr-1" />Hajapata</span>
               : user.has_match === 'hajajibu'
               ? <span className="text-brand-grey-400 font-semibold"><XCircle size={13} className="inline mr-1" />Hajajibu</span>
-              : <span className="text-brand-grey-400">Haijawekwa</span>
+              : <span className="text-amber-600 font-semibold"><XCircle size={13} className="inline mr-1" />Hajapata</span>
           )}
           {row(t('admin.created_at'), conversationTime(user.created_at))}
         </div>

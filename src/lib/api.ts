@@ -407,6 +407,7 @@ export interface RegisterPayload {
   cheo?: string;
   fani?: string;
   fani_code?: string;
+  has_match?: 'hajapata' | 'amepata';
 }
 export interface AuthResponse {
   user_id: string;
@@ -615,11 +616,11 @@ export const adminUpdateUser = (user_id: string, changes: any) =>
   client.patch(`${ADMIN}/admin/users/${user_id}`, changes).then((r) => r.data);
 export const adminDeleteUser = (user_id: string) =>
   client.delete(`${ADMIN}/admin/users/${user_id}`).then((r) => r.data);
-export const adminBulkUsers = (user_ids: string[], action: 'delete' | 'disable' | 'enable' | 'mark_amepata') =>
+export const adminBulkUsers = (user_ids: string[], action: 'delete' | 'disable' | 'enable' | 'mark_amepata' | 'mark_hajapata') =>
   client.post<{ ok: boolean; action: string; processed: number; skipped_admin: number }>(
     `${ADMIN}/admin/users/bulk`, { user_ids, action }
   ).then((r) => r.data);
-export const adminBulkFilterUsers = (body: { action: 'delete' | 'disable' | 'enable' | 'mark_amepata'; registered_from?: string; registered_to?: string; category?: string; cadre_codes_filter?: string; employment_sector_filter?: string; has_match_filter?: string; is_verified_filter?: boolean; region_id?: number; district_id?: number; q?: string }) =>
+export const adminBulkFilterUsers = (body: { action: 'delete' | 'disable' | 'enable' | 'mark_amepata' | 'mark_hajapata'; registered_from?: string; registered_to?: string; category?: string; cadre_codes_filter?: string; employment_sector_filter?: string; has_match_filter?: string; is_verified_filter?: boolean; region_id?: number; district_id?: number; q?: string }) =>
   client.post<{ ok: boolean; action: string; processed: number; skipped_admin: number }>(
     `${ADMIN}/admin/users/bulk-filter`, body
   ).then((r) => r.data);
