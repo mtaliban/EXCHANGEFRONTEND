@@ -132,8 +132,8 @@ export function mechiAfya(me: MimiAfya, t: Mtu & { kada_code?: string }): Matoke
 /** Ngazi kutoka kada: "Mwalimu wa Elimu ya Sekondari" => sekondari */
 export function ngaziYa(kada?: string, masomo?: string[]): "msingi" | "sekondari" {
   const k = norm(kada);
+  if (k.startsWith("lab ")) return "msingi"; // Lab Technician sio mwalimu wa sekondari
   if (k.includes("sekondari")) return "sekondari";
   if (k.includes("msingi")) return "msingi";
-  // Idara za afya na nyingine: masomo hayazingatiwi
-  return (masomo || []).length > 0 && k.includes("sekondari") ? "sekondari" : "msingi";
+  return "msingi";
 }

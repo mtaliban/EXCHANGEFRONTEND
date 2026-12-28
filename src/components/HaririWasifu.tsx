@@ -408,7 +408,7 @@ export default function HaririWasifu() {
               />
             </>
           )}
-          {!isElimuJuu && (
+          {!isElimuJuu && category !== 'education' && (
             <>
               <p className={s.eLabel}>Kituo / Shule</p>
               <InlineDropdown
@@ -446,6 +446,18 @@ export default function HaririWasifu() {
                 {isElimuJuu && g.institution_name && <span>{g.institution_name}</span>}
                 {isElimuJuu && !g.institution_name && <span style={{ color: '#9ca3af' }}>Chuo chochote</span>}
               </div>
+              <button
+                type="button"
+                className={s.btnOut}
+                onClick={() => {
+                  setGRegion(String(g.region_id));
+                  setGDistrict(g.district_id ? String(g.district_id) : null);
+                  setGInstitution(g.institution_name || null);
+                  setMalengo((x) => x.filter((_, j) => j !== i));
+                }}
+              >
+                <AppIcon name="edit" size={13} /> Badilisha
+              </button>
               <button
                 type="button"
                 className={s.eRemove}
