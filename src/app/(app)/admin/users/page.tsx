@@ -16,6 +16,7 @@ import {
 import clsx from 'clsx';
 import { API_URL } from '@/lib/config';
 import { conversationTime } from '@/lib/dates';
+import { deptFull } from '@/lib/depts';
 import { useT } from '@/lib/i18n';
 import { askConfirm } from '@/components/confirm';
 import { useAuth } from '@/lib/auth';
@@ -1320,7 +1321,7 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
           </div>
           {!user.is_admin && (
             <>
-              <div className="text-xs text-brand-grey-500">{user.cadre_display || user.cadre_code || '—'}</div>
+              <div className="text-xs text-brand-grey-500">{ELIMU_JUU_SET.has(user.category) ? deptFull(user.category) : (user.cadre_display || user.cadre_code || '—')}</div>
               {user.category === 'health' && user.employment_sector && (
                 <div className="text-[10px] text-brand-blue font-medium">
                   {user.employment_sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI'}
@@ -1383,8 +1384,8 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
           {/* ADMIN hana IDARA wala SHULE — jina, email na simu tu. Haya ya
               chini (idara/kada/masomo/mkoa/wilaya/kituo/destinations) ni ya
               watumiaji wengine (walimu/madaktari) pekee. */}
-          {!user.is_admin && row(t('admin.department'), user.category)}
-          {!user.is_admin && row(t('admin.cadre'), user.cadre_display || user.cadre_code)}
+          {!user.is_admin && row(t('admin.department'), deptFull(user.category))}
+          {!user.is_admin && row(t('admin.cadre'), kadaLabel(user))}
           {!user.is_admin && (user.subjects || []).length > 0 && row(t('label.subjects'), user.subjects.join(', '))}
           {user.salary_grade && row('Daraja la Mshahara', user.salary_grade)}
           {user.cheo && row('Cheo / Wadhifa', user.cheo)}
@@ -1629,11 +1630,15 @@ function EditUserModal({ user, onClose, onSaved }: any) {
           {!is_admin && (
             <>
               <div><label className="label">{t('admin.department')}</label>
-                <select className="input" value={category} onChange={(e) => { setCategory(e.target.value); setCadreCode(''); }}>
+                <select className="input" value={category} onChange={(e) => { setCategory(e.target.value); setCadreCode(''); setCheo(''); }}>
                   {departments.length === 0 && <option value="health">{t('admin.health')}</option>}
                   {departments.map((d) => (
                     <option key={d.code} value={d.code}>{d.icon ? `${d.icon} ` : ''}{d.name}</option>
                   ))}
+                  {/* Elimu ya Juu — ongeza kama hazipo kwenye departments API */}
+                  {!departments.some((d) => d.code === 'tcu') && <option value="tcu">TCU</option>}
+                  {!departments.some((d) => d.code === 'nactvet') && <option value="nactvet">NACTVET</option>}
+                  {!departments.some((d) => d.code === 'veta') && <option value="veta">VETA</option>}
                 </select>
               </div>
               <div><label className="label">{t('admin.cadre')}</label>
@@ -1719,7 +1724,15 @@ function EditUserModal({ user, onClose, onSaved }: any) {
               <div>
                 <label className="label">{isElimuJuuEdit ? 'Ngazi ya Mshahara' : getSalaryLabel(category, cadre_code)}</label>
                 {isElimuJuuEdit ? (
-                  <input className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
+                  <select className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)}>
+                    <option value="">-- Chagua --</option>
+                    {(category === 'tcu'
+                      ? [1,2,3,4,5,6].map((n) => `PUTS ${n}`)
+                      : category === 'nactvet'
+                        ? ['PHTS 1','PHTS 2','PHTS 3','PTSS 1','PTSS 2','TGTS A','TGTS B','TGTS C']
+                        : [2,3,4,5,6,7,8].map((n) => `VTS ${n}`)
+                    ).map((g) => <option key={g} value={g}>{g}</option>)}
+                  </select>
                 ) : (
                   <select className="input" value={salary_grade} onChange={(e) => setSalaryGrade(e.target.value)}>
                     <option value="">-- Chagua Ngazi --</option>
@@ -1745,7 +1758,12 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                   <div><label className="label">Cheo / Ngazi ya Kazi</label>
                     <select className="input" value={cheo} onChange={(e) => setCheo(e.target.value)}>
                       <option value="">-- Chagua --</option>
-                      {cadres.map((c) => <option key={c.code} value={c.display_name}>{c.display_name}</option>)}
+                      {(category === 'tcu'
+                        ? ['Tutorial Assistant','Assistant Lecturer','Lecturer','Senior Lecturer','Associate Professor','Professor']
+                        : category === 'nactvet'
+                          ? ['Assistant Lecturer','Lecturer','Senior Lecturer','Principal Lecturer','Assistant Director','Director']
+                          : ['Instructor Grade III','Instructor Grade II','Instructor Grade I','Senior Instructor','Principal Instructor']
+                      ).map((v) => <option key={v} value={v}>{v}</option>)}
                     </select>
                   </div>
                 </>
