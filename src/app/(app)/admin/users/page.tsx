@@ -1489,8 +1489,11 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const _instList = user.category === 'tcu' ? TCU_DATA : user.category === 'nactvet' ? NACTVET_DATA : user.category === 'veta' ? VETA_DATA : [];
   const [dests, setDests] = useState<any[]>((user.desired_destinations || []).map((d: any) => {
     let fid = d.facility_id || '';
+    // Validate existing code — if it doesn't exist in the list, discard it
+    if (fid && _instList.length && !_instList.find((x: any) => x.code === fid)) fid = '';
+    // Fall back to name lookup (trim for safety)
     if (!fid && d.facility_name && _instList.length)
-      fid = _instList.find((x: any) => x.name.toLowerCase() === (d.facility_name || '').toLowerCase())?.code || '';
+      fid = _instList.find((x: any) => x.name.toLowerCase().trim() === (d.facility_name || '').toLowerCase().trim())?.code || '';
     return {
       region_id: d.region_id || '', region_name: d.region_name || '',
       district_id: d.district_id || '',
