@@ -1487,7 +1487,8 @@ function EditUserModal({ user, onClose, onSaved }: any) {
   const [district_id, setDistrictId] = useState<number | ''>(st.district_id || '');
   const [facility_id, setFacilityId] = useState<string | ''>(String(st.facility_id || ''));
   const [dests, setDests] = useState<any[]>((user.desired_destinations || []).map((d: any) => ({
-    region_id: d.region_id || '', district_id: d.district_id || '',
+    region_id: d.region_id || '', region_name: d.region_name || '',
+    district_id: d.district_id || '',
     facility_id: d.facility_id || '', facility_name: d.facility_name || '',
     _districts: d.region_id ? getDistrictsByRegion(Number(d.region_id)) : [],
   })));
@@ -1521,6 +1522,7 @@ function EditUserModal({ user, onClose, onSaved }: any) {
     const copy = dests.map((d) => ({ ...d }));
     copy[i][field] = v;
     if (field === 'region_id') {
+      copy[i].region_name = regions.find((r) => r.id === Number(v))?.name || '';
       copy[i].district_id = '';
       copy[i].facility_id = '';
       copy[i].facility_name = '';
@@ -1712,10 +1714,10 @@ function EditUserModal({ user, onClose, onSaved }: any) {
                           const copy = dests.map((x: any) => ({...x}));
                           copy[i].facility_id = v; copy[i].facility_name = inst?.name || '';
                           setDests(copy);
-                        }} disabled={!d.region_id}>
-                          <option value="">Chuo chochote</option>
-                          {d.region_id && (category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA)
-                            .filter(x => x.mkoa.toLowerCase() === (regions.find(r => r.id === Number(d.region_id))?.name || '').toLowerCase())
+                        }} disabled={!d.region_id && !d.region_name}>
+                          <option value="">— Chagua chuo —</option>
+                          {(d.region_name || d.region_id) && (category === 'tcu' ? TCU_DATA : category === 'nactvet' ? NACTVET_DATA : VETA_DATA)
+                            .filter(x => x.mkoa.toLowerCase() === (d.region_name || regions.find(r => r.id === Number(d.region_id))?.name || '').toLowerCase())
                             .map(x => <option key={x.code} value={x.code}>{x.name}</option>)}
                         </select>
                       )}
