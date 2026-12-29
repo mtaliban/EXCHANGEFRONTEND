@@ -104,7 +104,8 @@ export function mechi(me: Mimi, t: Mtu): Matokeo | null {
 
 // =========================================================
 // AFYA — sharti: employment_sector sawa + mkoa pande zote mbili
-// Score: mkoa (50%) → facility/wilaya (+30%→80%) → elimu (+10%) → miaka 3+ (+10%)
+// Score: mkoa=50% → kituo/wilaya=+30% (→80%) → elimu=+10% (→90%) → miaka 3+=+10% (→100%)
+// TAMISEMI: wilaya (district_name) | Wizara ya Afya: kituo (facility_id)
 // =========================================================
 export type MimiAfya = {
   kadaCode: string;
@@ -153,13 +154,13 @@ export function mechiAfya(me: MimiAfya, t: Mtu & { kada_code?: string }): Matoke
 
   if (hasGoodMatch) pct = 80;
 
-  // Education level bonus +10%
+  // Elimu inafanana +10%
   if (me.education_level && t.education_level && me.education_level === t.education_level) {
     pct = Math.min(100, pct + 10);
     sababu += ", elimu inafanana";
   }
 
-  // Miaka ya kazi 3+ bonus +10%
+  // Miaka 3+ pande zote mbili +10%
   if ((me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3) {
     pct = Math.min(100, pct + 10);
     sababu += ", miaka 3+";
