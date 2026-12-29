@@ -169,6 +169,47 @@ export function mechiAfya(me: MimiAfya, t: Mtu & { kada_code?: string }): Matoke
   return { pct, sababu, masomoSawa: [] };
 }
 
+// =========================================================
+// WATUMISHI WA UMMA — mkoa=50% → kada=+30% (→80%) → wilaya=+20% (→100%)
+// =========================================================
+export type MimiUmma = {
+  mkoa: string;
+  wilaya?: string;
+  kadaCode: string;
+  malengo: Mahali[];
+};
+
+export function mechiUmma(me: MimiUmma, t: Mtu & { kada_code?: string }): Matokeo | null {
+  const from = t.current_station || {};
+  const myRegion = norm(me.mkoa);
+  if (!myRegion || !norm(from.region_name)) return null;
+
+  const goal = (me.malengo || []).find((m) => norm(m.region_name) === norm(from.region_name));
+  if (!goal) return null;
+
+  const dest = (t.destinations || []).find((d) => norm(d.region_name) === myRegion);
+  if (!dest) return null;
+
+  let pct = 50;
+  let sababu = "Mkoa unalingana tu";
+
+  // Kada inafanana +30%
+  if (norm(me.kadaCode) && norm(t.kada_code) && norm(me.kadaCode) === norm(t.kada_code)) {
+    pct = Math.min(100, pct + 30);
+    sababu = "Mkoa na kada vinalingana";
+  }
+
+  // Wilaya inafanana +20%
+  const wilA = !wilayaZilizotajwa(goal.district_name, from.district_name) || wilayaSawa(goal.district_name, from.district_name);
+  const wilB = !wilayaZilizotajwa(me.wilaya, dest.district_name) || wilayaSawa(me.wilaya, dest.district_name);
+  if (wilA || wilB) {
+    pct = Math.min(100, pct + 20);
+    sababu += ", wilaya inafanana";
+  }
+
+  return { pct, sababu, masomoSawa: [] };
+}
+
 /** Ngazi kutoka kada: "Mwalimu wa Elimu ya Sekondari" => sekondari */
 export function ngaziYa(kada?: string, masomo?: string[]): "msingi" | "sekondari" {
   const k = norm(kada);
