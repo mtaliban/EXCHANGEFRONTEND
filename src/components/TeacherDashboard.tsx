@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import {
-  getBoard, getRegions, getFacilities, getFacilitiesByRegion, getMe, getCadres, logContact, bustGetCache,
+  getBoard, getRegions, getFacilities, getMe, getCadres, logContact, bustGetCache,
   isDefaultName, type Region, type District, type Facility, type Cadre,
 } from "@/lib/api";
+import { getWizaraHospitalsByRegion } from "@/lib/wizara-hospitals";
 import { useLiveEvents } from "@/lib/useLiveEvents";
 import { useLive } from "@/lib/liveSocket";
 import { useDataVersion } from "@/lib/useDataVersion";
@@ -67,7 +68,6 @@ export default function TeacherDashboard() {
   const [cheoFilter, setCheoFilter] = useState<string | null>(null);
   const [institutionFilter, setInstitutionFilter] = useState<string | null>(null);
   const [cadres, setCadres] = useState<Cadre[]>([]);
-  const [healthFacilities, setHealthFacilities] = useState<Facility[]>([]);
   const [board, setBoard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -122,13 +122,7 @@ export default function TeacherDashboard() {
     else setDistricts([]);
   }, [regionSel, isWizara]);
 
-  // Hospitali za mkoa uliochaguliwa (Wizara ya Afya)
-  useEffect(() => {
-    if (!isWizara || !regionSel) { setHealthFacilities([]); return; }
-    getFacilitiesByRegion(Number(regionSel), 'health', undefined, 'wizara_afya')
-      .then(setHealthFacilities)
-      .catch(() => setHealthFacilities([]));
-  }, [regionSel, isWizara]);
+  // Wizara ya Afya: hospitali zinatoka hard-coded
 
   // Vituo vya wilaya iliyochaguliwa
   useEffect(() => {
@@ -386,7 +380,9 @@ export default function TeacherDashboard() {
                   rowIcon={facilityIcon}
                   value={facilityId}
                   allLabel="Hospitali zote"
-                  options={healthFacilities.map((f: any) => ({ value: String(f.id ?? f.code), label: f.name }))}
+                  options={regionSel
+                    ? getWizaraHospitalsByRegion(regions.find((r) => String(r.id) === regionSel)?.name || '').map((h) => ({ value: h.code, label: h.name }))
+                    : []}
                   layout="scroll"
                   countLabel="Hospitali"
                   disabled={!regionSel}

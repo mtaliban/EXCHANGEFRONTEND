@@ -22,6 +22,7 @@ import AppIcon from "@/components/app/AppIcon";
 import { InlineDropdown, cx, type Opt } from "@/components/app/dashboard";
 import s from "@/components/app/app.module.css";
 import { getDistrictsByRegion } from "@/lib/tzDistricts";
+import { getWizaraHospitalsByRegion } from "@/lib/wizara-hospitals";
 
 const ELIMU_JUU = ['tcu', 'nactvet', 'veta'];
 
@@ -61,6 +62,7 @@ export default function HaririWasifu() {
   const [gDistrict, setGDistrict] = useState<string | null>(null);
   const [gInstitution, setGInstitution] = useState<string | null>(null);
   const [gInstitutionCode, setGInstitutionCode] = useState<string | null>(null);
+  const [gFacilityId, setGFacilityId] = useState<string | null>(null);
   const [cheoOther, setCheoOther] = useState(false);
 
   // Sehemu D — taarifa za kitaaluma
@@ -92,6 +94,7 @@ export default function HaririWasifu() {
     : category === "kilimo" ? "Kilimo" : category;
 
   const isElimuJuu = ELIMU_JUU.includes(category);
+  const isWizara = category === 'health' && profile?.employment_sector === 'wizara_afya';
   const selectedCadre = cadres.find((c) => c.code === cadreCode);
   // Masomo yanaonekana ONLY kwa kada zenye requires_subjects=true (sio Msingi)
   const showSubjects = !!selectedCadre?.requires_subjects;
@@ -222,6 +225,22 @@ export default function HaririWasifu() {
     if (!gRegion) return;
     const r = regions.find((x) => String(x.id) === gRegion);
     if (!r) return;
+
+    if (isWizara) {
+      if (!gFacilityId) return;
+      const hospList = getWizaraHospitalsByRegion(r.name);
+      const hosp = hospList.find((h) => h.code === gFacilityId);
+      setMalengo((g) => [...g, {
+        region_id: r.id, region_name: r.name,
+        district_id: null, district_name: hosp?.wilaya || null,
+        institution_name: null,
+        facility_id: gFacilityId,
+        facility_name: hosp?.name || null,
+      }]);
+      setGRegion(null); setGFacilityId(null);
+      return;
+    }
+
     const d = !isElimuJuu && gDistrict ? gDistricts.find((x) => String(x.id) === gDistrict) : null;
     const instCode = isElimuJuu ? (gInstitutionCode || null) : null;
     const instName = isElimuJuu ? (gInstitution || null) : null;
@@ -263,30 +282,42 @@ export default function HaririWasifu() {
       const district = districts.find((d) => String(d.id) === districtId);
       const facility = facilities.find((f: any) => String(f.id ?? f.code) === facilityId);
 
+      let currentStation: any = undefined;
+      if (isWizara && region) {
+        const hospList = getWizaraHospitalsByRegion(region.name);
+        const hosp = facilityId ? hospList.find((h) => h.code === facilityId) : null;
+        currentStation = {
+          region_id: region.id, region_name: region.name,
+          district_id: null,
+          district_name: hosp?.wilaya || null,
+          facility_id: facilityId || null,
+          facility_name: hosp?.name || null,
+          facility_type: 'Hospitali ya Rufaa',
+        };
+      } else if (!isWizara && region && district) {
+        currentStation = {
+          region_id: region.id, region_name: region.name,
+          district_id: district.id, district_name: district.name,
+          facility_id: facility ? String((facility as any).id ?? (facility as any).code) : null,
+          facility_name: (facility as any)?.name ?? null,
+          facility_type: (facility as any)?.type ?? null,
+        };
+      }
+
       await updateProfile({
         full_name: jina.trim(),
         phone_primary: simu.trim() || undefined,
         phone_alt: simu2.trim() || null,
         cadre_code: cadreCode || undefined,
         subjects: showSubjects ? masomo : [],
-        current_station: region && district
-          ? {
-              region_id: region.id,
-              region_name: region.name,
-              district_id: district.id,
-              district_name: district.name,
-              facility_id: facility ? String((facility as any).id ?? (facility as any).code) : null,
-              facility_name: (facility as any)?.name ?? null,
-              facility_type: (facility as any)?.type ?? null,
-            }
-          : undefined,
+        current_station: currentStation,
         desired_destinations: malengo.map((g) => ({
           region_id: g.region_id,
           region_name: g.region_name,
-          district_id: isElimuJuu ? null : g.district_id,
-          district_name: isElimuJuu ? null : g.district_name,
-          facility_id: isElimuJuu ? (g.facility_id || null) : null,
-          facility_name: isElimuJuu ? (g.facility_name || g.institution_name || null) : null,
+          district_id: (isElimuJuu || isWizara) ? null : g.district_id,
+          district_name: (isElimuJuu) ? null : g.district_name,
+          facility_id: (isElimuJuu || isWizara) ? (g.facility_id || null) : null,
+          facility_name: (isElimuJuu || isWizara) ? (g.facility_name || g.institution_name || null) : null,
           notes: null,
         })),
         years_of_service: yearsOfService,
@@ -409,7 +440,19 @@ export default function HaririWasifu() {
             icon="map" value={regionId} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
             onChange={(v) => { setRegionId(v); setDistrictId(null); setFacilityId(null); if (isElimuJuu) setInstitutionName(''); }}
           />
-          {!isElimuJuu && (
+          {isWizara && (
+            <>
+              <p className={s.eLabel}>Hospitali ya Rufaa</p>
+              <InlineDropdown
+                icon="school" value={facilityId} allLabel="Chagua hospitali" countLabel="Hospitali"
+                options={regionId ? getWizaraHospitalsByRegion(regions.find((r) => String(r.id) === regionId)?.name || '').map((h) => ({ value: h.code, label: h.name })) : []}
+                layout="scroll"
+                disabled={!regionId} disabledText="Chagua mkoa kwanza"
+                onChange={setFacilityId}
+              />
+            </>
+          )}
+          {!isElimuJuu && !isWizara && (
             <>
               <p className={s.eLabel}>Wilaya / Halmashauri</p>
               <InlineDropdown
@@ -419,7 +462,7 @@ export default function HaririWasifu() {
               />
             </>
           )}
-          {!isElimuJuu && category !== 'education' && (
+          {!isElimuJuu && !isWizara && category !== 'education' && (
             <>
               <p className={s.eLabel}>Kituo / Shule</p>
               <InlineDropdown
@@ -453,7 +496,8 @@ export default function HaririWasifu() {
               <span className={s.eNum}>{i + 1}</span>
               <div className={s.w}>
                 <b>{g.region_name}</b>
-                {!isElimuJuu && g.district_name && <span>{g.district_name}</span>}
+                {!isElimuJuu && !isWizara && g.district_name && <span>{g.district_name}</span>}
+                {isWizara && g.facility_name && <span>{g.facility_name}</span>}
                 {isElimuJuu && (g.facility_name || g.institution_name) && <span>{g.facility_name || g.institution_name}</span>}
                 {isElimuJuu && !(g.facility_name || g.institution_name) && <span style={{ color: '#9ca3af' }}>Chuo chochote</span>}
               </div>
@@ -462,7 +506,8 @@ export default function HaririWasifu() {
                 className={s.btnOut}
                 onClick={() => {
                   setGRegion(String(g.region_id));
-                  setGDistrict(g.district_id ? String(g.district_id) : null);
+                  if (isWizara) { setGFacilityId(g.facility_id || null); }
+                  else { setGDistrict(g.district_id ? String(g.district_id) : null); }
                   setGInstitution(g.facility_name || g.institution_name || null);
                   setGInstitutionCode(g.facility_id || null);
                   setMalengo((x) => x.filter((_, j) => j !== i));
@@ -484,10 +529,23 @@ export default function HaririWasifu() {
             <p className={s.eAddTitle}>Ongeza eneo</p>
             <InlineDropdown
               icon="map" value={gRegion} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
-              onChange={(v) => { setGRegion(v); setGDistrict(null); setGInstitution(null); setGInstitutionCode(null); }}
+              onChange={(v) => { setGRegion(v); setGDistrict(null); setGFacilityId(null); setGInstitution(null); setGInstitutionCode(null); }}
             />
             <div style={{ height: 8 }} />
-            {!isElimuJuu && (
+            {isWizara && (
+              <InlineDropdown
+                icon="school"
+                value={gFacilityId}
+                allLabel="Chagua hospitali"
+                options={gRegion ? getWizaraHospitalsByRegion(regions.find((r) => String(r.id) === gRegion)?.name || '').map((h) => ({ value: h.code, label: h.name })) : []}
+                layout="scroll"
+                countLabel="Hospitali"
+                disabled={!gRegion}
+                disabledText="Chagua mkoa kwanza"
+                onChange={setGFacilityId}
+              />
+            )}
+            {!isElimuJuu && !isWizara && (
               <InlineDropdown
                 icon="pin" value={gDistrict} allLabel="Wilaya yoyote" options={gDistrictOpts} layout="grid2" countLabel="Wilaya"
                 disabled={!gRegion} disabledText="Chagua mkoa kwanza"
@@ -511,7 +569,7 @@ export default function HaririWasifu() {
               />
             )}
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
-              <button type="button" className={s.btnOut} disabled={!gRegion} onClick={addGoal}>
+              <button type="button" className={s.btnOut} disabled={!gRegion || (isWizara && !gFacilityId)} onClick={addGoal}>
                 <AppIcon name="plus" size={14} sw={2} /> Ongeza
               </button>
             </div>

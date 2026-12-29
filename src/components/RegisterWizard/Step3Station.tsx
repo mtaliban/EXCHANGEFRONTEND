@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getRegions, getFacilities, getFacilitiesByRegion, type Region, type District, type Facility } from '@/lib/api';
+import { getRegions, getFacilities, type Region, type District, type Facility } from '@/lib/api';
+import { getWizaraHospitalsByRegion } from '@/lib/wizara-hospitals';
 import { getDistrictsByRegion } from '@/lib/tzDistricts';
 import { useDataVersion } from '@/lib/useDataVersion';
 import { useT } from '@/lib/i18n';
@@ -44,7 +45,6 @@ export default function Step3Station({ initial, onBack, onNext }: Props) {
   const [regionError, setRegionError] = useState<string | null>(null);
   const [districtError, setDistrictError] = useState<string | null>(null);
   const [facilityError, setFacilityError] = useState<string | null>(null);
-  const [regionFacilitiesLoading, setRegionFacilitiesLoading] = useState(false);
 
   const dv = useDataVersion();
   useEffect(() => { getRegions(true).then(setRegions).catch(() => setError(t('step3.err_load'))); }, [dv]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -71,19 +71,7 @@ export default function Step3Station({ initial, onBack, onNext }: Props) {
     if (!isWizara) setFacilityId('');
   }, [district_id, category, level, isWizara, showFacility]);
 
-  // ── Wizara ya Afya: load ALL facilities in region at once ──
-  useEffect(() => {
-    if (isWizara && region_id) {
-      setRegionFacilitiesLoading(true);
-      setFacilityId('');
-      getFacilitiesByRegion(Number(region_id), 'health', undefined, employmentSector as 'wizara_afya' | 'tamisemi' | undefined)
-        .then(setFacilities)
-        .catch(() => setFacilities([]))
-        .finally(() => setRegionFacilitiesLoading(false));
-    } else if (isWizara) {
-      setFacilities([]);
-    }
-  }, [region_id, isWizara]);
+  // ── Wizara ya Afya: hospitali zinatoka hard-coded (hakuna API call) ──
 
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
@@ -95,15 +83,16 @@ export default function Step3Station({ initial, onBack, onNext }: Props) {
       setFacilityError(!facility_id ? 'Chagua Hospitali — ni lazima' : null);
       if (!region_id || !facility_id) return;
       const region = regions.find((r) => r.id === Number(region_id))!;
-      const facility = facilities.find((f: any) => String(f.id || f.code) === facility_id);
+      const hospList = getWizaraHospitalsByRegion(region.name);
+      const hosp = hospList.find((h) => h.code === facility_id);
       onNext({
         current_station: {
           region_id: region.id, region_name: region.name,
-          district_id: facility?.district_id || null,
-          district_name: facility?.district || null,
+          district_id: null,
+          district_name: hosp?.wilaya || null,
           facility_id: facility_id || null,
-          facility_name: facility?.name || null,
-          facility_type: (facility as any)?.type || (facility as any)?.type_category || null,
+          facility_name: hosp?.name || null,
+          facility_type: 'Hospitali ya Rufaa',
         },
       });
     } else {
@@ -145,14 +134,13 @@ export default function Step3Station({ initial, onBack, onNext }: Props) {
         <InlineError message={regionError} />
       </div>
 
-      {/* ── Wizara ya Afya: Hospitali selection (skip wilaya) ── */}
-      {isWizara && region_id !== '' && (
-        <div>
-          <label className="label">Hospitali ya Rufaa</label>
-          {regionFacilitiesLoading ? (
-            <div className="input text-sm text-brand-grey-400">Inapakia...</div>
-          ) : (
-            <>
+      {/* ── Wizara ya Afya: Hospitali selection (hard-coded, hakuna loading) ── */}
+      {isWizara && region_id !== '' && (() => {
+        const regionObj = regions.find((r) => r.id === Number(region_id));
+        const hospList = regionObj ? getWizaraHospitalsByRegion(regionObj.name) : [];
+        return (
+          <div>
+            <label className="label">Hospitali ya Rufaa</label>
             <select
               className={`input ${facilityError ? 'is-error' : ''}`}
               value={facility_id}
@@ -160,17 +148,14 @@ export default function Step3Station({ initial, onBack, onNext }: Props) {
               required
             >
               <option value="">Chagua Hospitali</option>
-              {facilities.map((f: any) => (
-                <option key={f.id || f.code} value={String(f.id || f.code)}>
-                  {f.name}{f.type ? ` (${f.type})` : ''}
-                </option>
+              {hospList.map((h) => (
+                <option key={h.code} value={h.code}>{h.name}</option>
               ))}
             </select>
             <InlineError message={facilityError} />
-            </>
-          )}
-        </div>
-      )}
+          </div>
+        );
+      })()}
 
       {/* ── TAMISEMI/Elimu: Wilaya + Kituo ── */}
       {!isWizara && region_id !== '' && (
