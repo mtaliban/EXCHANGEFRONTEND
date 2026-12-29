@@ -406,7 +406,7 @@ export function TeacherCard({
             ) : (
               <p>
                 <b>{to?.region_name || "—"}</b>
-                {to?.district_name && <span>, {to.district_name}</span>}
+                {to?.district_name ? <span>, {to.district_name}</span> : <span style={{ color: '#6b7280', fontStyle: 'italic' }}>, wilaya yote</span>}
               </p>
             )}
             {isHealth && to?.facility_name && (

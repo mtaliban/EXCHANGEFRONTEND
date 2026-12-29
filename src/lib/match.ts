@@ -45,16 +45,14 @@ export function mechiMsingi(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Matok
   let pct = 80;
   let sababu = "Mkoa unalingana, wilaya tofauti";
 
-  const a = !wilayaZilizotajwa(goal.district_name, from.district_name) || wilayaSawa(goal.district_name, from.district_name);
-  const b = !wilayaZilizotajwa(me.wilaya, dest.district_name) || wilayaSawa(me.wilaya, dest.district_name);
+  // Strict: wilaya bonus only when BOTH sides explicitly specify a matching district
+  const a = wilayaZilizotajwa(goal.district_name, from.district_name) && wilayaSawa(goal.district_name, from.district_name);
+  const b = wilayaZilizotajwa(me.wilaya, dest.district_name) && wilayaSawa(me.wilaya, dest.district_name);
   const sawa = Number(a) + Number(b);
 
-  if (sawa === 2) {
-    pct = 100;
-    sababu = "Mkoa na wilaya zinalingana pande zote mbili";
-  } else if (sawa === 1) {
-    pct = 90;
-    sababu = "Mkoa unalingana, wilaya inalingana upande mmoja";
+  if (sawa >= 1) {
+    pct = 85;
+    sababu = sawa === 2 ? "Mkoa na wilaya zinalingana pande zote mbili" : "Mkoa unalingana, wilaya inalingana upande mmoja";
   }
 
   if (me.education_level && t.education_level && me.education_level === t.education_level) {

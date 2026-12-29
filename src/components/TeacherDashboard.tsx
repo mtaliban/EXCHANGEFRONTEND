@@ -486,7 +486,7 @@ export default function TeacherDashboard() {
 
             <div className={s.divider} />
 
-            {isEdu && !isElimuJuu && !isLabTech && (
+            {isEdu && !isElimuJuu && !isLabTech && ngaziYa(user?.cadre_display || user?.cadre_code, mySubjects) === "sekondari" && (
               <>
                 <p className={s.label}>Masomo</p>
                 <div className={s.chips}>
