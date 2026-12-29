@@ -981,10 +981,16 @@ function TrueMatchCard({ m, now, lang, mySubjects, me, myRegionName, isVerified,
           </div>
         )}
       </div>
-      {/* Miaka ya kazi + hali ya match */}
+      {/* Miaka · Ngazi · Elimu · Hali */}
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-brand-grey-500 dark:text-brand-grey-400">
         {m.years_of_service && (
-          <span>Miaka: {m.years_of_service === 3 ? '3+' : String(m.years_of_service)}</span>
+          <span>Miaka: <b>{m.years_of_service === 3 ? '3+' : String(m.years_of_service)}</b></span>
+        )}
+        {(m as any).salary_grade && (
+          <span>Ngazi: <b>{(m as any).salary_grade}</b></span>
+        )}
+        {(m as any).education_level && (
+          <span>Elimu: <b>{ELIMU_LABELS[(m as any).education_level] ?? (m as any).education_level}</b></span>
         )}
         <span>Hali: {(m as any).has_match === 'amepata' ? (
           <span className="font-bold text-emerald-600 dark:text-emerald-400">✓ Amepata</span>
