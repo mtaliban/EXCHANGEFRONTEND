@@ -308,11 +308,14 @@ export default function TeacherDashboard() {
                   ? mechiElimuJuu({
                       mkoa: mimi.mkoa,
                       facilityId: myStation.facility_id || undefined,
+                      cheo: (user as any)?.cheo || undefined,
+                      education_level: (user as any)?.education_level || undefined,
+                      years_of_service: (user as any)?.years_of_service ?? undefined,
                       malengo: ((user?.desired_destinations || []) as any[]).map((d) => ({
                         region_name: d?.region_name,
                         facility_id: d?.facility_id || undefined,
                       })),
-                    }, mtu)
+                    }, { ...mtu, cheo: c.cheo })
                   : mechi(mimi, mtu)
           : null;
         return { c, m };

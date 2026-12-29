@@ -273,16 +273,19 @@ export function mechiKilimo(me: MimiKilimo, t: Mtu): Matokeo | null {
 }
 
 // =========================================================
-// ELIMU YA JUU (TCU / NACTVET / VETA) — mkoa=50% → chuo=+50% (→100%)
-// Hakuna wilaya — vituo vinatambuliwa kwa facility_id (institution_code) tu.
+// ELIMU YA JUU (TCU / NACTVET / VETA)
+// mkoa=50% → chuo=+20% (→70%) → cheo=+10% (→80%) → elimu=+10% (→90%) → miaka3+=+10% (→100%)
 // =========================================================
 export type MimiElimuJuu = {
   mkoa: string;
   facilityId?: string;
+  cheo?: string;
+  education_level?: string;
+  years_of_service?: number;
   malengo: Mahali[];
 };
 
-export function mechiElimuJuu(me: MimiElimuJuu, t: Mtu): Matokeo | null {
+export function mechiElimuJuu(me: MimiElimuJuu, t: Mtu & { cheo?: string }): Matokeo | null {
   const from = t.current_station || {};
   const myRegion = norm(me.mkoa);
   if (!myRegion || !norm(from.region_name)) return null;
@@ -296,12 +299,30 @@ export function mechiElimuJuu(me: MimiElimuJuu, t: Mtu): Matokeo | null {
   let pct = 50;
   let sababu = "Mkoa unalingana tu";
 
-  // Chuo kinafanana +50%
+  // Chuo kinafanana +20%
   const facA = goal.facility_id && from.facility_id && goal.facility_id === from.facility_id;
   const facB = dest.facility_id && me.facilityId && dest.facility_id === me.facilityId;
   if (facA || facB) {
-    pct = 100;
+    pct = Math.min(100, pct + 20);
     sababu = "Mkoa na chuo vinalingana";
+  }
+
+  // Cheo kinafanana +10% (Lecturer↔Lecturer, Professor↔Professor)
+  if (me.cheo && t.cheo && norm(me.cheo) === norm(t.cheo)) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", cheo kinafanana";
+  }
+
+  // Elimu inafanana +10%
+  if (me.education_level && t.education_level && me.education_level === t.education_level) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", elimu inafanana";
+  }
+
+  // Miaka 3+ pande zote mbili +10%
+  if ((me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", miaka 3+";
   }
 
   return { pct, sababu, masomoSawa: [] };
