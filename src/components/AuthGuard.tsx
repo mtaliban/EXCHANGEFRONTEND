@@ -71,10 +71,14 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
     verifiedRef.current = true;
     getMe()
       .then((me) => { setUser(me); })
-      .catch(() => {
+      .catch((err) => {
         verifiedRef.current = false;
-        logout();
-        router.replace('/login');
+        const status = err?.response?.status ?? err?.status;
+        if (status === 401) {
+          logout();
+          router.replace('/login');
+        }
+        // Kosa lingine (network, 500, nk.) — token bado halali, endelea tu
       });
   }, [token, setUser, logout, router]);
 
