@@ -364,11 +364,11 @@ export function TeacherCard({
 
       {/* Nje: mtikisiko. Ndani: kuwakawaka – animation mbili zisigongane. */}
       <div
-        className={cx(s.trip, !!match && s.tripWobble, !!match && s.tripMatched)}
+        className={cx(s.trip, !!match && match.pct !== null && s.tripWobble, !!match && match.pct !== null && s.tripMatched)}
         ref={mtikisikoRef}
       >
-        <div className={cx(s.tripWaka, !!match && s.tripWakaOn)}>
-        {match && <MatchSide pct={match.pct} sababu={match.sababu} />}
+        <div className={cx(s.tripWaka, !!match && match.pct !== null && s.tripWakaOn)}>
+        {match && match.pct !== null && <MatchSide pct={match.pct} sababu={match.sababu} />}
         <div className={s.stop}>
           <i />
           <div>
@@ -492,7 +492,8 @@ export function TeacherCard({
             ))}
             {matched.length > 0 && (
               <span className={s.match}>
-                <AppIcon name="target" size={12} sw={2} /> Masomo yanalingana
+                <AppIcon name="target" size={12} sw={2} />
+                {matched.length === 1 ? " Somo moja linalingana" : " Masomo yote yanalingana"}
               </span>
             )}
           </div>

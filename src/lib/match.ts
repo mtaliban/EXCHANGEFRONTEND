@@ -26,7 +26,7 @@ export type Mtu = {
   years_of_service?: number;
 };
 
-export type Matokeo = { pct: number; sababu: string; masomoSawa: string[] };
+export type Matokeo = { pct: number | null; sababu: string; masomoSawa: string[] };
 
 const norm = (v?: string) => (v || "").trim().toLowerCase();
 
@@ -73,26 +73,28 @@ export function mechiSekondari(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Ma
   const yake = (t.masomo || []).map(norm);
   const masomoSawa = (t.masomo || []).filter((m) => yangu.includes(norm(m)));
 
-  // Sekondari: hakuna somo linalolingana => si mechi
+  // Gate: lazima somo moja lilingane
   if (masomoSawa.length === 0 || yake.length === 0) return null;
 
-  const a = !wilayaZilizotajwa(goal.district_name, from.district_name) || wilayaSawa(goal.district_name, from.district_name);
-  const b = !wilayaZilizotajwa(me.wilaya, dest.district_name) || wilayaSawa(me.wilaya, dest.district_name);
+  const sababu = masomoSawa.length === 1 ? "Somo moja linalingana" : "Masomo yote yanalingana";
 
-  const mahali = 50 + 10 * Number(a) + 10 * Number(b);
-  const masomo = masomoSawa.length >= 2 ? 30 : 15;
+  // Miaka chini ya 3: anaonekana bila asilimia
+  const miakaNizuri = (me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3;
+  if (!miakaNizuri) return { pct: null, sababu, masomoSawa };
 
-  let pct = Math.min(100, mahali + masomo);
-  let sababu = `${masomoSawa.length} somo ${masomoSawa.length === 1 ? "linalingana" : "yanaligana"}`;
+  // Vigezo 4 × 25%
+  let pct = 25; // miaka 3+ imepita
 
-  if (me.education_level && t.education_level && me.education_level === t.education_level) {
-    pct = Math.min(100, pct + 10);
-    sababu += ", elimu inafanana";
-  }
-  if ((me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3) {
-    pct = Math.min(100, pct + 10);
-    sababu += ", miaka 3+";
-  }
+  // Wilaya (strict pande zote mbili)
+  const a = wilayaZilizotajwa(goal.district_name, from.district_name) && wilayaSawa(goal.district_name, from.district_name);
+  const b = wilayaZilizotajwa(me.wilaya, dest.district_name) && wilayaSawa(me.wilaya, dest.district_name);
+  if (a && b) pct += 25;
+
+  // Elimu
+  if (me.education_level && t.education_level && me.education_level === t.education_level) pct += 25;
+
+  // Masomo
+  pct += 25;
 
   return { pct, sababu, masomoSawa };
 }
