@@ -9,7 +9,7 @@
 export type Mahali = { region_name?: string; district_name?: string; facility_id?: string };
 
 export type Mimi = {
-  ngazi: "msingi" | "sekondari";
+  ngazi: "msingi" | "sekondari" | "lab";
   mkoa: string;
   wilaya?: string;
   malengo: Mahali[];
@@ -118,7 +118,9 @@ export function mechi(me: Mimi, t: Mtu): Matokeo | null {
 
   return me.ngazi === "sekondari"
     ? mechiSekondari(me, t, goal, dest)
-    : mechiMsingi(me, t, goal, dest);
+    : me.ngazi === "lab"
+      ? mechiLabTech(me, t, goal, dest)
+      : mechiMsingi(me, t, goal, dest);
 }
 
 // =========================================================
@@ -347,10 +349,34 @@ export function mechiElimuJuu(me: MimiElimuJuu, t: Mtu & { cheo?: string }): Mat
   return { pct, sababu, masomoSawa: [] };
 }
 
+// LAB TECH — vigezo 4×25%: mkoa(bilateral) + wilaya + miaka3+ + elimu
+// Masomo hayazingatiwi. Miaka <3 → pct:null (anaonekana bila asilimia).
+export function mechiLabTech(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Matokeo {
+  const from = t.current_station || {};
+
+  // Miaka chini ya 3 → anaonekana bila asilimia
+  if ((me.years_of_service || 0) < 3 || (t.years_of_service || 0) < 3) {
+    return { pct: null, sababu: "", masomoSawa: [] };
+  }
+
+  // Mkoa bilateral (25%) + miaka 3+ (25%) — zote zimethibitishwa
+  let pct = 50;
+
+  // Wilaya (strict pande zote mbili)
+  const a = wilayaZilizotajwa(goal.district_name, from.district_name) && wilayaSawa(goal.district_name, from.district_name);
+  const b = wilayaZilizotajwa(me.wilaya, dest.district_name) && wilayaSawa(me.wilaya, dest.district_name);
+  if (a && b) pct += 25;
+
+  // Elimu
+  if (me.education_level && t.education_level && me.education_level === t.education_level) pct += 25;
+
+  return { pct: Math.min(100, pct), sababu: "", masomoSawa: [] };
+}
+
 /** Ngazi kutoka kada: "Mwalimu wa Elimu ya Sekondari" => sekondari */
-export function ngaziYa(kada?: string, masomo?: string[]): "msingi" | "sekondari" {
+export function ngaziYa(kada?: string, masomo?: string[]): "msingi" | "sekondari" | "lab" {
   const k = norm(kada);
-  if (k.startsWith("lab ")) return "msingi"; // Lab Technician sio mwalimu wa sekondari
+  if (k.startsWith("lab ")) return "lab";
   if (k.includes("sekondari")) return "sekondari";
   if (k.includes("msingi")) return "msingi";
   return "msingi";
