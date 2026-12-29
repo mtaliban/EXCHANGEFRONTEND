@@ -251,6 +251,41 @@ export function mechiKilimo(me: MimiKilimo, t: Mtu): Matokeo | null {
   return { pct, sababu, masomoSawa: [] };
 }
 
+// =========================================================
+// ELIMU YA JUU (TCU / NACTVET / VETA) — mkoa=50% → chuo=+50% (→100%)
+// Hakuna wilaya — vituo vinatambuliwa kwa facility_id (institution_code) tu.
+// =========================================================
+export type MimiElimuJuu = {
+  mkoa: string;
+  facilityId?: string;
+  malengo: Mahali[];
+};
+
+export function mechiElimuJuu(me: MimiElimuJuu, t: Mtu): Matokeo | null {
+  const from = t.current_station || {};
+  const myRegion = norm(me.mkoa);
+  if (!myRegion || !norm(from.region_name)) return null;
+
+  const goal = (me.malengo || []).find((m) => norm(m.region_name) === norm(from.region_name));
+  if (!goal) return null;
+
+  const dest = (t.destinations || []).find((d) => norm(d.region_name) === myRegion);
+  if (!dest) return null;
+
+  let pct = 50;
+  let sababu = "Mkoa unalingana tu";
+
+  // Chuo kinafanana +50%
+  const facA = goal.facility_id && from.facility_id && goal.facility_id === from.facility_id;
+  const facB = dest.facility_id && me.facilityId && dest.facility_id === me.facilityId;
+  if (facA || facB) {
+    pct = 100;
+    sababu = "Mkoa na chuo vinalingana";
+  }
+
+  return { pct, sababu, masomoSawa: [] };
+}
+
 /** Ngazi kutoka kada: "Mwalimu wa Elimu ya Sekondari" => sekondari */
 export function ngaziYa(kada?: string, masomo?: string[]): "msingi" | "sekondari" {
   const k = norm(kada);

@@ -11,7 +11,7 @@ import { useLiveEvents } from "@/lib/useLiveEvents";
 import { useLive } from "@/lib/liveSocket";
 import { useDataVersion } from "@/lib/useDataVersion";
 import { useI18n, useT } from "@/lib/i18n";
-import { mechi, mechiAfya, mechiKilimo, mechiUmma, ngaziYa, type Mimi } from "@/lib/match";
+import { mechi, mechiAfya, mechiElimuJuu, mechiKilimo, mechiUmma, ngaziYa, type Mimi } from "@/lib/match";
 import { deptFacilityIcon, deptFull, deptHasFacility, deptShort } from "@/lib/depts";
 import { timeAgo } from "@/lib/timeAgo";
 import { parseServerDate } from "@/lib/dates";
@@ -251,6 +251,7 @@ export default function TeacherDashboard() {
     const niAfya = user?.category === "health";
     const niUmma = user?.category === "watumishi_wa_umma" || user?.category === "utawala";
     const niKilimo = ["kilimo", "agriculture", "ufugaji", "uvuvi"].includes(user?.category || "");
+    const niElimuJuu = ["tcu", "nactvet", "veta"].includes(user?.category || "");
 
     return list
       .map((c) => {
@@ -300,7 +301,16 @@ export default function TeacherDashboard() {
                       district_name: d?.district_name,
                     })),
                   }, mtu)
-                : mechi(mimi, mtu)
+                : niElimuJuu
+                  ? mechiElimuJuu({
+                      mkoa: mimi.mkoa,
+                      facilityId: myStation.facility_id || undefined,
+                      malengo: ((user?.desired_destinations || []) as any[]).map((d) => ({
+                        region_name: d?.region_name,
+                        facility_id: d?.facility_id || undefined,
+                      })),
+                    }, mtu)
+                  : mechi(mimi, mtu)
           : null;
         return { c, m };
       })

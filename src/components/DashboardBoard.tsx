@@ -796,19 +796,20 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
       {from && (() => {
         const isWizara = c.employment_sector === 'wizara_afya';
         const isTamisemi = c.employment_sector === 'tamisemi';
+        const isElimuJuu = ['tcu', 'nactvet', 'veta'].includes(c.category || '');
         const facilityIcon = isEdu ? '🏫' : (isWizara || isTamisemi) ? '🏥' : '🏢';
-        // Onyesha jina la kituo/shule kwa WOTE: Elimu (shule), TAMISEMI (kituo cha afya), Wizara (hospitali)
-        const showFacilityRow = !isWizara && from.facility_name;
+        const fromChuo = from.facility_name || (isElimuJuu ? c.institution_name : null);
+        const toChuo = to?.facility_name;
         return (
           <div className="text-[11px] bg-brand-blue-50 dark:bg-brand-grey-800 rounded-xl px-2.5 py-2 space-y-1.5 border border-brand-blue-100 dark:border-brand-grey-700">
             <div className="flex items-start gap-1 text-brand-grey-600 dark:text-brand-grey-300 font-medium">
               <MapPin size={11} className="mt-0.5 flex-shrink-0 text-brand-grey-400" />
-              <span>{t('board.from')}: {isWizara && from.facility_name
-                ? <><b className="text-brand-grey-900 dark:text-white">{from.facility_name}</b><span className="text-brand-grey-500">, {from.region_name}</span></>
+              <span>{t('board.from')}: {(isWizara || isElimuJuu) && fromChuo
+                ? <><b className="text-brand-grey-900 dark:text-white">{fromChuo}</b><span className="text-brand-grey-500">, {from.region_name}</span></>
                 : <><b className="text-brand-grey-900 dark:text-white">{from.region_name}</b>{from.district_name && <span className="text-brand-grey-500">, {from.district_name}</span>}</>
               }</span>
             </div>
-            {showFacilityRow && (
+            {!isWizara && !isElimuJuu && from.facility_name && (
               <div className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold">
                 {facilityIcon} {from.facility_name}
               </div>
@@ -816,9 +817,9 @@ function BoardCard({ c, now, lang, mySubjects, me, myRegionName, isVerified, sho
             {to && (
               <div className="flex items-start gap-1 font-semibold">
                 <Target size={11} className="mt-0.5 flex-shrink-0 text-brand-blue" />
-                <span className="text-brand-blue-700 dark:text-brand-blue-300">{t('board.wants_go')}: {isWizara && to.facility_name
-                  ? <><b className="text-brand-grey-900 dark:text-white">{to.facility_name}</b><span className="text-brand-grey-500">, {to.region_name}</span></>
-                  : <><b className="text-brand-grey-900 dark:text-white">{to.region_name}</b>{to.district_name && <span className="text-brand-grey-500">, {to.district_name}</span>}{(isEdu || isTamisemi) && to.facility_name && <span className="text-brand-grey-500 font-semibold"> — {to.facility_name}</span>}</>
+                <span className="text-brand-blue-700 dark:text-brand-blue-300">{t('board.wants_go')}: {(isWizara || isElimuJuu) && toChuo
+                  ? <><b className="text-brand-grey-900 dark:text-white">{toChuo}</b><span className="text-brand-grey-500">, {to.region_name}</span></>
+                  : <><b className="text-brand-grey-900 dark:text-white">{to.region_name}</b>{to.district_name && <span className="text-brand-grey-500">, {to.district_name}</span>}{(isEdu || isTamisemi) && toChuo && <span className="text-brand-grey-500 font-semibold"> — {toChuo}</span>}</>
                 }</span>
               </div>
             )}
