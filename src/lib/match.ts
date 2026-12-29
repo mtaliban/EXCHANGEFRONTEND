@@ -170,12 +170,14 @@ export function mechiAfya(me: MimiAfya, t: Mtu & { kada_code?: string }): Matoke
 }
 
 // =========================================================
-// WATUMISHI WA UMMA — mkoa=50% → kada=+30% (→80%) → wilaya=+20% (→100%)
+// WATUMISHI WA UMMA — mkoa=50% → kada=+20% (→70%) → wilaya=+10% (→80%) → elimu=+10% (→90%) → miaka3+=+10% (→100%)
 // =========================================================
 export type MimiUmma = {
   mkoa: string;
   wilaya?: string;
   kadaCode: string;
+  education_level?: string;
+  years_of_service?: number;
   malengo: Mahali[];
 };
 
@@ -193,30 +195,43 @@ export function mechiUmma(me: MimiUmma, t: Mtu & { kada_code?: string }): Matoke
   let pct = 50;
   let sababu = "Mkoa unalingana tu";
 
-  // Kada inafanana +30%
+  // Kada inafanana +20%
   if (norm(me.kadaCode) && norm(t.kada_code) && norm(me.kadaCode) === norm(t.kada_code)) {
-    pct = Math.min(100, pct + 30);
+    pct = Math.min(100, pct + 20);
     sababu = "Mkoa na kada vinalingana";
   }
 
-  // Wilaya inafanana +20%
+  // Wilaya inafanana +10%
   const wilA = !wilayaZilizotajwa(goal.district_name, from.district_name) || wilayaSawa(goal.district_name, from.district_name);
   const wilB = !wilayaZilizotajwa(me.wilaya, dest.district_name) || wilayaSawa(me.wilaya, dest.district_name);
   if (wilA || wilB) {
-    pct = Math.min(100, pct + 20);
+    pct = Math.min(100, pct + 10);
     sababu += ", wilaya inafanana";
+  }
+
+  // Elimu inafanana +10%
+  if (me.education_level && t.education_level && me.education_level === t.education_level) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", elimu inafanana";
+  }
+
+  // Miaka 3+ pande zote mbili +10%
+  if ((me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", miaka 3+";
   }
 
   return { pct, sababu, masomoSawa: [] };
 }
 
 // =========================================================
-// KILIMO / UFUGAJI / UVUVI — mkoa=50% → wilaya=+30% (→80%) → elimu=+20% (→100%)
+// KILIMO / UFUGAJI / UVUVI — mkoa=50% → wilaya=+30% (→80%) → elimu=+10% (→90%) → miaka3+=+10% (→100%)
 // =========================================================
 export type MimiKilimo = {
   mkoa: string;
   wilaya?: string;
   education_level?: string;
+  years_of_service?: number;
   malengo: Mahali[];
 };
 
@@ -242,10 +257,16 @@ export function mechiKilimo(me: MimiKilimo, t: Mtu): Matokeo | null {
     sababu = "Mkoa na wilaya vinalingana";
   }
 
-  // Elimu inafanana +20%
+  // Elimu inafanana +10%
   if (me.education_level && t.education_level && me.education_level === t.education_level) {
-    pct = Math.min(100, pct + 20);
+    pct = Math.min(100, pct + 10);
     sababu += ", elimu inafanana";
+  }
+
+  // Miaka 3+ pande zote mbili +10%
+  if ((me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", miaka 3+";
   }
 
   return { pct, sababu, masomoSawa: [] };

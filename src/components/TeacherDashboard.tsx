@@ -286,6 +286,8 @@ export default function TeacherDashboard() {
                   mkoa: mimi.mkoa,
                   wilaya: myStation.district_name || "",
                   kadaCode: user?.cadre_code || "",
+                  education_level: (user as any)?.education_level || undefined,
+                  years_of_service: (user as any)?.years_of_service ?? undefined,
                   malengo: ((user?.desired_destinations || []) as any[]).map((d) => ({
                     region_name: d?.region_name,
                     district_name: d?.district_name,
@@ -296,6 +298,7 @@ export default function TeacherDashboard() {
                     mkoa: mimi.mkoa,
                     wilaya: myStation.district_name || "",
                     education_level: (user as any)?.education_level || undefined,
+                    years_of_service: (user as any)?.years_of_service ?? undefined,
                     malengo: ((user?.desired_destinations || []) as any[]).map((d) => ({
                       region_name: d?.region_name,
                       district_name: d?.district_name,
