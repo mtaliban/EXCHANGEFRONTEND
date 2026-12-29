@@ -14,6 +14,8 @@ export type Mimi = {
   wilaya?: string;
   malengo: Mahali[];
   masomo: string[];
+  education_level?: string;
+  years_of_service?: number;
 };
 
 export type Mtu = {
@@ -55,6 +57,15 @@ export function mechiMsingi(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Matok
     sababu = "Mkoa unalingana, wilaya inalingana upande mmoja";
   }
 
+  if (me.education_level && t.education_level && me.education_level === t.education_level) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", elimu inafanana";
+  }
+  if ((me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", miaka 3+";
+  }
+
   return { pct, sababu, masomoSawa: [] };
 }
 
@@ -73,11 +84,19 @@ export function mechiSekondari(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Ma
   const mahali = 50 + 10 * Number(a) + 10 * Number(b);
   const masomo = masomoSawa.length >= 2 ? 30 : 15;
 
-  return {
-    pct: Math.min(100, mahali + masomo),
-    sababu: `${masomoSawa.length} somo ${masomoSawa.length === 1 ? "linalingana" : "yanaligana"}`,
-    masomoSawa,
-  };
+  let pct = Math.min(100, mahali + masomo);
+  let sababu = `${masomoSawa.length} somo ${masomoSawa.length === 1 ? "linalingana" : "yanaligana"}`;
+
+  if (me.education_level && t.education_level && me.education_level === t.education_level) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", elimu inafanana";
+  }
+  if ((me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3) {
+    pct = Math.min(100, pct + 10);
+    sababu += ", miaka 3+";
+  }
+
+  return { pct, sababu, masomoSawa };
 }
 
 /**

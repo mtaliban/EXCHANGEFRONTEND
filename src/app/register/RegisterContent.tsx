@@ -882,7 +882,7 @@ export default function RegisterContent() {
         phone_alt: clean(whatsapp) || undefined,
         category: isElimuJuu ? elimuJuuType : (isLabTech ? 'education' : category),
         employment_sector: isHealth ? (sector as 'wizara_afya' | 'tamisemi') : undefined,
-        cadre_code: isLabTech ? 'LAB_TECH_SCHOOL' : isElimuJuu ? elimuJuuType.toUpperCase() : cadreCode,
+        cadre_code: isLabTech ? 'LAB_TECH_SCHOOL' : isElimuJuu ? '' : cadreCode,
         subjects: selectedSubjects,
         current_station,
         desired_destinations,
@@ -905,6 +905,8 @@ export default function RegisterContent() {
           is_admin: false,
           is_verified: res.is_verified ?? false,
         });
+        // Suppress the has_match prompt on first entry — show only after login
+        try { sessionStorage.setItem('kv_hmp_answered', '1'); } catch {}
         router.push('/dashboard');
       } else {
         router.push(`/login?phone=${encodeURIComponent(clean(phone))}`);

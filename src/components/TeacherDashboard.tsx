@@ -246,6 +246,8 @@ export default function TeacherDashboard() {
         region_name: d?.region_name, district_name: d?.district_name,
       })),
       masomo: mySubjects,
+      education_level: (user as any)?.education_level || undefined,
+      years_of_service: (user as any)?.years_of_service ?? undefined,
     };
 
     const niAfya = user?.category === "health";
