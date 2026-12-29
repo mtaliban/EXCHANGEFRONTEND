@@ -373,16 +373,23 @@ export function TeacherCard({
           <i />
           <div>
             <small>Kutoka</small>
-            <p>
-              <b>{from.region_name || "—"}</b>
-              {from.district_name && <span>, {from.district_name}</span>}
-            </p>
+            {isElimuJuu ? (
+              <p>
+                <b>{from.facility_name || c.institution_name || from.region_name || "—"}</b>
+                {from.region_name && (from.facility_name || c.institution_name) && <span>, {from.region_name}</span>}
+              </p>
+            ) : (
+              <p>
+                <b>{from.region_name || "—"}</b>
+                {from.district_name && <span>, {from.district_name}</span>}
+              </p>
+            )}
             {isHealth && from.facility_name && (
               <p style={{ fontSize: 11, color: '#1d4ed8', fontWeight: 600, marginTop: 2 }}>
                 🏥 {from.facility_name}
               </p>
             )}
-            {!isHealth && from.facility_name && !isEdu && (
+            {!isHealth && !isElimuJuu && from.facility_name && !isEdu && (
               <p style={{ fontSize: 10, color: '#6b7280', marginTop: 1 }}>{from.facility_name}</p>
             )}
           </div>
@@ -391,10 +398,17 @@ export function TeacherCard({
           <i />
           <div>
             <small>Anataka</small>
-            <p>
-              <b>{to?.region_name || "—"}</b>
-              {to?.district_name && <span>, {to.district_name}</span>}
-            </p>
+            {isElimuJuu ? (
+              <p>
+                <b>{to?.facility_name || to?.region_name || "—"}</b>
+                {to?.region_name && to?.facility_name && <span>, {to.region_name}</span>}
+              </p>
+            ) : (
+              <p>
+                <b>{to?.region_name || "—"}</b>
+                {to?.district_name && <span>, {to.district_name}</span>}
+              </p>
+            )}
             {isHealth && to?.facility_name && (
               <p style={{ fontSize: 11, color: '#1d4ed8', fontWeight: 600, marginTop: 2 }}>
                 🏥 {to.facility_name}
