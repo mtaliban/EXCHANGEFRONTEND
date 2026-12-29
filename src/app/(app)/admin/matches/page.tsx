@@ -470,15 +470,9 @@ function UserCard({ user: u, destRegion }: { user: any; destRegion: string }) {
       </div>
 
       <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-brand-grey-500 font-medium">
-        {u.years_of_service && (
-          <span>Miaka ya kazi: <b>{u.years_of_service === 3 ? '3+' : `${u.years_of_service} ${u.years_of_service === 1 ? 'mwaka' : 'miaka'}`}</b></span>
-        )}
-        {(u as any).salary_grade && (
-          <span>Ngazi: <b>{(u as any).salary_grade}</b></span>
-        )}
-        {(u as any).education_level && (
-          <span>Elimu: <b>{(u as any).education_level}</b></span>
-        )}
+        <span>Miaka: <b>{u.years_of_service ? (u.years_of_service === 3 ? '3+' : `${u.years_of_service}`) : '—'}</b></span>
+        <span>Ngazi: <b>{(u as any).salary_grade || '—'}</b></span>
+        <span>Elimu: <b>{(u as any).education_level || '—'}</b></span>
       </div>
 
       {u.subjects?.length > 0 && (
