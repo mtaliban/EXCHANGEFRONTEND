@@ -103,8 +103,10 @@ const TCU_ELIMU_OPTS: Opt[] = [
   { value: 'phd', label: 'Uzamivu (PhD)' },
 ];
 const NACTVET_ELIMU_OPTS: Opt[] = [
-  { value: 'degree', label: 'Shahada (Degree)' },
-  { value: 'masters', label: 'Uzamili (Masters)' },
+  { value: 'diploma',  label: 'Stashahada (Diploma)' },
+  { value: 'degree',   label: 'Shahada (Degree)' },
+  { value: 'masters',  label: 'Uzamili (Masters)' },
+  { value: 'phd',      label: 'Uzamivu (PhD)' },
 ];
 const VETA_ELIMU_OPTS: Opt[] = [
   { value: 'degree', label: 'Shahada (Degree)' },
@@ -188,13 +190,57 @@ const TCU_CHEO_OPTS: Opt[] = [
   { value: 'Associate Professor', label: 'Associate Professor' },
   { value: 'Professor', label: 'Professor' },
 ];
-const NACTVET_CHEO_OPTS: Opt[] = [
-  { value: 'Instructor', label: 'Instructor' },
-  { value: 'Senior Instructor', label: 'Senior Instructor' },
-  { value: 'Principal Instructor', label: 'Principal Instructor' },
-  { value: 'Lecturer', label: 'Lecturer' },
-  { value: 'Senior Lecturer', label: 'Senior Lecturer' },
+const NACTVET_CHEO_GROUPS: { label: string; items: { value: string; label: string; ngazi: string }[] }[] = [
+  {
+    label: 'Wahadhiri',
+    items: [
+      { value: 'Tutorial Assistant',     label: 'Tutorial Assistant',     ngazi: 'PHTS 1' },
+      { value: 'Assistant Lecturer',     label: 'Assistant Lecturer',     ngazi: 'PHTS 2' },
+      { value: 'Lecturer',               label: 'Lecturer',               ngazi: 'PHTS 3' },
+      { value: 'Senior Lecturer',        label: 'Senior Lecturer',        ngazi: 'PHTS 4' },
+      { value: 'Associate Professor',    label: 'Associate Professor',    ngazi: 'PHTS 5' },
+      { value: 'Professor',              label: 'Professor',              ngazi: 'PHTS 6' },
+    ],
+  },
+  {
+    label: 'Tutor / Instructor',
+    items: [
+      { value: 'Assistant Tutor / Instructor II',  label: 'Assistant Tutor / Instructor II',  ngazi: 'PTSS 1' },
+      { value: 'Assistant Tutor / Instructor I',   label: 'Assistant Tutor / Instructor I',   ngazi: 'PTSS 2' },
+      { value: 'Tutor / Instructor II',            label: 'Tutor / Instructor II',            ngazi: 'PTSS 3' },
+      { value: 'Tutor / Instructor I',             label: 'Tutor / Instructor I',             ngazi: 'PTSS 4' },
+      { value: 'Senior Tutor / Instructor',        label: 'Senior Tutor / Instructor',        ngazi: 'PTSS 5' },
+      { value: 'Principal Tutor / Instructor II',  label: 'Principal Tutor / Instructor II',  ngazi: 'PTSS 6' },
+      { value: 'Principal Tutor / Instructor I',   label: 'Principal Tutor / Instructor I',   ngazi: 'PTSS 7' },
+    ],
+  },
+  {
+    label: 'Chuo cha Ualimu',
+    items: [
+      { value: 'Tutor II',       label: 'Tutor II',       ngazi: 'TGTS D' },
+      { value: 'Tutor I',        label: 'Tutor I',        ngazi: 'TGTS E' },
+      { value: 'Senior Tutor',   label: 'Senior Tutor',   ngazi: 'TGTS F' },
+      { value: 'Principal Tutor',label: 'Principal Tutor',ngazi: 'TGTS G' },
+    ],
+  },
 ];
+
+function nactvetAutoNgazi(cheoVal: string): string {
+  for (const g of NACTVET_CHEO_GROUPS) {
+    const found = g.items.find((i) => i.value === cheoVal);
+    if (found) return found.ngazi;
+  }
+  return '';
+}
+
+function nactvetNgaziOpts(cheoVal: string): Opt[] {
+  for (const g of NACTVET_CHEO_GROUPS) {
+    if (g.items.some((i) => i.value === cheoVal)) {
+      return g.items.map((i) => ({ value: i.ngazi, label: i.ngazi }));
+    }
+  }
+  return [];
+}
 const VETA_CHEO_OPTS: Opt[] = [
   { value: 'Instructor Grade II', label: 'Instructor Grade II' },
   { value: 'Instructor Grade I', label: 'Instructor Grade I' },
@@ -1211,19 +1257,53 @@ export default function RegisterContent() {
             <Label icon="idBadge" err={attempted && !cheo ? 'Chagua cheo chako' : null}>
               Cheo chako
             </Label>
-            <SquareChips
-              options={getCheoOpts(effectiveCat)}
-              value={cheo ? [cheo] : []}
-              onToggle={(v) => setCheo(cheo === v ? '' : v)}
-            />
-            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-              Ngazi ya Mshahara {isTCU ? '(PUTS)' : isNACTVET ? '(PHTS/PTSS)' : '(VTS)'}
-            </Label>
-            <SquareChips
-              options={getGradeOpts(effectiveCat)}
-              value={salaryGrade ? [salaryGrade] : []}
-              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
-            />
+            {isNACTVET ? (
+              <>
+                {NACTVET_CHEO_GROUPS.map((grp) => (
+                  <div key={grp.label}>
+                    <p className={s.grpHead}>{grp.label}</p>
+                    <SquareChips
+                      options={grp.items}
+                      value={cheo ? [cheo] : []}
+                      onToggle={(v) => {
+                        const next = cheo === v ? '' : v;
+                        setCheo(next);
+                        setSalaryGrade(next ? nactvetAutoNgazi(next) : '');
+                      }}
+                    />
+                  </div>
+                ))}
+                {cheo && (
+                  <>
+                    <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
+                      Ngazi ya Mshahara
+                    </Label>
+                    <p className={s.hint}>Imejichaguliwa kwa cheo chako. Badilisha kama si sahihi.</p>
+                    <SquareChips
+                      options={nactvetNgaziOpts(cheo)}
+                      value={salaryGrade ? [salaryGrade] : []}
+                      onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
+                    />
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <SquareChips
+                  options={getCheoOpts(effectiveCat)}
+                  value={cheo ? [cheo] : []}
+                  onToggle={(v) => setCheo(cheo === v ? '' : v)}
+                />
+                <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
+                  Ngazi ya Mshahara {isTCU ? '(PUTS)' : '(VTS)'}
+                </Label>
+                <SquareChips
+                  options={getGradeOpts(effectiveCat)}
+                  value={salaryGrade ? [salaryGrade] : []}
+                  onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
+                />
+              </>
+            )}
           </>
         )}
 
