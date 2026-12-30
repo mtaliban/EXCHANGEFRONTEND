@@ -94,13 +94,13 @@ export function WelcomeCard(p: {
 // accent = mtindo wa bluu (idadi, ikoni, mshale na mikoa)
 // labelsBlue = maneno WANATOKA / WANAKUJA ya bluu (Afya); walimu yanaachwa meusi
 export function SummaryCard({
-  count, from, to, noun = "walimu", accent = false, labelsBlue = false,
-}: { count: number; from: string; to: string; noun?: string; accent?: boolean; labelsBlue?: boolean }) {
+  count, from, to, noun = "walimu", accent = false, labelsBlue = false, loading = false,
+}: { count: number; from: string; to: string; noun?: string; accent?: boolean; labelsBlue?: boolean; loading?: boolean }) {
   return (
     <div className={cx(s.card, s.summary, accent && s.sumAccent, accent && labelsBlue && s.sumLabelsBlue)}>
       <div className={s.countBox}>
-        <b>{count}</b>
-        <span>{noun}</span>
+        <b>{loading ? "—" : count}</b>
+        <span>{loading ? "Inapakia" : noun}</span>
       </div>
       <div className={s.route}>
         <small className={s.rl1}>

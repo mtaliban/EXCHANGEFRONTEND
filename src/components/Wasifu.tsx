@@ -142,7 +142,7 @@ export default function Wasifu() {
                       {d.region_name || "—"}
                       {isElimuJuu
                         ? <i>{d.facility_name || "chuo chochote"}</i>
-                        : d.district_name && <i>{d.district_name}</i>
+                        : <i>{d.district_name || "wilaya yote"}</i>
                       }
                       {isHealth && d.facility_name && <i><b>{d.facility_name}</b></i>}
                     </span>,

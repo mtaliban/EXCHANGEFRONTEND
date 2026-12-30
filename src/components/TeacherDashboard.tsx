@@ -25,6 +25,12 @@ import { getDistrictsByRegion } from "@/lib/tzDistricts";
 import { TCU as TCU_DATA, NACTVET as NACTVET_DATA, VETA as VETA_DATA } from "@/data/institutions";
 
 const PAGE_SIZE = 5;
+
+const CADRE_CODE_DISPLAY: Record<string, string> = {
+  TEACHER_PRIMARY: 'Mwalimu wa Elimu ya Msingi',
+  TEACHER_SECONDARY: 'Mwalimu wa Elimu ya Sekondari',
+  LAB_TECH_SCHOOL: 'Lab Technician wa Shule',
+};
 const PAY_NUMBER = "0763 795 801";
 
 const SUBJECT_FILTERS = [
@@ -377,7 +383,7 @@ export default function TeacherDashboard() {
         jina={user?.full_name || ""}
         kada={isElimuJuu
           ? ((user as any)?.cheo || "")
-          : (user?.cadre_display || user?.cadre_code || "")}
+          : (user?.cadre_display || CADRE_CODE_DISPLAY[user?.cadre_code || ''] || user?.cadre_code || "")}
         kadaCode={!isEdu && !isElimuJuu ? user?.cadre_code || "" : undefined}
         idara={deptName}
         wilaya={isElimuJuu ? "" : (myStation.district_name || "")}
@@ -393,6 +399,7 @@ export default function TeacherDashboard() {
         accent
         labelsBlue={user?.category === "health"}
         noun={noun}
+        loading={loading && board === null}
         from={[regionName, districtOpts.find((d) => d.value === districtId)?.label].filter(Boolean).join(" · ")}
         to={myRegionName || "Mkoa wako"}
       />
@@ -542,7 +549,8 @@ export default function TeacherDashboard() {
                 {connected ? "LIVE" : "Inaunganisha..."}
               </span>
               <span className={s.countPill}>
-                <AppIcon name="idcard" size={13} sw={2} /> {total} {noun}
+                <AppIcon name="idcard" size={13} sw={2} />
+                {loading && board === null ? " Inapakia..." : ` ${total} ${noun}`}
               </span>
             </div>
             {(regionSel || districtId || facilityId || subjectFilter !== "off" || cadreCode || cheoFilter || institutionFilter) && (

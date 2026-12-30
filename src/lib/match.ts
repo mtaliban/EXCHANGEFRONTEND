@@ -41,27 +41,32 @@ function wilayaZilizotajwa(a?: string, b?: string) {
 }
 
 export function mechiMsingi(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Matokeo {
+  // Gate: miaka 3+ inahitajika pande zote mbili — anaonekana bila asilimia kama hakuna
+  const miakaNizuri = (me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3;
+  if (!miakaNizuri) return { pct: null, sababu: "Miaka ya kazi chini ya 3", masomoSawa: [] };
+
   const from = t.current_station || {};
-  let pct = 80;
-  let sababu = "Mkoa unalingana, wilaya tofauti";
+  let pct = 50; // mkoa pande zote mbili (tayari imethibitishwa na mechi())
+  let sababu = "Mkoa unalingana";
 
-  // Strict: wilaya bonus only when BOTH sides explicitly specify a matching district
-  const a = wilayaZilizotajwa(goal.district_name, from.district_name) && wilayaSawa(goal.district_name, from.district_name);
-  const b = wilayaZilizotajwa(me.wilaya, dest.district_name) && wilayaSawa(me.wilaya, dest.district_name);
-  const sawa = Number(a) + Number(b);
-
-  if (sawa >= 1) {
-    pct = 85;
-    sababu = sawa === 2 ? "Mkoa na wilaya zinalingana pande zote mbili" : "Mkoa unalingana, wilaya inalingana upande mmoja";
+  // Yupo wilaya unayotaka (20): "wilaya yote" (goal bila wilaya) = alama kamili
+  const yupoWilayaUnayotaka = !norm(goal.district_name) || norm(goal.district_name) === norm(from.district_name);
+  if (yupoWilayaUnayotaka) {
+    pct += 20;
+    sababu += !norm(goal.district_name) ? ", unataka wilaya yote" : ", yupo wilaya unayotaka";
   }
 
+  // Anataka wilaya niliyopo (20): "wilaya yote" (dest bila wilaya) = alama kamili
+  const anatakaWilayaNiliyopo = !norm(dest.district_name) || norm(dest.district_name) === norm(me.wilaya);
+  if (anatakaWilayaNiliyopo) {
+    pct += 20;
+    sababu += !norm(dest.district_name) ? ", anataka wilaya yote" : ", anataka wilaya ulipo";
+  }
+
+  // Elimu inafanana (10)
   if (me.education_level && t.education_level && me.education_level === t.education_level) {
-    pct = Math.min(100, pct + 10);
+    pct += 10;
     sababu += ", elimu inafanana";
-  }
-  if ((me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3) {
-    pct = Math.min(100, pct + 10);
-    sababu += ", miaka 3+";
   }
 
   return { pct, sababu, masomoSawa: [] };
