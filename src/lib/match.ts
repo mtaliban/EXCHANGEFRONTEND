@@ -354,28 +354,39 @@ export function mechiElimuJuu(me: MimiElimuJuu, t: Mtu & { cheo?: string }): Mat
   return { pct, sababu, masomoSawa: [] };
 }
 
-// LAB TECH — vigezo 4×25%: mkoa(bilateral) + wilaya + miaka3+ + elimu
+// LAB TECH — fomula sawa na mechiMsingi: mkoa=50 + wilaya_unayotaka=20 + anataka_wilaya=20 + elimu=10
 // Masomo hayazingatiwi. Miaka <3 → pct:null (anaonekana bila asilimia).
 export function mechiLabTech(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Matokeo {
   const from = t.current_station || {};
 
-  // Miaka chini ya 3 → anaonekana bila asilimia
-  if ((me.years_of_service || 0) < 3 || (t.years_of_service || 0) < 3) {
-    return { pct: null, sababu: "", masomoSawa: [] };
+  // Gate: miaka 3+ inahitajika pande zote mbili
+  const miakaNizuri = (me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3;
+  if (!miakaNizuri) return { pct: null, sababu: "Miaka ya kazi chini ya 3", masomoSawa: [] };
+
+  let pct = 50;
+  let sababu = "Mkoa unalingana";
+
+  // Yupo wilaya unayotaka (20): "wilaya yote" (goal bila wilaya) = alama kamili
+  const yupoWilayaUnayotaka = !norm(goal.district_name) || norm(goal.district_name) === norm(from.district_name);
+  if (yupoWilayaUnayotaka) {
+    pct += 20;
+    sababu += !norm(goal.district_name) ? ", unataka wilaya yote" : ", yupo wilaya unayotaka";
   }
 
-  // Mkoa bilateral (25%) + miaka 3+ (25%) — zote zimethibitishwa
-  let pct = 50;
+  // Anataka wilaya niliyopo (20): "wilaya yote" (dest bila wilaya) = alama kamili
+  const anatakaWilayaNiliyopo = !norm(dest.district_name) || norm(dest.district_name) === norm(me.wilaya);
+  if (anatakaWilayaNiliyopo) {
+    pct += 20;
+    sababu += !norm(dest.district_name) ? ", anataka wilaya yote" : ", anataka wilaya ulipo";
+  }
 
-  // Wilaya (strict pande zote mbili)
-  const a = wilayaZilizotajwa(goal.district_name, from.district_name) && wilayaSawa(goal.district_name, from.district_name);
-  const b = wilayaZilizotajwa(me.wilaya, dest.district_name) && wilayaSawa(me.wilaya, dest.district_name);
-  if (a && b) pct += 25;
+  // Elimu inafanana (10)
+  if (me.education_level && t.education_level && me.education_level === t.education_level) {
+    pct += 10;
+    sababu += ", elimu inafanana";
+  }
 
-  // Elimu
-  if (me.education_level && t.education_level && me.education_level === t.education_level) pct += 25;
-
-  return { pct: Math.min(100, pct), sababu: "", masomoSawa: [] };
+  return { pct, sababu, masomoSawa: [] };
 }
 
 /** Ngazi kutoka kada: "Mwalimu wa Elimu ya Sekondari" => sekondari */
