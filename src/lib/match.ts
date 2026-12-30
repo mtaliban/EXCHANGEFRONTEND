@@ -41,31 +41,27 @@ function wilayaZilizotajwa(a?: string, b?: string) {
 }
 
 export function mechiMsingi(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Matokeo {
-  // Gate: miaka 3+ inahitajika pande zote mbili — anaonekana bila asilimia kama hakuna
+  const from = t.current_station || {};
+
+  // Miaka < 3: haonyeshwi kabisa
   const miakaNizuri = (me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3;
   if (!miakaNizuri) return { pct: null, sababu: "Miaka ya kazi chini ya 3", masomoSawa: [] };
 
-  const from = t.current_station || {};
-  let pct = 50; // mkoa pande zote mbili (tayari imethibitishwa na mechi())
-  let sababu = "Mkoa unalingana";
+  // Vigezo 4 × 25: mkoa (25) + miaka 3+ (25) + wilaya (25) + elimu (25)
+  let pct = 50; // mkoa (imethibitishwa na mechi()) + miaka 3+
+  let sababu = "Mkoa unalingana, miaka 3+";
 
-  // Yupo wilaya unayotaka (20): "wilaya yote" (goal bila wilaya) = alama kamili
+  // Wilaya (25): upande mmoja wowote unaotaka "wilaya yote" = alama kamili
   const yupoWilayaUnayotaka = !norm(goal.district_name) || norm(goal.district_name) === norm(from.district_name);
-  if (yupoWilayaUnayotaka) {
-    pct += 20;
-    sababu += !norm(goal.district_name) ? ", unataka wilaya yote" : ", yupo wilaya unayotaka";
-  }
-
-  // Anataka wilaya niliyopo (20): "wilaya yote" (dest bila wilaya) = alama kamili
   const anatakaWilayaNiliyopo = !norm(dest.district_name) || norm(dest.district_name) === norm(me.wilaya);
-  if (anatakaWilayaNiliyopo) {
-    pct += 20;
-    sababu += !norm(dest.district_name) ? ", anataka wilaya yote" : ", anataka wilaya ulipo";
+  if (yupoWilayaUnayotaka || anatakaWilayaNiliyopo) {
+    pct += 25;
+    sababu += ", wilaya inafanana";
   }
 
-  // Elimu inafanana (10)
+  // Elimu (25)
   if (me.education_level && t.education_level && me.education_level === t.education_level) {
-    pct += 10;
+    pct += 25;
     sababu += ", elimu inafanana";
   }
 
@@ -354,39 +350,10 @@ export function mechiElimuJuu(me: MimiElimuJuu, t: Mtu & { cheo?: string }): Mat
   return { pct, sababu, masomoSawa: [] };
 }
 
-// LAB TECH — fomula sawa na mechiMsingi: mkoa=50 + wilaya_unayotaka=20 + anataka_wilaya=20 + elimu=10
-// Masomo hayazingatiwi. Miaka <3 → pct:null (anaonekana bila asilimia).
+// LAB TECH — vigezo 4 × 25: mkoa + miaka 3+ + wilaya + elimu
+// Masomo hayazingatiwi. Miaka <3 → pct:null (haonyeshwi).
 export function mechiLabTech(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Matokeo {
-  const from = t.current_station || {};
-
-  // Gate: miaka 3+ inahitajika pande zote mbili
-  const miakaNizuri = (me.years_of_service || 0) >= 3 && (t.years_of_service || 0) >= 3;
-  if (!miakaNizuri) return { pct: null, sababu: "Miaka ya kazi chini ya 3", masomoSawa: [] };
-
-  let pct = 50;
-  let sababu = "Mkoa unalingana";
-
-  // Yupo wilaya unayotaka (20): "wilaya yote" (goal bila wilaya) = alama kamili
-  const yupoWilayaUnayotaka = !norm(goal.district_name) || norm(goal.district_name) === norm(from.district_name);
-  if (yupoWilayaUnayotaka) {
-    pct += 20;
-    sababu += !norm(goal.district_name) ? ", unataka wilaya yote" : ", yupo wilaya unayotaka";
-  }
-
-  // Anataka wilaya niliyopo (20): "wilaya yote" (dest bila wilaya) = alama kamili
-  const anatakaWilayaNiliyopo = !norm(dest.district_name) || norm(dest.district_name) === norm(me.wilaya);
-  if (anatakaWilayaNiliyopo) {
-    pct += 20;
-    sababu += !norm(dest.district_name) ? ", anataka wilaya yote" : ", anataka wilaya ulipo";
-  }
-
-  // Elimu inafanana (10)
-  if (me.education_level && t.education_level && me.education_level === t.education_level) {
-    pct += 10;
-    sababu += ", elimu inafanana";
-  }
-
-  return { pct, sababu, masomoSawa: [] };
+  return mechiMsingi(me, t, goal, dest);
 }
 
 /** Ngazi kutoka kada: "Mwalimu wa Elimu ya Sekondari" => sekondari */
