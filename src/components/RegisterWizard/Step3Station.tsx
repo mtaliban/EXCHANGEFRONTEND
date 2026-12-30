@@ -92,7 +92,7 @@ export default function Step3Station({ initial, onBack, onNext }: Props) {
           district_name: hosp?.wilaya || null,
           facility_id: facility_id || null,
           facility_name: hosp?.name || null,
-          facility_type: 'Hospitali ya Rufaa',
+          facility_type: hosp?.type || 'Rufaa ya Mkoa',
         },
       });
     } else {

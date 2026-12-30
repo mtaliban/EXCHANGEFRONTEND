@@ -28,6 +28,7 @@ import {
   type Station,
 } from '@/lib/api';
 import { getDistrictsByRegion } from '@/lib/tzDistricts';
+import { getWizaraHospitalsByRegion } from '@/lib/wizara-hospitals';
 import { TCU as TCU_DATA, NACTVET as NACTVET_DATA, VETA as VETA_DATA, getInstByMkoa } from '@/data/institutions';
 import { useAuth } from '@/lib/auth';
 
@@ -539,10 +540,11 @@ export default function RegisterContent() {
     const done = () => { if (alive) setLoadingFacilities(false); };
     if (isWizara) {
       if (!curRegion) { setCurFacilities([]); done(); return; }
-      getFacilitiesByRegion(Number(curRegion), 'health', undefined, 'wizara_afya')
-        .then((list) => { if (alive) setCurFacilities(list); })
-        .catch(() => { if (alive) setCurFacilities([]); })
-        .finally(done);
+      const regionObj = regions.find((r) => r.id === Number(curRegion));
+      const hospList = regionObj ? getWizaraHospitalsByRegion(regionObj.name) : [];
+      const list = hospList.map((h) => ({ code: h.code, name: h.name, district: h.wilaya, district_id: null, type: h.type } as unknown as Facility));
+      if (alive) setCurFacilities(list);
+      done();
     } else {
       if (!curDistrict) { setCurFacilities([]); done(); return; }
       getFacilities(Number(curDistrict), category as 'health' | 'education', subjectLevel)
@@ -551,7 +553,7 @@ export default function RegisterContent() {
         .finally(done);
     }
     return () => { alive = false; };
-  }, [curRegion, curDistrict, isWizara, showFacility, category, subjectLevel]);
+  }, [curRegion, curDistrict, isWizara, showFacility, category, subjectLevel, regions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Wilaya za mikoa ya lengo — static, bila API ── */
   useEffect(() => {
@@ -576,16 +578,21 @@ export default function RegisterContent() {
         ? `r:${rid}`
         : `d:${d.districtIds[0]}`;
       if (destFacilities[key]) return;
-      const load = isWizara
-        ? getFacilitiesByRegion(rid, 'health', undefined, 'wizara_afya')
-        : key.startsWith('r:')
+      if (isWizara) {
+        const regionObj = regions.find((r) => r.id === rid);
+        const hospList = regionObj ? getWizaraHospitalsByRegion(regionObj.name) : [];
+        const list = hospList.map((h) => ({ code: h.code, name: h.name, district: h.wilaya, district_id: null, type: h.type } as unknown as Facility));
+        setDestFacilities((m) => ({ ...m, [key]: list }));
+      } else {
+        const load = key.startsWith('r:')
           ? getFacilitiesByRegion(rid, category as 'health' | 'education')
           : getFacilities(Number(key.slice(2)), category as 'health' | 'education', subjectLevel);
-      load
-        .then((list) => setDestFacilities((m) => ({ ...m, [key]: list })))
-        .catch(() => {});
+        load
+          .then((list) => setDestFacilities((m) => ({ ...m, [key]: list })))
+          .catch(() => {});
+      }
     });
-  }, [dests, destFacilities, isWizara, showFacility, category, subjectLevel]);
+  }, [dests, destFacilities, isWizara, showFacility, category, subjectLevel, regions]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Ukaguzi wa namba ya kwanza ── */
   useEffect(() => {
