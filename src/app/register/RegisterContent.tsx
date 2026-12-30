@@ -263,7 +263,7 @@ function getGradeOpts(cat: string): Opt[] {
 }
 function getCheoOpts(cat: string): Opt[] {
   if (cat === 'tcu') return TCU_CHEO_OPTS;
-  if (cat === 'nactvet') return NACTVET_CHEO_OPTS;
+  if (cat === 'nactvet') return NACTVET_CHEO_GROUPS.flatMap((g) => g.items);
   if (cat === 'veta') return VETA_CHEO_OPTS;
   return [];
 }
