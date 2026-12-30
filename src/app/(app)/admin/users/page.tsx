@@ -26,6 +26,7 @@ import { emitDataChanged } from '@/lib/api';
 import { useDataVersion } from '@/lib/useDataVersion';
 import { getDistrictsByRegion } from '@/lib/tzDistricts';
 import { TCU as TCU_DATA, NACTVET as NACTVET_DATA, VETA as VETA_DATA } from '@/data/institutions';
+import { fmtLengo } from '@/lib/fmtLengo';
 
 /* ── Helper: Kada display kwa Elimu ya Juu ───────── */
 const ELIMU_JUU_SET = new Set(['tcu', 'nactvet', 'veta']);
@@ -1363,11 +1364,7 @@ function ViewUserModal({ user, onClose, onEdit }: any) {
           {!user.is_admin && row(t('admin.district'), st.district_name)}
           {!user.is_admin && st.facility_name && row(t('admin.facility'), st.facility_name)}
           {!user.is_admin && row(t('admin.destinations'), dests.length
-            ? dests.map((d: any) => {
-                const isElimuJuu = ELIMU_JUU_SET.has(user.category);
-                const sub = isElimuJuu ? (d.facility_name || 'chuo chochote') : (d.district_name || '');
-                return [d.region_name, sub].filter(Boolean).join(' · ');
-              }).join(' ; ')
+            ? dests.map((d: any) => fmtLengo(d, user.category)).join(' ; ')
             : '—')}
           {row(t('admin.status'),
             <span className={`inline-flex items-center gap-1 ${user.status === 'disabled'

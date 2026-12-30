@@ -753,7 +753,7 @@ export default function RegisterContent() {
         return !!salaryGrade;
       case 'kilimo_lengo': {
         const filled = dests.filter((d) => d.regionId);
-        if (!filled.length || !filled.every((d) => d.districtIds.length > 0)) return false;
+        if (!filled.length || !filled.every((d) => d.districtIds.length > 0 || d.anyDistrict)) return false;
         if (last && !years) return false;
         return true;
       }
@@ -1528,10 +1528,16 @@ export default function RegisterContent() {
                 )}
                 {d.regionId !== '' && (
                   <>
-                    <Label icon="mapPin" err={attempted && d.districtIds.length === 0 ? 'Chagua halmashauri' : null}>
+                    <Label icon="mapPin" err={attempted && !d.anyDistrict && d.districtIds.length === 0 ? 'Chagua halmashauri' : null}>
                       Halmashauri
                     </Label>
-                    {d.districtIds.length > 0 ? (
+                    {d.anyDistrict ? (
+                      <Chosen
+                        icon="mapPin"
+                        text="Wilaya yote"
+                        onChange={() => updateDest(i, { districtIds: [], anyDistrict: false })}
+                      />
+                    ) : d.districtIds.length > 0 ? (
                       <Chosen
                         icon="mapPin"
                         text={(destDistricts[Number(d.regionId)] || []).find((x) => x.id === d.districtIds[0])?.name || ''}
@@ -1541,16 +1547,22 @@ export default function RegisterContent() {
                       <div className={s.loadRow}><span className={s.spin} /> Inapakia halmashauri...</div>
                     ) : (
                       <SquareChips
-                        options={(destDistricts[Number(d.regionId)] || []).map((x) => ({ value: String(x.id), label: x.name }))}
+                        options={[
+                          { value: '__any__', label: 'Wilaya yote' },
+                          ...(destDistricts[Number(d.regionId)] || []).map((x) => ({ value: String(x.id), label: x.name })),
+                        ]}
                         value={[]}
-                        onToggle={(v) => updateDest(i, { districtIds: [Number(v)], anyDistrict: false })}
+                        onToggle={(v) => {
+                          if (v === '__any__') updateDest(i, { districtIds: [], anyDistrict: true, facilityIds: [] });
+                          else updateDest(i, { districtIds: [Number(v)], anyDistrict: false });
+                        }}
                       />
                     )}
                   </>
                 )}
               </div>
             ))}
-            {dests.length < 3 && dests.some((d) => d.regionId && d.districtIds.length > 0) && (
+            {dests.length < 3 && dests.some((d) => d.regionId && (d.districtIds.length > 0 || d.anyDistrict)) && (
               <button type="button" className={s.add} onClick={() => setDests([...dests, emptyDest()])}>
                 + Ongeza Mkoa Mwingine
               </button>

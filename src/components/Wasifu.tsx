@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
 import { getMyProfile } from "@/lib/api";
+import { fmtLengo } from "@/lib/fmtLengo";
 import s from "@/components/app/app.module.css";
 
 const fmt = (n: string) => (n || "").replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3");
@@ -138,14 +139,7 @@ export default function Wasifu() {
                 (d: any, i: number) =>
                   [
                     `Chaguo ${i + 1}`,
-                    <span className={s.pGo} key={i}>
-                      {d.region_name || "—"}
-                      {isElimuJuu
-                        ? <i>{d.facility_name || "chuo chochote"}</i>
-                        : <i>{d.district_name || "wilaya yote"}</i>
-                      }
-                      {isHealth && d.facility_name && <i><b>{d.facility_name}</b></i>}
-                    </span>,
+                    <span className={s.pGo} key={i}>{fmtLengo(d, profile?.category)}</span>,
                   ] as [string, React.ReactNode]
               )
             : [["Chaguo", <em className={s.pNone} key="none">Hakuna lengo lililowekwa</em>]]

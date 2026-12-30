@@ -23,6 +23,7 @@ import { InlineDropdown, cx, type Opt } from "@/components/app/dashboard";
 import s from "@/components/app/app.module.css";
 import { getDistrictsByRegion } from "@/lib/tzDistricts";
 import { getWizaraHospitalsByRegion } from "@/lib/wizara-hospitals";
+import { fmtLengo } from "@/lib/fmtLengo";
 
 const ELIMU_JUU = ['tcu', 'nactvet', 'veta'];
 
@@ -191,7 +192,10 @@ export default function HaririWasifu() {
     () => facilities.map((f: any) => ({ value: String(f.id ?? f.code), label: f.name })),
     [facilities]
   );
-  const gDistrictOpts: Opt[] = useMemo(() => gDistricts.map((d) => ({ value: String(d.id), label: d.name })), [gDistricts]);
+  const gDistrictOpts: Opt[] = useMemo(() => [
+    { value: '', label: 'Wilaya yote' },
+    ...gDistricts.map((d) => ({ value: String(d.id), label: d.name })),
+  ], [gDistricts]);
 
   const institutionOpts: Opt[] = useMemo(() => {
     if (!isElimuJuu) return [];
@@ -255,7 +259,7 @@ export default function HaririWasifu() {
       },
     ]);
     setGRegion(null);
-    setGDistrict(null);
+    setGDistrict('');
     setGInstitution(null);
     setGInstitutionCode(null);
   }
@@ -495,11 +499,7 @@ export default function HaririWasifu() {
             <div className={s.eGoal} key={`${g.region_id}-${i}`}>
               <span className={s.eNum}>{i + 1}</span>
               <div className={s.w}>
-                <b>{g.region_name}</b>
-                {!isElimuJuu && !isWizara && g.district_name && <span>{g.district_name}</span>}
-                {isWizara && g.facility_name && <span>{g.facility_name}</span>}
-                {isElimuJuu && (g.facility_name || g.institution_name) && <span>{g.facility_name || g.institution_name}</span>}
-                {isElimuJuu && !(g.facility_name || g.institution_name) && <span style={{ color: '#9ca3af' }}>Chuo chochote</span>}
+                <span>{fmtLengo(g, category)}</span>
               </div>
               <button
                 type="button"
@@ -507,7 +507,7 @@ export default function HaririWasifu() {
                 onClick={() => {
                   setGRegion(String(g.region_id));
                   if (isWizara) { setGFacilityId(g.facility_id || null); }
-                  else { setGDistrict(g.district_id ? String(g.district_id) : null); }
+                  else { setGDistrict(g.district_id ? String(g.district_id) : ''); }
                   setGInstitution(g.facility_name || g.institution_name || null);
                   setGInstitutionCode(g.facility_id || null);
                   setMalengo((x) => x.filter((_, j) => j !== i));
@@ -529,7 +529,7 @@ export default function HaririWasifu() {
             <p className={s.eAddTitle}>Ongeza eneo</p>
             <InlineDropdown
               icon="map" value={gRegion} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
-              onChange={(v) => { setGRegion(v); setGDistrict(null); setGFacilityId(null); setGInstitution(null); setGInstitutionCode(null); }}
+              onChange={(v) => { setGRegion(v); setGDistrict(''); setGFacilityId(null); setGInstitution(null); setGInstitutionCode(null); }}
             />
             <div style={{ height: 8 }} />
             {isWizara && (
