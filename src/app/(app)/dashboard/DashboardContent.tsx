@@ -78,6 +78,25 @@ function MatchCardWrap({ pctHigh, className, children }: {
   );
 }
 
+const EDU_LABELS: Record<string, string> = {
+  certificate: 'Cheti',
+  diploma: 'Stashahada',
+  degree: 'Shahada',
+  masters: 'Uzamili',
+  phd: 'Uzamivu (PhD)',
+};
+
+function fmtEdu(level: string | undefined): string {
+  if (!level) return '—';
+  return EDU_LABELS[level.toLowerCase()] || level;
+}
+
+function fmtRegDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleDateString('sw-TZ', { day: 'numeric', month: 'short', year: 'numeric' });
+  } catch { return ''; }
+}
+
 function getIdara(c: any): string {
   if (c.department_name) return c.department_name;
   const cat: string = c.category || '';
@@ -661,7 +680,8 @@ useEffect(() => {
                   {c.registered_at && (
                     <div>
                       <span className={s.lb2}>AMEJISAJILI</span>
-                      <span style={{ fontSize: 12, color: '#4a5568' }}>{timeAgo(c.registered_at, 'sw')}</span>
+                      <span style={{ fontWeight: 600, fontSize: 13.5, color: '#1a202c', display: 'block' }}>{timeAgo(c.registered_at, 'sw')}</span>
+                      <span style={{ fontSize: 12, color: '#0d4a8b' }}>{fmtRegDate(c.registered_at)}</span>
                     </div>
                   )}
                 </div>
@@ -670,7 +690,7 @@ useEffect(() => {
                 <table className={s.miniTable}>
                   <tbody>
                     <tr>
-                      <td><span className={s.miniLbl}>Elimu</span><b>{c.education_level || '—'}</b></td>
+                      <td><span className={s.miniLbl}>Elimu</span><b>{fmtEdu(c.education_level)}</b></td>
                       {['tcu','nactvet','veta'].includes(c.category || '')
                         ? <td><span className={s.miniLbl}>Fani</span><b>{c.fani || '—'}</b></td>
                         : <td><span className={s.miniLbl}>Ngazi</span><b>{c.salary_grade || '—'}</b></td>
