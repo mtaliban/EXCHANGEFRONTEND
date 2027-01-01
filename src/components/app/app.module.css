@@ -4,8 +4,8 @@
    ni kwa HALI tu (Imekamilika / Imekataliwa / Inasubiri) na WhatsApp.
    ========================================================= */
 .wrap {
-  --blue: #1e40af; --blue-soft: #eef2ff; --blue-line: #c7d2fe;
-  --t: #111827; --t2: #374151; --m: #4b5563; --f: #6b7280; --l: #e5e7eb; --l2: #f1f2f4;
+  --blue: #0d4a8b; --blue-soft: #EAF1FD; --blue-line: #b8d0ee;
+  --t: #1a202c; --t2: #2d3748; --m: #4a5568; --f: #718096; --l: #e2e8f0; --l2: #f1f2f4;
   max-width: 480px; margin: 0 auto; color: var(--t);
   font-family: Inter, Roboto, system-ui, -apple-system, sans-serif;
 }
@@ -309,8 +309,8 @@
 }
 .tripWakaOn { animation: mechiWaka 1.4s ease-in-out infinite; }
 @keyframes mechiWaka {
-  0%, 100% { border-color: #c7d2fe; box-shadow: 0 0 0 0 rgba(30, 64, 175, 0); }
-  50% { border-color: #1e40af; box-shadow: 0 0 0 3px rgba(30, 64, 175, .15); }
+  0%, 100% { border-color: #b8d0ee; box-shadow: 0 0 0 0 rgba(13, 74, 139, 0); }
+  50% { border-color: #0d4a8b; box-shadow: 0 0 0 3px rgba(13, 74, 139, .15); }
 }
 @media (prefers-reduced-motion: reduce) { .tripWakaOn { animation: none; } }
 .mSide { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
@@ -354,3 +354,212 @@
 .emLine i { flex: 1; border-top: 1.5px dashed #cbd5e1; }
 .emZero { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 1px solid #cbd5e1; color: var(--t); display: grid; place-items: center; margin: 0 4px; font-size: 13px; font-weight: 800; flex: none; }
 .emMid small { text-align: center; font-size: 12px; font-weight: 800; color: var(--t); margin-top: 4px; }
+
+/* =====================================================
+   JEDWALI LA WANAOLINGANA — Desktop ≥ 768px
+   ===================================================== */
+
+/* Simu: kadi zinaonyeshwa; desktop: zimefichwa */
+.cardView { }
+@media (min-width: 768px) { .cardView { display: none; } }
+
+/* Desktop: jedwali linaonyeshwa; simu: limefichwa */
+.tableView { display: none; }
+@media (min-width: 768px) { .tableView { display: block; } }
+
+/* Wrap: simu ina max-width, desktop hana */
+@media (min-width: 768px) { .wrap { max-width: none; } }
+
+/* Kichwa cha jedwali */
+.tableHead {
+  display: grid;
+  grid-template-columns: 36px 160px 228px 1fr 80px 92px 252px;
+  background: #f1f3f6;
+  border: 1px solid #dfe3e8;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  color: #2d3748;
+  padding: 10px 0;
+  margin-top: 16px;
+}
+.tableHead > div { padding: 0 14px; }
+.tableHead > div:first-child { text-align: center; padding: 0; }
+.tableHead > div:nth-child(2) { padding: 0 10px; }
+.tableHead > div:nth-child(5),
+.tableHead > div:nth-child(6),
+.tableHead > div:nth-child(7) { text-align: center; padding: 0; }
+
+/* Safu ya jedwali */
+.tableRow {
+  display: grid;
+  grid-template-columns: 36px 160px 228px 1fr 80px 92px 252px;
+  align-items: stretch;
+  border: 1px solid #d5dbe3;
+  border-radius: 4px;
+  background: #fff;
+  margin-top: 12px;
+}
+
+/* Nguzo: nambari */
+.trNum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+/* Nguzo: jina */
+.trName {
+  padding: 14px 10px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-right: 1px solid #edf0f3;
+}
+.trNameAv {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--blue);
+  flex: none;
+  font-size: 15px;
+}
+.trNameTitle { font-weight: 700; color: #1a202c; font-size: 14.5px; }
+.trNameDept { font-size: 12px; color: #718096; margin: 1px 0 4px; }
+
+/* Nguzo: safari (KUTOKA → ANATAKA → ANAKUJA) */
+.trTrip {
+  padding: 12px 14px;
+  border-right: 1px solid #edf0f3;
+  font-size: 13.5px;
+}
+
+/* Hatua moja ya safari */
+.tripStopRow { display: flex; gap: 8px; }
+.tripDot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #718096;
+  background: #fff;
+  display: inline-block;
+  flex: none;
+  margin-top: 3px;
+}
+.tripDotTo { border-color: var(--blue); background: var(--blue); }
+.tripDotCome { border-color: #2f855a; }
+.tripLine { width: 0; height: 18px; border-left: 2px dotted #a0aec0; margin: 2px 0 2px 5px; }
+.tripLineGreen { border-left-color: #9ae6b4; }
+.tripLabel { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; color: #718096; display: block; }
+.tripLabelTo { color: var(--blue); }
+.tripLabelCome { color: #2f855a; }
+
+/* Nguzo: kada / ngazi */
+.trKada {
+  padding: 12px 14px;
+  border-right: 1px solid #edf0f3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.trKadaMain { color: #1a202c; font-size: 13.5px; }
+.trKadaSub { font-size: 12px; color: #718096; margin-top: 2px; }
+
+/* Nguzo: lingana (duara la asilimia) */
+.trMatchCell {
+  border-right: 1px solid #edf0f3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 4px;
+}
+.matchCircle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 3px solid var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--blue);
+  font-size: 14px;
+}
+.matchCircleSoft { border-color: #90b4e8; }
+.matchLabel { font-size: 9.5px; color: var(--blue); font-weight: 700; margin-top: 3px; text-align: center; }
+
+/* Nguzo: malipo */
+.trMalipoCell {
+  border-right: 1px solid #edf0f3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.textRed { color: #c53030; }
+.textGrn { color: #2f855a; }
+
+/* Nguzo: wasiliana */
+.trWasiliana {
+  padding: 0 6px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* Vitufe vidogo vya mawasiliano kwenye jedwali */
+.actSm {
+  height: 30px;
+  padding: 0 8px;
+  border: 1.5px solid var(--blue);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--blue);
+  background: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.actSm:disabled { opacity: .45; cursor: default; }
+.actSmWa { color: #2f855a; border-color: #2f855a; }
+
+/* Vibandiko vya hali: Hajapata / Amepata */
+.stChipR {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid #f6ad55;
+  color: #c05621;
+  background: #fffaf0;
+  white-space: nowrap;
+}
+.stChipG {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid #9ae6b4;
+  color: #2f855a;
+  background: #f0fff4;
+  white-space: nowrap;
+}

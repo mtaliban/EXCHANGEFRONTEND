@@ -133,7 +133,7 @@ export default function YearsSelect({ value, onChange, placeholder = 'Chagua mia
                   /* Chaguo lililochaguliwa: highlight ya bluu iliyopauka (#eff6ff) na
                    * maandishi ya bluu — si bloksi nene ya bluu iliyokolea. Hakuna tiki. */
                   backgroundColor: isSelected ? '#eff6ff' : active === i ? '#f8fafc' : 'transparent',
-                  color: isSelected ? '#1e40af' : '#0f172a',
+                  color: isSelected ? '#0d4a8b' : '#0f172a',
                   fontWeight: isSelected ? 600 : 400,
                 }}
               >

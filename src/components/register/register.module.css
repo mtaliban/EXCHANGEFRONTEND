@@ -4,15 +4,15 @@
    ========================================================= */
 
 .page {
-  --blue: #1e40af;
-  --blue-dark: #1e3a8a;
-  --blue-soft: #eef2ff;
-  --blue-tint: #f8faff;
-  --blue-line: #c7d2fe;
-  --text: #111827;
-  --text-2: #374151;
-  --muted: #6b7280;
-  --faint: #9ca3af;
+  --blue: #0d4a8b;
+  --blue-dark: #0a3566;
+  --blue-soft: #EAF1FD;
+  --blue-tint: #f0f6fe;
+  --blue-line: #b8d0ee;
+  --text: #1a202c;
+  --text-2: #2d3748;
+  --muted: #718096;
+  --faint: #a0aec0;
   --line: #d1d5db;
   --line-2: #e5e7eb;
   --line-3: #f1f2f4;

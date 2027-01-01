@@ -348,7 +348,7 @@ export default function RegisterContent() {
 
   // New UI state
   const [emptyErrs, setEmptyErrs] = useState(false);
-  type RegModal = { kind: 'phoneInvalid' } | { kind: 'phoneTaken' } | { kind: 'kituoConfirm'; name: string } | { kind: 'lengoAdded'; name: string };
+  type RegModal = { kind: 'phoneInvalid' } | { kind: 'phoneTaken' } | { kind: 'kituoConfirm'; name: string } | { kind: 'lengoAdded'; name: string } | { kind: 'validasi'; msg: string };
   const [regModal, setRegModal] = useState<RegModal | null>(null);
   const [mkSearch, setMkSearch] = useState('');
   const [hospSearch, setHospSearch] = useState('');
@@ -627,6 +627,11 @@ export default function RegisterContent() {
     }, CHECK_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [whatsapp]);
+
+  /* ── Namba imetumiwa: onyesha modal mara moja ── */
+  useEffect(() => {
+    if (primaryCheck === 'taken') setRegModal({ kind: 'phoneTaken' });
+  }, [primaryCheck]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Hospitali za mkoa unaongezwa kwenye lengo ── */
   useEffect(() => {
@@ -986,7 +991,51 @@ export default function RegisterContent() {
       if (!PHONE_RE.test(c)) { setRegModal({ kind: 'phoneInvalid' }); return; }
       if (primaryCheck === 'taken') { setRegModal({ kind: 'phoneTaken' }); return; }
     }
-    if (!canNext) return;
+    if (!canNext) {
+      let msg: string | null = null;
+      switch (cur) {
+        case 'idara':
+          msg = !category ? 'Idara inahitajika' : isHealth && !sector ? 'Chagua Wizara au TAMISEMI' : isEducation && !educationLevel ? 'Aina ya elimu inahitajika' : isElimuJuuSelected && !elimuJuuType ? 'Aina ya chuo inahitajika' : isUmma && !cadreCode ? 'Kada inahitajika' : 'Tafadhali kamilisha chaguo la idara';
+          break;
+        case 'kada':
+          msg = isEducation ? 'Chagua masomo mawili' : 'Kada inahitajika';
+          break;
+        case 'fani':
+          msg = 'Fani / utaalamu unahitajika';
+          break;
+        case 'elimu':
+        case 'afya_elimu':
+        case 'edu_elimu':
+        case 'umma_elimu':
+        case 'kilimo_elimu':
+          msg = 'Kiwango cha elimu kinahitajika';
+          break;
+        case 'ngazi':
+        case 'afya_ngazi':
+        case 'edu_ngazi':
+        case 'umma_ngazi':
+        case 'kilimo_ngazi':
+          msg = 'Ngazi ya mshahara inahitajika';
+          break;
+        case 'elimu_ngazi':
+          msg = !educationLevelFull ? 'Kiwango cha elimu kinahitajika' : 'Ngazi ya mshahara inahitajika';
+          break;
+        case 'ngazi_cheo':
+          msg = !cheo ? 'Cheo kinahitajika' : 'Ngazi ya mshahara inahitajika';
+          break;
+        case 'kituo':
+          msg = !curRegion ? 'Mkoa unahitajika' : isWizara ? 'Hospitali inahitajika' : 'Wilaya inahitajika';
+          break;
+        case 'lengo':
+        case 'kilimo_lengo':
+          msg = dests.filter(d => d.regionId).length === 0 ? 'Chagua mkoa angalau mmoja' : 'Miaka ya kazi inahitajika';
+          break;
+        default:
+          break;
+      }
+      if (msg) setRegModal({ kind: 'validasi', msg });
+      return;
+    }
     setEmptyErrs(false);
     if (!last) setStep(step + 1);
     else submit();
@@ -1142,19 +1191,23 @@ export default function RegisterContent() {
 
                 {/* WhatsApp */}
                 <label className={s.label} style={{marginTop: 14}}>
-                  Namba ya WhatsApp <span className={s.req}>*</span>
+                  Namba ya WhatsApp <span style={{color:'#718096', fontWeight: 400}}>(hiari)</span>
                 </label>
-                <div className={`${s.inp}${emptyErrs && !clean(whatsapp) ? ' ' + s.inpErr : ''}`}>
+                <div className={s.inp}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
                   <input
                     value={whatsapp}
                     onChange={(e) => setWhatsapp(e.target.value)}
-                    placeholder="0623456789"
+                    placeholder="0623456789 (si lazima)"
                     inputMode="tel"
                     autoComplete="tel"
                   />
+                  {altCheck === 'checking' && <span className={s.spin} />}
+                  {altCheck === 'available' && clean(whatsapp) && (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38a169" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  )}
                 </div>
-                {emptyErrs && !clean(whatsapp) && <p className={s.fieldMsg}>Andika namba ya WhatsApp</p>}
+                {altCheck === 'taken' && clean(whatsapp) && <p className={s.fieldMsg}>Namba hii ya WhatsApp imetumiwa tayari</p>}
               </>
             )}
 
@@ -1935,10 +1988,8 @@ export default function RegisterContent() {
                         <tbody>
                           <tr>
                             <td className={s.sumK}>Mkoa</td>
-                            <td className={s.sumV}>
-                              {regions.find(r => r.id === Number(curRegion))?.name ?? ''}
-                              <button type="button" className={s.badilisha} onClick={() => { setCurRegion(''); setInstitutionId(''); }}> Badilisha</button>
-                            </td>
+                            <td className={s.sumV}>{regions.find(r => r.id === Number(curRegion))?.name ?? ''}</td>
+                            <td className={s.sumAct}><button type="button" className={s.badilisha} onClick={() => { setCurRegion(''); setInstitutionId(''); }}>Badilisha</button></td>
                           </tr>
                         </tbody>
                       </table>
@@ -1980,10 +2031,8 @@ export default function RegisterContent() {
                             <tbody>
                               <tr>
                                 <td className={s.sumK}>Chuo</td>
-                                <td className={s.sumV}>
-                                  {getInstitutionLabel(institutionId, effectiveCat)}
-                                  <button type="button" className={s.badilisha} onClick={() => setInstitutionId('')}> Badilisha</button>
-                                </td>
+                                <td className={s.sumV}>{getInstitutionLabel(institutionId, effectiveCat)}</td>
+                                <td className={s.sumAct}><button type="button" className={s.badilisha} onClick={() => setInstitutionId('')}>Badilisha</button></td>
                               </tr>
                             </tbody>
                           </table>
@@ -2021,10 +2070,8 @@ export default function RegisterContent() {
                         <tbody>
                           <tr>
                             <td className={s.sumK}>Mkoa</td>
-                            <td className={s.sumV}>
-                              {regions.find(r => r.id === Number(curRegion))?.name ?? ''}
-                              <button type="button" className={s.badilisha} onClick={() => { setCurRegion(''); setCurFacility(''); }}> Badilisha</button>
-                            </td>
+                            <td className={s.sumV}>{regions.find(r => r.id === Number(curRegion))?.name ?? ''}</td>
+                            <td className={s.sumAct}><button type="button" className={s.badilisha} onClick={() => { setCurRegion(''); setCurFacility(''); }}>Badilisha</button></td>
                           </tr>
                         </tbody>
                       </table>
@@ -2063,10 +2110,8 @@ export default function RegisterContent() {
                             <tbody>
                               <tr>
                                 <td className={s.sumK}>Hospitali</td>
-                                <td className={s.sumV}>
-                                  {curFacilities.find(f => facId(f) === curFacility)?.name ?? curFacility}
-                                  <button type="button" className={s.badilisha} onClick={() => setCurFacility('')}> Badilisha</button>
-                                </td>
+                                <td className={s.sumV}>{curFacilities.find(f => facId(f) === curFacility)?.name ?? curFacility}</td>
+                                <td className={s.sumAct}><button type="button" className={s.badilisha} onClick={() => setCurFacility('')}>Badilisha</button></td>
                               </tr>
                             </tbody>
                           </table>
@@ -2119,10 +2164,8 @@ export default function RegisterContent() {
                         <tbody>
                           <tr>
                             <td className={s.sumK}>Mkoa</td>
-                            <td className={s.sumV}>
-                              {regions.find(r => r.id === Number(curRegion))?.name ?? ''}
-                              <button type="button" className={s.badilisha} onClick={() => { setCurRegion(''); setCurDistrict(''); setCurFacility(''); }}> Badilisha</button>
-                            </td>
+                            <td className={s.sumV}>{regions.find(r => r.id === Number(curRegion))?.name ?? ''}</td>
+                            <td className={s.sumAct}><button type="button" className={s.badilisha} onClick={() => { setCurRegion(''); setCurDistrict(''); setCurFacility(''); }}>Badilisha</button></td>
                           </tr>
                         </tbody>
                       </table>
@@ -2162,10 +2205,8 @@ export default function RegisterContent() {
                             <tbody>
                               <tr>
                                 <td className={s.sumK}>Wilaya</td>
-                                <td className={s.sumV}>
-                                  {curDistricts.find(d => d.id === Number(curDistrict))?.name ?? ''}
-                                  <button type="button" className={s.badilisha} onClick={() => { setCurDistrict(''); setCurFacility(''); }}> Badilisha</button>
-                                </td>
+                                <td className={s.sumV}>{curDistricts.find(d => d.id === Number(curDistrict))?.name ?? ''}</td>
+                                <td className={s.sumAct}><button type="button" className={s.badilisha} onClick={() => { setCurDistrict(''); setCurFacility(''); }}>Badilisha</button></td>
                               </tr>
                             </tbody>
                           </table>
@@ -2282,10 +2323,8 @@ export default function RegisterContent() {
                           <tbody>
                             <tr>
                               <td className={s.sumK}>Mkoa</td>
-                              <td className={s.sumV}>
-                                {regions.find(r => r.id === Number(newLengoRegion))?.name ?? ''}
-                                <button type="button" className={s.badilisha} onClick={() => { setNewLengoRegion(''); setNewLengoHospSearch(''); }}> Badilisha</button>
-                              </td>
+                              <td className={s.sumV}>{regions.find(r => r.id === Number(newLengoRegion))?.name ?? ''}</td>
+                              <td className={s.sumAct}><button type="button" className={s.badilisha} onClick={() => { setNewLengoRegion(''); setNewLengoHospSearch(''); }}>Badilisha</button></td>
                             </tr>
                           </tbody>
                         </table>
@@ -2394,19 +2433,32 @@ export default function RegisterContent() {
                   <p className={s.fieldMsg}>Chagua mkoa angalau mmoja</p>
                 )}
 
-                {/* Years segmented control */}
+                {/* Miaka ya kazi table */}
                 <label className={s.label}>Umefanya kazi kwa miaka mingapi? <span className={s.req}>*</span></label>
-                <div className={s.seg}>
-                  {YEARS.map((y) => (
-                    <button
-                      key={y.value}
-                      type="button"
-                      className={`${s.segItem}${years === y.value ? ' ' + s.segOn : ''}`}
-                      onClick={() => setYears(years === y.value ? null : y.value)}
-                    >
-                      {y.value === '3' ? 'Miaka 3 au zaidi' : y.label}
-                    </button>
-                  ))}
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead>
+                      <tr><th className={s.vtNum}>Na.</th><th>Muda wa Kazi</th><th className={s.vtAct}>Chagua</th></tr>
+                    </thead>
+                    <tbody>
+                      {YEARS.map((y, idx) => {
+                        const lbl = y.value === '3' ? 'Miaka 3 au zaidi' : y.label;
+                        const sel = years === y.value;
+                        return (
+                          <tr key={y.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{lbl}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => setYears(sel ? null : y.value)}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
                 {emptyErrs && !years && <p className={s.fieldMsg}>Chagua miaka ya kazi</p>}
               </>
@@ -2487,6 +2539,18 @@ export default function RegisterContent() {
                 </div>
                 <p className={s.modTitle}>Lengo Limeongezwa</p>
                 <p className={s.modBody}><strong>{regModal.name}</strong> imeongezwa kwenye orodha ya maeneo unayotaka kwenda.</p>
+                <div className={s.modBtns}>
+                  <button type="button" className={`${s.modBtn} ${s.modBtnBlue}`} onClick={() => setRegModal(null)}>Sawa</button>
+                </div>
+              </>
+            )}
+            {regModal.kind === 'validasi' && (
+              <>
+                <div className={`${s.ck} ${s.ckRed}`}>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e53e3e" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </div>
+                <p className={s.modTitle}>{regModal.msg}</p>
+                <p className={s.modBody}>Tafadhali kamilisha hatua hii kabla ya kuendelea.</p>
                 <div className={s.modBtns}>
                   <button type="button" className={`${s.modBtn} ${s.modBtnBlue}`} onClick={() => setRegModal(null)}>Sawa</button>
                 </div>

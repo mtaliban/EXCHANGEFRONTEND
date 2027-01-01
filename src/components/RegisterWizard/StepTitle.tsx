@@ -17,7 +17,7 @@ export default function StepTitle({ t, kind, data }: Props) {
 
   return (
     <h2 className="text-base font-bold mb-1">
-      <span className="text-[#1e40af]">{ordinal}:</span>{' '}
+      <span className="text-[#0d4a8b]">{ordinal}:</span>{' '}
       <span className="text-[#0f172a]">{name}</span>
     </h2>
   );

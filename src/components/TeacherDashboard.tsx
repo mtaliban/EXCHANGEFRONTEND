@@ -17,7 +17,7 @@ import { timeAgo } from "@/lib/timeAgo";
 import { parseServerDate } from "@/lib/dates";
 import AppIcon from "@/components/app/AppIcon";
 import {
-  InlineDropdown, Pager, SummaryCard, TeacherCard, WelcomeCard, cx, type Opt,
+  InlineDropdown, Pager, SummaryCard, TeacherCard, TeacherRow, WelcomeCard, cx, type Opt,
 } from "@/components/app/dashboard";
 import s from "@/components/app/app.module.css";
 import { EmptyMatch } from "@/components/app/EmptyMatch";
@@ -564,7 +564,7 @@ export default function TeacherDashboard() {
         }
       </div>
 
-      {/* ═══ Kadi za walimu ═══ */}
+      {/* ═══ Matokeo ya wanaolingana ═══ */}
       {loading && rows.length === 0 ? (
         <div className={s.loading}>
           <span className={s.spin} /> Inapakia...
@@ -579,57 +579,107 @@ export default function TeacherDashboard() {
         />
       ) : (
         <>
-          {pageItems.map(({ c, m }) => {
-            const createdTs = c.created_at ? (parseServerDate(c.created_at)?.getTime() ?? now) : now;
-            const ago = timeAgo(createdTs, lang);
-            const dateLabel = new Date(createdTs).toLocaleDateString("sw-TZ", {
-              day: "numeric", month: "short", year: "numeric",
-            });
+          {/* Desktop: jedwali (≥ 768px) */}
+          <div className={s.tableView}>
+            <div className={s.tableHead}>
+              <div>NA.</div>
+              <div>JINA</div>
+              <div>KUTOKA · ANATAKA · ANAKUJA</div>
+              <div>KADA / NGAZI</div>
+              <div>LINGANA</div>
+              <div>MALIPO</div>
+              <div>WASILIANA</div>
+            </div>
+            {pageItems.map(({ c, m }, i) => {
+              const buildCall = () => async () => {
+                if (!canContact) { showPayNote(c.user_id); return; }
+                try { await logContact(c.user_id, "call", "initiated"); } catch {}
+                window.location.href = `tel:${c.phone_primary}`;
+              };
+              const buildSms = () => async () => {
+                if (!canContact) { showPayNote(c.user_id); return; }
+                try { await logContact(c.user_id, "sms", "initiated"); } catch {}
+                const body = `Habari ${c.full_name}, mimi ni ${user?.full_name || ""}${myRegionName ? `, niko ${myRegionName}` : ""}. Naomba kujadili kubadilishana vituo.`;
+                window.location.href = `sms:${c.phone_primary}?body=${encodeURIComponent(body)}`;
+              };
+              const buildWa = () => async () => {
+                if (!canContact) { showPayNote(c.user_id); return; }
+                try { await logContact(c.user_id, "whatsapp", "initiated"); } catch {}
+                const digits = String(c.phone_alt || "").replace(/\D/g, "").replace(/^0/, "255");
+                window.open(`https://wa.me/${digits}`, "_blank");
+              };
+              return (
+                <TeacherRow
+                  key={c.user_id}
+                  num={(safePage - 1) * PAGE_SIZE + i + 1}
+                  c={c}
+                  myRegionName={myRegionName}
+                  canContact={canContact}
+                  onCall={buildCall()}
+                  onSMS={buildSms()}
+                  onWhatsApp={buildWa()}
+                  match={m}
+                />
+              );
+            })}
+            {totalPages > 1 && (
+              <Pager page={safePage} pages={totalPages} onPage={setPage} />
+            )}
+          </div>
 
-            const call = async () => {
-              if (!canContact) { showPayNote(c.user_id); return; }
-              showCardToast(`Piga ${c.full_name}`, c.user_id);
-              try { await logContact(c.user_id, "call", "initiated"); } catch {}
-              window.location.href = `tel:${c.phone_primary}`;
-            };
-            const sms = async () => {
-              if (!canContact) { showPayNote(c.user_id); return; }
-              showCardToast(`SMS kwa ${c.full_name}`, c.user_id);
-              try { await logContact(c.user_id, "sms", "initiated"); } catch {}
-              const body = `Habari ${c.full_name}, mimi ni ${user?.full_name || ""}${myRegionName ? `, niko ${myRegionName}` : ""}. Naomba kujadili kubadilishana vituo.`;
-              window.location.href = `sms:${c.phone_primary}?body=${encodeURIComponent(body)}`;
-            };
-            const wa = async () => {
-              if (!canContact) { showPayNote(c.user_id); return; }
-              showCardToast(`WhatsApp kwa ${c.full_name}`, c.user_id);
-              try { await logContact(c.user_id, "whatsapp", "initiated"); } catch {}
-              const digits = String(c.phone_alt || "").replace(/\D/g, "").replace(/^0/, "255");
-              window.open(`https://wa.me/${digits}`, "_blank");
-            };
+          {/* Simu: kadi (< 768px) */}
+          <div className={s.cardView}>
+            {pageItems.map(({ c, m }) => {
+              const createdTs = c.created_at ? (parseServerDate(c.created_at)?.getTime() ?? now) : now;
+              const ago = timeAgo(createdTs, lang);
+              const dateLabel = new Date(createdTs).toLocaleDateString("sw-TZ", {
+                day: "numeric", month: "short", year: "numeric",
+              });
 
-            return (
-              <TeacherCard
-                key={c.user_id}
-                c={c}
-                myRegionName={myRegionName}
-                mySubjects={mySubjects}
-                ago={ago}
-                dateLabel={dateLabel}
-                canContact={canContact}
-                onCall={call}
-                onSMS={sms}
-                onWhatsApp={wa}
-                toast={cardToast && cardToast.uid === c.user_id ? cardToast.msg : null}
-                payTick={cardToast && cardToast.uid === c.user_id ? cardToast.tick : 0}
-                match={m}
-                contactPrice={(user as any)?.contact_price || 2500}
-              />
-            );
-          })}
+              const call = async () => {
+                if (!canContact) { showPayNote(c.user_id); return; }
+                showCardToast(`Piga ${c.full_name}`, c.user_id);
+                try { await logContact(c.user_id, "call", "initiated"); } catch {}
+                window.location.href = `tel:${c.phone_primary}`;
+              };
+              const sms = async () => {
+                if (!canContact) { showPayNote(c.user_id); return; }
+                showCardToast(`SMS kwa ${c.full_name}`, c.user_id);
+                try { await logContact(c.user_id, "sms", "initiated"); } catch {}
+                const body = `Habari ${c.full_name}, mimi ni ${user?.full_name || ""}${myRegionName ? `, niko ${myRegionName}` : ""}. Naomba kujadili kubadilishana vituo.`;
+                window.location.href = `sms:${c.phone_primary}?body=${encodeURIComponent(body)}`;
+              };
+              const wa = async () => {
+                if (!canContact) { showPayNote(c.user_id); return; }
+                showCardToast(`WhatsApp kwa ${c.full_name}`, c.user_id);
+                try { await logContact(c.user_id, "whatsapp", "initiated"); } catch {}
+                const digits = String(c.phone_alt || "").replace(/\D/g, "").replace(/^0/, "255");
+                window.open(`https://wa.me/${digits}`, "_blank");
+              };
 
-          {totalPages > 1 && (
-            <Pager page={safePage} pages={totalPages} onPage={setPage} />
-          )}
+              return (
+                <TeacherCard
+                  key={c.user_id}
+                  c={c}
+                  myRegionName={myRegionName}
+                  mySubjects={mySubjects}
+                  ago={ago}
+                  dateLabel={dateLabel}
+                  canContact={canContact}
+                  onCall={call}
+                  onSMS={sms}
+                  onWhatsApp={wa}
+                  toast={cardToast && cardToast.uid === c.user_id ? cardToast.msg : null}
+                  payTick={cardToast && cardToast.uid === c.user_id ? cardToast.tick : 0}
+                  match={m}
+                  contactPrice={(user as any)?.contact_price || 2500}
+                />
+              );
+            })}
+            {totalPages > 1 && (
+              <Pager page={safePage} pages={totalPages} onPage={setPage} />
+            )}
+          </div>
         </>
       )}
     </div>

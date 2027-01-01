@@ -102,6 +102,7 @@
 .sumV { font-weight: 600; color: #1a202c; }
 .badilisha { border: none; background: none; color: #0d4a8b; font-weight: 600; font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
 .badilisha:hover { text-decoration: underline; }
+.sumAct { text-align: right; white-space: nowrap; width: 90px; }
 
 /* ─── CHAGUA/CHAGULIWA BUTTON ─── */
 .cb { display: inline-block; min-width: 90px; padding: 5px 10px; border: 1px solid #cbd5e0; border-radius: 4px; color: #0d4a8b; font-weight: 600; font-size: 12.5px; text-align: center; background: #fff; cursor: pointer; font: inherit; }

@@ -5,13 +5,13 @@
 :root {
   color-scheme: light;
   /* ── Light palette ─────────────────────────────── */
-  --brand-blue: 30 64 175;          /* #1E40AF */
-  --brand-blue-50: 239 246 255;     /* #EFF6FF */
-  --brand-blue-100: 219 234 254;    /* #DBEAFE */
-  --brand-blue-500: 59 130 246;     /* #3B82F6 */
-  --brand-blue-600: 37 99 235;      /* #2563EB */
-  --brand-blue-700: 29 78 216;      /* #1D4ED8 */
-  --brand-blue-900: 30 58 138;      /* #1E3A8A */
+  --brand-blue: 13 74 139;           /* #0d4a8b */
+  --brand-blue-50: 234 241 253;      /* #EAF1FD */
+  --brand-blue-100: 214 230 251;     /* #D6E6FB */
+  --brand-blue-500: 30 90 170;       /* #1E5AAA */
+  --brand-blue-600: 13 74 139;       /* #0d4a8b */
+  --brand-blue-700: 10 53 102;       /* #0A3566 */
+  --brand-blue-900: 7 36 72;         /* #072448 */
   --brand-orange: 234 88 12;        /* #EA580C */
   --brand-orange-50: 255 247 237;   /* #FFF7ED */
   --brand-orange-100: 255 237 213;  /* #FFEDD5 */
@@ -50,7 +50,7 @@
   --brand-blue-500: 96 165 250;     /* #60A5FA */
   --brand-blue-600: 59 130 246;     /* #3B82F6 */
   --brand-blue-700: 37 99 235;      /* #2563EB */
-  --brand-blue-900: 30 64 175;      /* #1E40AF */
+  --brand-blue-900: 7 36 72;        /* #072448 */
   --brand-orange: 249 115 22;       /* #F97316 */
   --brand-orange-50: 67 20 7;       /* #431407 */
   --brand-orange-100: 124 45 18;    /* #7C2D12 */
@@ -84,9 +84,9 @@ html,
 body {
   padding: 0;
   margin: 0;
-  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  background: #ffffff;
-  color: var(--brand-grey-900);
+  font-family: Inter, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+  background: #f5f6f8;
+  color: #2d3748;
   /* ── Mobile guards ─────────────────────────────────────────────── */
   /* Hakuna horizontal scroll kwenye device yoyote — content ina-constrain */
   overflow-x: hidden;
@@ -245,20 +245,27 @@ html.theme-switching * {
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-md bg-brand-blue px-3 py-1 text-[11px] font-bold text-white hover:bg-brand-blue-700 active:scale-[0.98] transition disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 bg-brand-blue px-5 font-semibold text-sm text-white hover:bg-brand-blue-700 active:scale-[0.98] transition disabled:opacity-50 disabled:cursor-not-allowed;
+    height: 38px;
+    border-radius: 4px;
+    border: 1.5px solid #0d4a8b;
   }
   .btn-accent {
-    @apply inline-flex items-center justify-center rounded-md bg-brand-orange px-3 py-1 text-[11px] font-bold shadow-lg hover:bg-brand-orange-600 active:scale-[0.98] transition disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 bg-brand-orange px-5 font-semibold text-sm text-white hover:bg-brand-orange-600 active:scale-[0.98] transition disabled:opacity-50;
+    height: 38px;
+    border-radius: 4px;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center rounded-md border border-brand-grey-300 px-3 py-1 text-[11px] font-bold text-brand-grey-700 hover:bg-brand-grey-100 active:scale-[0.98] transition;
+    @apply inline-flex items-center justify-center gap-2 bg-white px-5 font-semibold text-sm text-brand-blue hover:bg-brand-blue-50 active:scale-[0.98] transition;
+    height: 38px;
+    border-radius: 4px;
+    border: 1.5px solid #0d4a8b;
   }
-  /* Focus: border (1px ileile) + mstari wa ndani wa 1px — hakuna ring, outline
-   * wala shadow ya nje, ili kisanduku kisibadilishe ukubwa wakati wa kubonyezwa. */
-  /* Mpaka MMOJA tu (1.5px) kwa hali ZOTE — hali ya kisanduku inabadilisha
-   * RANGI pekee, si unene; hivyo ukubwa haubadiliki wakati wa focus. */
   .input {
-    @apply w-full rounded-md border-[1.5px] border-brand-grey-300 bg-white px-2.5 py-1.5 text-xs text-brand-grey-900 placeholder-brand-grey-500 focus:outline-none focus:border-brand-blue;
+    @apply w-full bg-white px-3 text-[13px] text-[#1a202c] placeholder-[#a0aec0] focus:outline-none focus:border-brand-blue;
+    height: 38px;
+    border: 1px solid #cbd5e0;
+    border-radius: 4px;
   }
   select.input {
     @apply appearance-none cursor-pointer;
@@ -269,10 +276,12 @@ html.theme-switching * {
     padding-right: 2.5rem;
   }
   .label {
-    @apply block text-sm font-semibold text-brand-grey-700 mb-1.5;
+    @apply block text-[13px] font-medium text-[#2d3748] mb-1.5;
   }
   .card {
-    @apply bg-white rounded-2xl shadow-soft border border-brand-grey-100 p-6;
+    @apply bg-white p-4;
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.07);
   }
   .badge-gold {
     @apply inline-flex items-center rounded-full bg-brand-gold-100 px-3 py-1 text-xs font-semibold text-brand-gold-600;
@@ -290,7 +299,7 @@ html.theme-switching * {
  * Hali ya kosa/mafanikio ina specificity zaidi, hivyo inashinda focus. */
 .input:focus,
 .input:focus-visible {
-  border-color: rgb(var(--brand-blue));
+  border-color: #0d4a8b;
   box-shadow: none;
   outline: none;
 }

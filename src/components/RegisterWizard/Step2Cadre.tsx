@@ -175,7 +175,7 @@ export default function Step2Cadre({ initial, onBack, onNext }: Props) {
                 );
               })}
               {/* Mwongozo wa masomo — bluu, si kijani. Maneno yanafuata idadi. */}
-              <div className="flex items-center gap-2 mt-2 text-xs text-[#1e40af]">
+              <div className="flex items-center gap-2 mt-2 text-xs text-[#0d4a8b]">
                 <BookOpen size={12} />
                 <span>
                   {selectedSubjects.length === 0

@@ -563,13 +563,140 @@ function MatchSide({ pct, sababu }: { pct: number; sababu?: string }) {
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <circle cx={c} cy={c} r={r} fill="none" stroke="#dbe3fb" strokeWidth={stroke} />
           <circle
-            cx={c} cy={c} r={r} fill="none" stroke="#1e40af" strokeWidth={stroke} strokeLinecap="round"
+            cx={c} cy={c} r={r} fill="none" stroke="#0d4a8b" strokeWidth={stroke} strokeLinecap="round"
             strokeDasharray={`${(n / 100) * C} ${C}`} transform={`rotate(-90 ${c} ${c})`}
           />
         </svg>
         <b>{n}%</b>
       </span>
       <small>Inalingana</small>
+    </div>
+  );
+}
+
+/* ---------- Safu ya jedwali la mwalimu (desktop) ---------- */
+export function TeacherRow({
+  num, c, myRegionName, canContact, onCall, onSMS, onWhatsApp, match,
+}: {
+  num: number;
+  c: any;
+  myRegionName: string;
+  canContact: boolean;
+  onCall: () => void;
+  onSMS: () => void;
+  onWhatsApp: () => void;
+  match?: Matokeo | null;
+}) {
+  const from = c.current_station || {};
+  const to = c.matching_destination || c.desired_destinations?.[0] || null;
+  const isElimuJuu = ['tcu', 'nactvet', 'veta'].includes(c.category || '');
+  const isHealth = c.category === 'health';
+  const dept = deptFull(c.category);
+  const rawKada = c.cadre_display || c.cadre_code || '';
+  const kada = isHealth ? rawKada.replace(/\s*\([^)]*\)\s*$/, '').trim() : rawKada;
+  const codeLabel = (isHealth ? cleanCode(c.cadre_code) : c.cadre_code) as string | undefined;
+  const kadaNgaziLabel = [kada, codeLabel].filter(Boolean).join(' · ');
+
+  const EDUC: Record<string, string> = {
+    certificate: 'Cheti', diploma: 'Diploma', degree: 'Shahada',
+    masters: 'Uzamili', phd: 'Uzamivu', primary: 'Msingi', secondary: 'Sekondari',
+  };
+  const educLabel = EDUC[c.education_level] ?? c.education_level ?? '';
+  const ngaziLabel = [educLabel, c.salary_grade].filter(Boolean).join(' · ');
+
+  const fromLabel = isElimuJuu
+    ? from.facility_name || c.institution_name || from.region_name || '—'
+    : [from.region_name, from.district_name].filter(Boolean).join(', ') || '—';
+  const toLabel = isElimuJuu
+    ? to?.facility_name || to?.region_name || '—'
+    : [to?.region_name, to?.district_name].filter(Boolean).join(', ') || '—';
+  const comeLabel = myRegionName || '—';
+
+  const matchPct = match?.pct ?? null;
+
+  return (
+    <div className={s.tableRow}>
+      {/* 1: Nambari */}
+      <div className={s.trNum}>{num}</div>
+
+      {/* 2: Jina */}
+      <div className={s.trName}>
+        <span className={s.trNameAv}>{(c.full_name || '?').trim()[0]}</span>
+        <div style={{ minWidth: 0 }}>
+          <div className={s.trNameTitle}>{c.full_name}</div>
+          <div className={s.trNameDept}>{dept}</div>
+          <span className={c.has_match === 'amepata' ? s.stChipG : s.stChipR}>
+            {c.has_match === 'amepata' ? '● Amepata' : '● Hajapata'}
+          </span>
+        </div>
+      </div>
+
+      {/* 3: Safari */}
+      <div className={s.trTrip}>
+        <div className={s.tripStopRow}>
+          <span className={s.tripDot} />
+          <div>
+            <span className={s.tripLabel}>KUTOKA</span>
+            <b style={{ color: '#1a202c', fontSize: 13 }}>{fromLabel}</b>
+          </div>
+        </div>
+        <div className={s.tripLine} />
+        <div className={s.tripStopRow}>
+          <span className={cx(s.tripDot, s.tripDotTo)} />
+          <div>
+            <span className={cx(s.tripLabel, s.tripLabelTo)}>ANATAKA</span>
+            <b style={{ color: '#1a202c', fontSize: 13 }}>{toLabel}</b>
+          </div>
+        </div>
+        <div className={cx(s.tripLine, s.tripLineGreen)} />
+        <div className={s.tripStopRow}>
+          <span className={cx(s.tripDot, s.tripDotCome)} />
+          <div>
+            <span className={cx(s.tripLabel, s.tripLabelCome)}>ANAKUJA</span>
+            <b style={{ color: '#1a202c', fontSize: 13 }}>{comeLabel}</b>
+          </div>
+        </div>
+      </div>
+
+      {/* 4: Kada / Ngazi */}
+      <div className={s.trKada}>
+        <b className={s.trKadaMain}>{kadaNgaziLabel || '—'}</b>
+        {ngaziLabel && <div className={s.trKadaSub}>{ngaziLabel}</div>}
+      </div>
+
+      {/* 5: Lingana */}
+      <div className={s.trMatchCell}>
+        {matchPct !== null ? (
+          <>
+            <div className={cx(s.matchCircle, matchPct < 100 && s.matchCircleSoft)}>
+              {matchPct}
+            </div>
+            <div className={s.matchLabel}>INALINGANA</div>
+          </>
+        ) : (
+          <span style={{ fontSize: 11, color: '#a0aec0' }}>—</span>
+        )}
+      </div>
+
+      {/* 6: Malipo */}
+      <div className={s.trMalipoCell}>
+        <span className={c.is_verified ? s.textGrn : s.textRed}>
+          {c.is_verified ? 'Amelipa' : 'Hajalipia'}
+        </span>
+      </div>
+
+      {/* 7: Wasiliana */}
+      <div className={s.trWasiliana}>
+        <button type="button" className={s.actSm} onClick={onCall} disabled={!c.phone_primary}>
+          <AppIcon name="phone" size={13} /> Piga
+        </button>
+        <button type="button" className={s.actSm} onClick={onSMS} disabled={!c.phone_primary}>
+          <AppIcon name="msg" size={13} /> SMS
+        </button>
+        <button type="button" className={cx(s.actSm, s.actSmWa)} onClick={onWhatsApp} disabled={!c.phone_alt}>
+          <AppIcon name="waLogo" size={13} /> WhatsApp
+        </button>
+      </div>
     </div>
   );
 }
