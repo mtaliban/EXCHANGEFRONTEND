@@ -163,9 +163,10 @@ export default function PublicLayout({ active, children }: { active: string; chi
       {/* ── Footer ── */}
       <footer className={s.footer}>
         <div className={s.footInner}>
-          <span className={s.footLeft}>
-            Copyright © 2026 Kubadilishana Portal | {t.rights}
-          </span>
+          <div className={s.footLeft}>
+            <span>Copyright © 2026 Kubadilishana Portal<span className={s.footPipe}> | </span></span>
+            <span>{t.rights}</span>
+          </div>
           <div className={s.footRight}>
             <span>Simu: {CONTACT.simuLabel} · WhatsApp: {CONTACT.whatsappLabel}</span>
           </div>
