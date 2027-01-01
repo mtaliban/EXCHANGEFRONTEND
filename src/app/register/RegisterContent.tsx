@@ -203,6 +203,14 @@ const TCU_CHEO_OPTS: Opt[] = [
   { value: 'Associate Professor', label: 'Associate Professor' },
   { value: 'Professor', label: 'Professor' },
 ];
+const TCU_CHEO_NGAZI: { cheo: string; ngazi: string }[] = [
+  { cheo: 'Tutorial Assistant',   ngazi: 'PUTS 1' },
+  { cheo: 'Assistant Lecturer',   ngazi: 'PUTS 2' },
+  { cheo: 'Lecturer',             ngazi: 'PUTS 3' },
+  { cheo: 'Senior Lecturer',      ngazi: 'PUTS 4' },
+  { cheo: 'Associate Professor',  ngazi: 'PUTS 5' },
+  { cheo: 'Professor',            ngazi: 'PUTS 6' },
+];
 const NACTVET_CHEO_GROUPS: { label: string; items: { value: string; label: string; ngazi: string }[] }[] = [
   {
     label: 'Wahadhiri',
@@ -1635,6 +1643,37 @@ export default function RegisterContent() {
                       </div>
                     </div>
                   ))
+                ) : isTCU ? (
+                  /* TCU: vt table — cheo + PUTS grade, click inaweka vyote viwili */
+                  <>
+                    <p className={s.fieldNote}>Ngazi ya mshahara inaonekana chini ya kila cheo.</p>
+                    <div className={s.vtWrap}>
+                      <table className={s.vt}>
+                        <thead><tr><th className={s.vtNum}>Na.</th><th>Cheo</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                        <tbody>
+                          {TCU_CHEO_NGAZI.map((row, idx) => {
+                            const sel = cheo === row.cheo;
+                            return (
+                              <tr key={row.cheo} className={sel ? s.vtSel : ''}>
+                                <td className={s.vtNum}>{idx + 1}</td>
+                                <td>{row.cheo}<small>{row.ngazi}</small></td>
+                                <td className={s.vtAct}>
+                                  <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                    onClick={() => {
+                                      const nxt = sel ? '' : row.cheo;
+                                      setCheo(nxt);
+                                      setSalaryGrade(nxt ? row.ngazi : '');
+                                    }}>
+                                    {sel ? 'Chaguliwa' : 'Chagua'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 ) : (
                   <div className={s.chipRow}>
                     {getCheoOpts(effectiveCat).map((opt) => {
@@ -1651,32 +1690,36 @@ export default function RegisterContent() {
                 )}
                 {emptyErrs && !cheo && <p className={s.fieldMsg}>Chagua cheo chako</p>}
 
-                <label className={s.label} style={{marginTop: 16}}>Ngazi ya Mshahara <span className={s.req}>*</span></label>
-                <div className={s.vtWrap}>
-                  <table className={s.vt}>
-                    <thead>
-                      <tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr>
-                    </thead>
-                    <tbody>
-                      {getGradeOpts(effectiveCat).map((opt, idx) => {
-                        const sel = salaryGrade === opt.value;
-                        return (
-                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
-                            <td className={s.vtNum}>{idx + 1}</td>
-                            <td>{opt.label}</td>
-                            <td className={s.vtAct}>
-                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
-                                onClick={() => setSalaryGrade(sel ? '' : opt.value)}>
-                                {sel ? 'Chaguliwa' : 'Chagua'}
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                {emptyErrs && !salaryGrade && <p className={s.fieldMsg}>Chagua ngazi yako</p>}
+                {!isTCU && (
+                  <>
+                    <label className={s.label} style={{marginTop: 16}}>Ngazi ya Mshahara <span className={s.req}>*</span></label>
+                    <div className={s.vtWrap}>
+                      <table className={s.vt}>
+                        <thead>
+                          <tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr>
+                        </thead>
+                        <tbody>
+                          {getGradeOpts(effectiveCat).map((opt, idx) => {
+                            const sel = salaryGrade === opt.value;
+                            return (
+                              <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                                <td className={s.vtNum}>{idx + 1}</td>
+                                <td>{opt.label}</td>
+                                <td className={s.vtAct}>
+                                  <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                    onClick={() => setSalaryGrade(sel ? '' : opt.value)}>
+                                    {sel ? 'Chaguliwa' : 'Chagua'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    {emptyErrs && !salaryGrade && <p className={s.fieldMsg}>Chagua ngazi yako</p>}
+                  </>
+                )}
               </>
             )}
 

@@ -9,6 +9,7 @@ import {
 } from '@/lib/api';
 import { getWizaraHospitalsByRegion } from '@/lib/wizara-hospitals';
 import { getDistrictsByRegion } from '@/lib/tzDistricts';
+import { TCU as TCU_DATA, NACTVET as NACTVET_DATA, VETA as VETA_DATA, getInstByMkoa } from '@/data/institutions';
 import { useLiveEvents } from '@/lib/useLiveEvents';
 import { useLive } from '@/lib/liveSocket';
 import { useDataVersion } from '@/lib/useDataVersion';
@@ -74,7 +75,7 @@ export default function DashboardContent() {
     getRegions(true).then(setRegions).catch(() => {});
   }, [dv]);
 
-  // Sub-location options (hospitali or wilaya) when mkoa selected
+  // Sub-location options (hospitali, chuo, or wilaya) when mkoa selected
   useEffect(() => {
     if (!regionSel) { setSubOpts([]); setSubSel(''); return; }
     const rid = Number(regionSel);
@@ -82,12 +83,17 @@ export default function DashboardContent() {
       const regionObj = regions.find(r => r.id === rid);
       const list = regionObj ? getWizaraHospitalsByRegion(regionObj.name) : [];
       setSubOpts(list.map(h => ({ value: h.code, label: h.name })));
+    } else if (isElimuJuu) {
+      const regionName = regions.find(r => r.id === rid)?.name || '';
+      const full = user?.category === 'tcu' ? TCU_DATA : user?.category === 'nactvet' ? NACTVET_DATA : VETA_DATA;
+      const list = getInstByMkoa(full, regionName);
+      setSubOpts(list.map(i => ({ value: i.code, label: i.name })));
     } else {
       const list = getDistrictsByRegion(rid) as any[];
       setSubOpts(list.map(d => ({ value: String(d.id), label: d.name })));
     }
     setSubSel('');
-  }, [regionSel, isWizara, regions]);
+  }, [regionSel, isWizara, isElimuJuu, user?.category, regions]);
 
   const loadBoard = useCallback(async (fresh = false) => {
     setLoading(true);
@@ -95,7 +101,7 @@ export default function DashboardContent() {
       const params: any = { scope: 'incoming' };
       if (regionSel) params.region_ids = regionSel;
       if (subSel) {
-        if (isWizara) params.facility_id = subSel;
+        if (isWizara || isElimuJuu) params.facility_id = subSel;
         else params.district_id = Number(subSel);
       }
       bustGetCache();
@@ -104,7 +110,7 @@ export default function DashboardContent() {
     } finally {
       setLoading(false);
     }
-  }, [regionSel, subSel, isWizara]);
+  }, [regionSel, subSel, isWizara, isElimuJuu]);
 
   useEffect(() => { loadBoard(true); }, [loadBoard]);
 
@@ -224,7 +230,7 @@ useEffect(() => {
       ...regions.map(r => ({ value: String(r.id), label: r.name, sub: '' })),
     ];
     if (sheetIdx === 1) return [
-      { value: '', label: isWizara ? 'Hospitali zote' : 'Wilaya zote', sub: '' },
+      { value: '', label: isWizara ? 'Hospitali zote' : isElimuJuu ? 'Chuo zote' : 'Wilaya zote', sub: '' },
       ...subOpts.map(o => ({ value: o.value, label: o.label, sub: '' })),
     ];
     return [
@@ -287,16 +293,18 @@ useEffect(() => {
   function clearFilters() { setRegionSel(''); setSubSel(''); setCadreFilter(''); setSubjectFilter(''); }
 
   const regionSelName = regions.find(r => String(r.id) === regionSel)?.name || 'Mikoa yote';
-  const myKituo = isWizara
+  const myKituo = isWizara || isElimuJuu
     ? myStation.facility_name || myStation.region_name || '—'
     : myStation.district_name || myStation.region_name || '—';
   const myMkoa = myStation.region_name || '—';
   const malipoHali = (user as any)?.is_verified ? 'amelipa' : 'haujalipa';
 
-  const filterLabels = ['Mkoa wanakotoka', isWizara ? 'Hospitali wanakotoka' : 'Wilaya wanakotoka', niSekondari ? 'Masomo' : 'Cheo'];
+  const subLabel2 = isWizara ? 'Hospitali wanakotoka' : isElimuJuu ? 'Chuo wanakotoka' : 'Wilaya wanakotoka';
+  const subAll2 = isWizara ? 'Hospitali zote' : isElimuJuu ? 'Chuo zote' : 'Wilaya zote';
+  const filterLabels = ['Mkoa wanakotoka', subLabel2, niSekondari ? 'Masomo' : 'Cheo'];
   const filterDisplays = [
     regionSel ? (regions.find(r => String(r.id) === regionSel)?.name ?? 'Mikoa yote') : 'Mikoa yote',
-    !regionSel ? 'Chagua mkoa kwanza' : subSel ? (subOpts.find(o => o.value === subSel)?.label ?? (isWizara ? 'Hospitali zote' : 'Wilaya zote')) : (isWizara ? 'Hospitali zote' : 'Wilaya zote'),
+    !regionSel ? 'Chagua mkoa kwanza' : subSel ? (subOpts.find(o => o.value === subSel)?.label ?? subAll2) : subAll2,
     cadreFilter ? (cadreOpts.find(o => o.code === cadreFilter)?.label ?? 'Vyote') : 'Vyote',
   ];
   const filterDisabled = [false, !regionSel, false];
@@ -308,8 +316,8 @@ useEffect(() => {
         item.sub.toLowerCase().includes(sheetQuery.toLowerCase())
       )
     : sheetItems;
-  const sheetPlaceholders = ['Tafuta mkoa', isWizara ? 'Tafuta hospitali' : 'Tafuta wilaya', 'Tafuta cheo au kifupi, mf. CO'];
-  const sheetColNames = ['Mkoa', isWizara ? 'Hospitali' : 'Wilaya', 'Cheo'];
+  const sheetPlaceholders = ['Tafuta mkoa', isWizara ? 'Tafuta hospitali' : isElimuJuu ? 'Tafuta chuo...' : 'Tafuta wilaya', 'Tafuta cheo au kifupi, mf. CO'];
+  const sheetColNames = ['Mkoa', isWizara ? 'Hospitali' : isElimuJuu ? 'Chuo' : 'Wilaya', 'Cheo'];
 
   function hl(text: string, query: string) {
     if (!query.trim()) return <>{text}</>;
@@ -339,7 +347,13 @@ useEffect(() => {
               <td>Idara</td>
               <td>{(user as any)?.department_name || user?.category || '—'}</td>
             </tr>
-            {user?.cadre_code && (
+            {isElimuJuu && (user as any)?.fani && (
+              <tr>
+                <td>Fani</td>
+                <td>{(user as any).fani}</td>
+              </tr>
+            )}
+            {!isElimuJuu && user?.cadre_code && (
               <tr>
                 <td>Kada</td>
                 <td>{(user as any)?.cadre_display || user?.cadre_code}</td>
@@ -350,7 +364,7 @@ useEffect(() => {
               <td>{myMkoa}</td>
             </tr>
             <tr>
-              <td>{isWizara ? 'Hospitali' : 'Wilaya'}</td>
+              <td>{isWizara ? 'Hospitali' : isElimuJuu ? 'Chuo' : 'Wilaya'}</td>
               <td>{myKituo}</td>
             </tr>
             <tr>
@@ -376,7 +390,7 @@ useEffect(() => {
       <div className={s.statBar} style={{ marginBottom: 14 }}>
         <div className={s.statItem}>
           <div className={s.statNum}>{loading ? '…' : total}</div>
-          <div className={s.statLbl}>{isHealth ? 'Watu wa Afya' : niSekondari ? 'Walimu wa Sekondari' : niMsingi ? 'Walimu wa Msingi' : niLabTech ? 'Lab Technicians' : isElimuJuu ? 'Walimu' : 'Watu'}</div>
+          <div className={s.statLbl}>{isHealth ? 'Watu wa Afya' : niSekondari ? 'Walimu wa Sekondari' : niMsingi ? 'Walimu wa Msingi' : niLabTech ? 'Lab Technicians' : isElimuJuu ? 'Wahadhiri' : 'Watu'}</div>
         </div>
         <div className={s.statItem}>
           <div className={s.statNum} style={{ fontSize: 14 }}>{regionSelName}</div>
@@ -592,7 +606,10 @@ useEffect(() => {
                   <tbody>
                     <tr>
                       <td><span className={s.miniLbl}>Elimu</span><b>{c.education_level || '—'}</b></td>
-                      <td><span className={s.miniLbl}>Ngazi</span><b>{c.salary_grade || '—'}</b></td>
+                      {['tcu','nactvet','veta'].includes(c.category || '')
+                        ? <td><span className={s.miniLbl}>Fani</span><b>{c.fani || '—'}</b></td>
+                        : <td><span className={s.miniLbl}>Ngazi</span><b>{c.salary_grade || '—'}</b></td>
+                      }
                     </tr>
                     <tr>
                       <td><span className={s.miniLbl}>Idara</span><b>{c.department_name || c.category || '—'}</b></td>
@@ -649,7 +666,7 @@ useEffect(() => {
               <div>
                 <div style={{ fontSize: 17, fontWeight: 700, color: '#1a202c' }}>{filterLabels[sheetIdx]}</div>
                 <div style={{ fontSize: 12.5, color: '#718096', marginTop: 2 }}>
-                  {sheetItems.length - 1} {sheetIdx === 0 ? 'mikoa' : sheetIdx === 1 ? (isWizara ? 'hospitali' : 'wilaya') : 'vyeo'}
+                  {sheetItems.length - 1} {sheetIdx === 0 ? 'mikoa' : sheetIdx === 1 ? (isWizara ? 'hospitali' : isElimuJuu ? 'vyuo' : 'wilaya') : 'vyeo'}
                 </div>
               </div>
               <button onClick={closeSheet} style={{ height: 30, padding: '0 12px', border: '1px solid #B9C6E3', borderRadius: 4, fontSize: 13, fontWeight: 700, color: '#0d4a8b', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>Funga</button>
