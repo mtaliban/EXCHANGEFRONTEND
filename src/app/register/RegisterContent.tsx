@@ -131,6 +131,13 @@ const GENERAL_ELIMU_OPTS: Opt[] = [
   { value: 'degree', label: 'Shahada (Degree)' },
   { value: 'masters', label: 'Uzamili (Masters)' },
 ];
+const SEKONDARI_ELIMU_OPTS: Opt[] = [
+  { value: 'certificate', label: 'Cheti (Certificate)' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'degree', label: 'Shahada (Degree)' },
+  { value: 'masters', label: 'Uzamili (Masters)' },
+  { value: 'phd', label: 'Uzamivu (PhD)' },
+];
 
 // ── TGTS (Education teachers) ────────────────────────────────────────
 const TGTS_GRADES: Opt[] = ['A','B','C','D','E','F','G','H'].map(g => ({ value: `TGTS ${g}`, label: `TGTS ${g}` }));
@@ -1772,7 +1779,7 @@ export default function RegisterContent() {
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
                     <tbody>
-                      {GENERAL_ELIMU_OPTS.map((opt, idx) => {
+                      {(isSekondari ? SEKONDARI_ELIMU_OPTS : GENERAL_ELIMU_OPTS).map((opt, idx) => {
                         const sel = educationLevelFull === opt.value;
                         return (
                           <tr key={opt.value} className={sel ? s.vtSel : ''}>

@@ -52,6 +52,7 @@ export default function DashboardContent() {
   const [subSel, setSubSel] = useState('');
   const [subOpts, setSubOpts] = useState<{ value: string; label: string }[]>([]);
   const [cadreFilter, setCadreFilter] = useState('');
+  const [subjectFilter, setSubjectFilter] = useState<'' | 'somo1' | 'masomo2'>('');
   const [board, setBoard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<PayModal | null>(null);
@@ -135,6 +136,7 @@ useEffect(() => {
   const niUmma = ['watumishi_wa_umma','utawala','public_service'].includes(user?.category || '');
   const niKilimo = /kilimo|agric|livestock|mifugo/i.test(user?.category || '');
   const niElimuJuu = ['tcu','nactvet','veta'].includes(user?.category || '');
+  const niSekondari = user?.category === 'education' && mySubjects.length > 0;
 
   const rows = useMemo(() => {
     const list = [...((board?.candidates as any[]) || [])];
@@ -229,9 +231,16 @@ useEffect(() => {
     ];
   }, [sheetIdx, regions, subOpts, cadreOpts, isWizara]);
 
-  const filteredRows = useMemo(() =>
-    cadreFilter ? rows.filter(({ c }) => c.cadre_code === cadreFilter) : rows,
-  [rows, cadreFilter]);
+  const filteredRows = useMemo(() => {
+    let r = cadreFilter ? rows.filter(({ c }) => c.cadre_code === cadreFilter) : rows;
+    if (niSekondari) {
+      if (subjectFilter === 'somo1' && mySubjects[0])
+        r = r.filter(({ c }) => (c.subjects || []).includes(mySubjects[0]));
+      else if (subjectFilter === 'masomo2' && mySubjects[1])
+        r = r.filter(({ c }) => (c.subjects || []).includes(mySubjects[1]));
+    }
+    return r;
+  }, [rows, cadreFilter, niSekondari, subjectFilter, mySubjects]);
 
   const total = board?.total ?? rows.length;
   const requirePayment = !!(user as any)?.require_payment_for_contact;
@@ -273,7 +282,7 @@ useEffect(() => {
     setSheetToast(display);
     toastTimer.current = setTimeout(() => { setSheetToast(null); closeSheet(); }, 900);
   }
-  function clearFilters() { setRegionSel(''); setSubSel(''); setCadreFilter(''); }
+  function clearFilters() { setRegionSel(''); setSubSel(''); setCadreFilter(''); setSubjectFilter(''); }
 
   const regionSelName = regions.find(r => String(r.id) === regionSel)?.name || 'Mikoa yote';
   const myKituo = isWizara
@@ -282,14 +291,14 @@ useEffect(() => {
   const myMkoa = myStation.region_name || '—';
   const malipoHali = (user as any)?.is_verified ? 'amelipa' : 'haujalipa';
 
-  const filterLabels = ['Mkoa wanakotoka', isWizara ? 'Hospitali wanakotoka' : 'Wilaya wanakotoka', 'Cheo'];
+  const filterLabels = ['Mkoa wanakotoka', isWizara ? 'Hospitali wanakotoka' : 'Wilaya wanakotoka', niSekondari ? 'Masomo' : 'Cheo'];
   const filterDisplays = [
     regionSel ? (regions.find(r => String(r.id) === regionSel)?.name ?? 'Mikoa yote') : 'Mikoa yote',
     !regionSel ? 'Chagua mkoa kwanza' : subSel ? (subOpts.find(o => o.value === subSel)?.label ?? (isWizara ? 'Hospitali zote' : 'Wilaya zote')) : (isWizara ? 'Hospitali zote' : 'Wilaya zote'),
     cadreFilter ? (cadreOpts.find(o => o.code === cadreFilter)?.label ?? 'Vyote') : 'Vyote',
   ];
   const filterDisabled = [false, !regionSel, false];
-  const hasActiveFilter = !!regionSel || !!cadreFilter;
+  const hasActiveFilter = !!regionSel || !!cadreFilter || (niSekondari && subjectFilter !== '');
   const currentSheetVal = sheetIdx === 0 ? regionSel : sheetIdx === 1 ? subSel : cadreFilter;
   const filteredSheetItems = sheetQuery.trim()
     ? sheetItems.filter(item =>
@@ -365,7 +374,7 @@ useEffect(() => {
       <div className={s.statBar} style={{ marginBottom: 14 }}>
         <div className={s.statItem}>
           <div className={s.statNum}>{loading ? '…' : total}</div>
-          <div className={s.statLbl}>{isHealth ? 'Watu wa Afya' : isElimuJuu ? 'Walimu' : 'Watu'}</div>
+          <div className={s.statLbl}>{isHealth ? 'Watu wa Afya' : niSekondari ? 'Walimu wa Sekondari' : isElimuJuu ? 'Walimu' : 'Watu'}</div>
         </div>
         <div className={s.statItem}>
           <div className={s.statNum} style={{ fontSize: 14 }}>{regionSelName}</div>
@@ -379,9 +388,9 @@ useEffect(() => {
 
       {/* Filters */}
       <div style={{ marginBottom: 14 }}>
-        {filterLabels.map((label, idx) => (
+        {[0, 1].map((idx) => (
           <div key={idx} style={{ marginTop: idx === 0 ? 0 : 10 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: '#718096', marginBottom: 5 }}>{label}</div>
+            <div style={{ fontSize: 12.5, fontWeight: 600, color: '#718096', marginBottom: 5 }}>{filterLabels[idx]}</div>
             <div
               role="button"
               tabIndex={filterDisabled[idx] ? -1 : 0}
@@ -402,6 +411,54 @@ useEffect(() => {
             </div>
           </div>
         ))}
+
+        {/* 3rd filter: Masomo segmented (secondary) or Cheo dropdown */}
+        <div style={{ marginTop: 10 }}>
+          <div style={{ fontSize: 12.5, fontWeight: 600, color: '#718096', marginBottom: 5 }}>{filterLabels[2]}</div>
+          {niSekondari ? (
+            <div style={{ display: 'flex', border: '1px solid #B9C6E3', borderRadius: 4, overflow: 'hidden' }}>
+              {([
+                { val: '' as const, lbl: 'Yote' },
+                { val: 'somo1' as const, lbl: mySubjects[0] || 'Somo 1' },
+                { val: 'masomo2' as const, lbl: mySubjects[1] || 'Masomo 2' },
+              ] as { val: '' | 'somo1' | 'masomo2'; lbl: string }[]).map((tab, i) => (
+                <button
+                  key={tab.val}
+                  type="button"
+                  onClick={() => setSubjectFilter(tab.val)}
+                  style={{
+                    flex: 1, height: 42, border: 'none',
+                    borderLeft: i > 0 ? '1px solid #B9C6E3' : 'none',
+                    background: subjectFilter === tab.val ? '#0d4a8b' : '#fff',
+                    color: subjectFilter === tab.val ? '#fff' : '#1a202c',
+                    fontSize: 13, fontWeight: 600, cursor: 'pointer',
+                    fontFamily: 'inherit', transition: 'background 0.15s',
+                  }}
+                >
+                  {tab.lbl}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => openSheet(2)}
+              style={{
+                minHeight: 42, border: '1px solid #B9C6E3', borderRadius: 4,
+                display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px',
+                fontSize: 14, cursor: 'pointer', background: '#fff', color: '#1a202c',
+                userSelect: 'none' as const, lineHeight: 1.35,
+              }}
+            >
+              <span style={{ flex: 1 }}>{filterDisplays[2]}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#718096" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </div>
+          )}
+        </div>
+
         {hasActiveFilter && (
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
             <span onClick={clearFilters} style={{ fontSize: 13, fontWeight: 700, color: '#c53030', cursor: 'pointer' }}>
@@ -487,6 +544,15 @@ useEffect(() => {
                         </div>
                       </div>
                     </>
+                  )}
+                  {(c.subjects || []).length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
+                      {(c.subjects as string[]).map((sub: string) => (
+                        <span key={sub} style={{ border: '1.5px solid #0d4a8b', borderRadius: 3, padding: '2px 8px', fontSize: 11.5, color: '#0d4a8b', fontWeight: 600, background: '#eef4fd' }}>
+                          {sub}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
 
