@@ -243,8 +243,8 @@ export default function LoginContent() {
             {modal.kind === 'notfound' && (
               <>
                 <div className={`${s.ck} ${s.ckBlue}`}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0d4a8b" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0d4a8b" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
+                    <path d="M12 11v6M12 7.5v.5"/>
                   </svg>
                 </div>
                 <div className={s.popTitle}>Akaunti haipo</div>
@@ -263,8 +263,8 @@ export default function LoginContent() {
             {modal.kind === 'network' && (
               <>
                 <div className={`${s.ck} ${s.ckOrange}`}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dd6b20" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                    <path d="M12 9v4M12 17v.5"/><circle cx="12" cy="12" r="9"/>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dd6b20" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
+                    <path d="M12 9v4M12 17v.5"/>
                   </svg>
                 </div>
                 <div className={s.popTitle}>Hakuna mtandao</div>
