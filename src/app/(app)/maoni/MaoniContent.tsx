@@ -38,7 +38,10 @@ export default function MaoniContent() {
   function loadHistory() {
     setLoadingHist(true);
     myFeedback()
-      .then((data: any) => setHistory(data?.feedback || data || []))
+      .then((data: any) => {
+        const list = data?.feedback ?? data?.results ?? data;
+        setHistory(Array.isArray(list) ? list : []);
+      })
       .catch(() => {})
       .finally(() => setLoadingHist(false));
   }

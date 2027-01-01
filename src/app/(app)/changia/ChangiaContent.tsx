@@ -40,7 +40,10 @@ export default function ChangiaContent() {
   useEffect(() => {
     getDonationInfo().then(info => { if (info.phone) setPayPhone(info.phone); }).catch(() => {});
     myDonations()
-      .then((data: any) => setHistory(data?.donations || data || []))
+      .then((data: any) => {
+        const list = data?.donations ?? data?.results ?? data;
+        setHistory(Array.isArray(list) ? list : []);
+      })
       .catch(() => {})
       .finally(() => setLoadingHist(false));
   }, []);
@@ -62,9 +65,11 @@ export default function ChangiaContent() {
       setSent(true);
       setPhone('');
       setSms('');
-      // Refresh history
       myDonations()
-        .then((data: any) => setHistory(data?.donations || data || []))
+        .then((data: any) => {
+          const list = data?.donations ?? data?.results ?? data;
+          setHistory(Array.isArray(list) ? list : []);
+        })
         .catch(() => {});
     } catch (ex) {
       setErr(extractErrorMessage(ex, 'Imeshindikana kutuma. Jaribu tena.'));
