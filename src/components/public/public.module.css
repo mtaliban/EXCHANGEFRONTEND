@@ -323,11 +323,19 @@
 .footRight a:hover { text-decoration: underline; }
 
 @media (max-width: 767px) {
+  .footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+  }
   .footInner {
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: 2px;
+    padding: 10px 20px;
   }
   .footRight { display: none; }
   .footPipe { display: none; }
