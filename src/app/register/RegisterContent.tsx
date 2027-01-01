@@ -246,6 +246,12 @@ const NACTVET_CHEO_GROUPS: { label: string; items: { value: string; label: strin
   },
 ];
 
+const NACTVET_CHEO_FLAT: { cheo: string; label: string; ngazi: string }[] = [
+  ...NACTVET_CHEO_GROUPS[0].items.map((i) => ({ cheo: i.value, label: i.label, ngazi: i.ngazi })),
+  ...NACTVET_CHEO_GROUPS[1].items.map((i) => ({ cheo: i.value, label: i.label, ngazi: i.ngazi })),
+  ...NACTVET_CHEO_GROUPS[2].items.map((i) => ({ cheo: i.value, label: `${i.label} (Chuo cha Ualimu)`, ngazi: i.ngazi })),
+];
+
 function nactvetAutoNgazi(cheoVal: string): string {
   for (const g of NACTVET_CHEO_GROUPS) {
     const found = g.items.find((i) => i.value === cheoVal);
@@ -262,11 +268,14 @@ function nactvetNgaziOpts(cheoVal: string): Opt[] {
   }
   return [];
 }
-const VETA_CHEO_OPTS: Opt[] = [
-  { value: 'Instructor Grade II', label: 'Instructor Grade II' },
-  { value: 'Instructor Grade I', label: 'Instructor Grade I' },
-  { value: 'Senior Instructor', label: 'Senior Instructor' },
-  { value: 'Principal Instructor', label: 'Principal Instructor' },
+const VETA_CHEO_FLAT: { cheo: string; ngazi: string }[] = [
+  { cheo: 'Assistant Vocational Teacher II', ngazi: 'VTS 2' },
+  { cheo: 'Assistant Vocational Teacher I',  ngazi: 'VTS 3' },
+  { cheo: 'Vocational Teacher II',           ngazi: 'VTS 4' },
+  { cheo: 'Vocational Teacher I',            ngazi: 'VTS 5' },
+  { cheo: 'Senior Vocational Teacher',       ngazi: 'VTS 6' },
+  { cheo: 'Principal Vocational Teacher II', ngazi: 'VTS 7' },
+  { cheo: 'Principal Vocational Teacher I',  ngazi: 'VTS 8' },
 ];
 
 function getElimuOpts(cat: string, labTech: boolean): Opt[] {
@@ -285,7 +294,7 @@ function getGradeOpts(cat: string): Opt[] {
 function getCheoOpts(cat: string): Opt[] {
   if (cat === 'tcu') return TCU_CHEO_OPTS;
   if (cat === 'nactvet') return NACTVET_CHEO_GROUPS.flatMap((g) => g.items);
-  if (cat === 'veta') return VETA_CHEO_OPTS;
+  if (cat === 'veta') return VETA_CHEO_FLAT.map((r) => ({ value: r.cheo, label: r.cheo }));
   return [];
 }
 
@@ -1626,23 +1635,35 @@ export default function RegisterContent() {
               <>
                 <label className={s.label}>Cheo Chako <span className={s.req}>*</span></label>
                 {isNACTVET ? (
-                  NACTVET_CHEO_GROUPS.map((grp) => (
-                    <div key={grp.label}>
-                      <p className={s.secHead}>{grp.label}</p>
-                      <div className={s.chipRow}>
-                        {grp.items.map((item) => {
-                          const sel = cheo === item.value;
-                          return (
-                            <button key={item.value} type="button"
-                              className={`${s.chip}${sel ? ' ' + s.chipOn : ''}`}
-                              onClick={() => { const nxt = sel ? '' : item.value; setCheo(nxt); setSalaryGrade(nxt ? nactvetAutoNgazi(nxt) : ''); }}>
-                              {item.label}
-                            </button>
-                          );
-                        })}
-                      </div>
+                  <>
+                    <p className={s.fieldNote}>Ngazi ya mshahara inaonekana chini ya kila cheo.</p>
+                    <div className={s.vtWrap}>
+                      <table className={s.vt}>
+                        <thead><tr><th className={s.vtNum}>Na.</th><th>Cheo</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                        <tbody>
+                          {NACTVET_CHEO_FLAT.map((row, idx) => {
+                            const sel = cheo === row.cheo;
+                            return (
+                              <tr key={row.cheo} className={sel ? s.vtSel : ''}>
+                                <td className={s.vtNum}>{idx + 1}</td>
+                                <td>{row.label}<small>{row.ngazi}</small></td>
+                                <td className={s.vtAct}>
+                                  <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                    onClick={() => {
+                                      const nxt = sel ? '' : row.cheo;
+                                      setCheo(nxt);
+                                      setSalaryGrade(nxt ? row.ngazi : '');
+                                    }}>
+                                    {sel ? 'Chaguliwa' : 'Chagua'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     </div>
-                  ))
+                  </>
                 ) : isTCU ? (
                   /* TCU: vt table — cheo + PUTS grade, click inaweka vyote viwili */
                   <>
@@ -1652,6 +1673,36 @@ export default function RegisterContent() {
                         <thead><tr><th className={s.vtNum}>Na.</th><th>Cheo</th><th className={s.vtAct}>Chagua</th></tr></thead>
                         <tbody>
                           {TCU_CHEO_NGAZI.map((row, idx) => {
+                            const sel = cheo === row.cheo;
+                            return (
+                              <tr key={row.cheo} className={sel ? s.vtSel : ''}>
+                                <td className={s.vtNum}>{idx + 1}</td>
+                                <td>{row.cheo}<small>{row.ngazi}</small></td>
+                                <td className={s.vtAct}>
+                                  <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                    onClick={() => {
+                                      const nxt = sel ? '' : row.cheo;
+                                      setCheo(nxt);
+                                      setSalaryGrade(nxt ? row.ngazi : '');
+                                    }}>
+                                    {sel ? 'Chaguliwa' : 'Chagua'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                ) : isVETA ? (
+                  <>
+                    <p className={s.fieldNote}>Ngazi ya mshahara inaonekana chini ya kila cheo.</p>
+                    <div className={s.vtWrap}>
+                      <table className={s.vt}>
+                        <thead><tr><th className={s.vtNum}>Na.</th><th>Cheo</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                        <tbody>
+                          {VETA_CHEO_FLAT.map((row, idx) => {
                             const sel = cheo === row.cheo;
                             return (
                               <tr key={row.cheo} className={sel ? s.vtSel : ''}>
@@ -1690,7 +1741,7 @@ export default function RegisterContent() {
                 )}
                 {emptyErrs && !cheo && <p className={s.fieldMsg}>Chagua cheo chako</p>}
 
-                {!isTCU && (
+                {!isTCU && !isNACTVET && !isVETA && (
                   <>
                     <label className={s.label} style={{marginTop: 16}}>Ngazi ya Mshahara <span className={s.req}>*</span></label>
                     <div className={s.vtWrap}>
@@ -1959,7 +2010,7 @@ export default function RegisterContent() {
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
                     <tbody>
-                      {GENERAL_ELIMU_OPTS.map((opt, idx) => {
+                      {SEKONDARI_ELIMU_OPTS.map((opt, idx) => {
                         const sel = educationLevelFull === opt.value;
                         return (
                           <tr key={opt.value} className={sel ? s.vtSel : ''}>

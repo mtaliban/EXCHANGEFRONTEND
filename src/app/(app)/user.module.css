@@ -92,6 +92,29 @@
 .emptyTitle { font-size: 15px; font-weight: 600; color: #4a5568; margin: 0 0 4px; }
 .emptyBody { font-size: 13px; margin: 0; }
 
+/* ── Match card animations ── */
+@keyframes kvwobble {
+  0%, 64%, 100% { transform: none; }
+  67% { transform: translateX(-10px) rotate(-1.2deg); }
+  70% { transform: translateX(9px) rotate(1.1deg); }
+  73% { transform: translateX(-8px) rotate(-1deg); }
+  76% { transform: translateX(7px) rotate(.9deg); }
+  79% { transform: translateX(-5px) rotate(-.6deg); }
+  82% { transform: translateX(4px) rotate(.5deg); }
+  86% { transform: translateX(-2px) rotate(-.3deg); }
+  90% { transform: none; }
+}
+@keyframes kvwaka {
+  0%, 100% { border-color: #b8d0ee; box-shadow: 0 0 0 0 rgba(13, 74, 139, 0); }
+  50% { border-color: #0d4a8b; box-shadow: 0 0 0 3px rgba(13, 74, 139, .15); }
+}
+.matchWobble { animation: kvwobble 4s cubic-bezier(.36, .07, .19, .97) infinite; will-change: transform; }
+.matchFlowWaka { animation: kvwaka 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .matchWobble { animation: none; }
+  .matchFlowWaka { animation: none; }
+}
+
 /* ── Match card ── */
 .matchCard { border: 1px solid #dfe3e8; border-radius: 6px; background: #fff; margin-bottom: 10px; overflow: hidden; }
 .matchHdr { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #edf0f3; flex-wrap: wrap; }
@@ -112,14 +135,13 @@
 .flowLine  { width: 1px; border-left: 1.5px dashed #dfe3e8; height: 10px; margin: 1px 4px; flex-shrink: 0; }
 .flowText  { font-size: 12.5px; color: #2d3748; line-height: 1.4; }
 
-/* Score circle */
-.scoreCircle { width: 56px; height: 56px; border-radius: 50%; border: 3px solid #0d4a8b; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
-.scoreCircleMed { border-color: #90b4e8; }
-.scoreCircleLow { border-color: #cbd5e0; }
-.scoreNum { font-size: 15px; font-weight: 800; color: #0d4a8b; line-height: 1; }
+/* Score ring (replaces static circle — SVG ring animates to pct%) */
+.scoreRing { position: relative; width: 56px; height: 56px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.scoreRing svg { position: absolute; inset: 0; }
+.scoreNum { font-size: 15px; font-weight: 800; color: #0d4a8b; line-height: 1; position: relative; z-index: 1; }
 .scoreNumMed { color: #90b4e8; }
 .scoreNumLow { color: #a0aec0; }
-.scoreLabel { font-size: 7px; font-weight: 700; letter-spacing: 0.3px; color: #718096; }
+.scoreLabel { font-size: 7px; font-weight: 700; letter-spacing: 0.3px; color: #718096; position: relative; z-index: 1; }
 
 .matchBody { padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; }
 .matchFooter { padding: 8px 12px 12px; border-top: 1px solid #edf0f3; }

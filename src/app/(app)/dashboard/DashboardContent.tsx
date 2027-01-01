@@ -19,9 +19,64 @@ import {
 import { timeAgo } from '@/lib/timeAgo';
 import { getInitial } from '@/lib/initials';
 import { CONTACT } from '@/lib/contact';
+import { useSautiMechi } from '@/lib/useSautiMechi';
 import s from '../user.module.css';
 
 const YEARS_LABELS: Record<string, string> = { '1': 'Mwaka 1', '2': 'Miaka 2', '3': 'Miaka 3+' };
+
+/* Animated counter — loops on same 4s cycle as wobble */
+function useCount(pct: number) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { setN(pct); return; }
+    let raf = 0, start = 0;
+    const loop = (ts: number) => {
+      if (!start) start = ts;
+      const e = (ts - start) % 4000;
+      const k = Math.min(1, e / 2400);
+      const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      setN(Math.round(ease * pct));
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [pct]);
+  return n;
+}
+
+/* SVG progress ring with animated count */
+function MatchScoreRing({ pct, pctHigh, pctMed }: { pct: number; pctHigh: boolean; pctMed: boolean }) {
+  const n = useCount(pct);
+  const size = 56, stroke = 3.5, r = (size - stroke) / 2 - 1, C = 2 * Math.PI * r, c = size / 2;
+  const color = pctHigh ? '#0d4a8b' : pctMed ? '#90b4e8' : '#cbd5e0';
+  return (
+    <div className={s.scoreRing}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={c} cy={c} r={r} fill="none" stroke="#e2e8f0" strokeWidth={stroke} />
+        <circle cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={`${(n / 100) * C} ${C}`} transform={`rotate(-90 ${c} ${c})`} />
+      </svg>
+      <span className={`${s.scoreNum}${pctMed ? ' ' + s.scoreNumMed : !pctHigh ? ' ' + s.scoreNumLow : ''}`}>{n}</span>
+      <span className={s.scoreLabel}>INALINGANA</span>
+    </div>
+  );
+}
+
+/* Card wrapper — applies wobble animation + bell sound on high-match cards */
+function MatchCardWrap({ pctHigh, className, children }: {
+  pctHigh: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const ref = useSautiMechi<HTMLDivElement>();
+  return (
+    <div ref={ref} className={`${className || ''}${pctHigh ? ' ' + s.matchWobble : ''}`}>
+      {children}
+    </div>
+  );
+}
 
 function fmtStation(st: any, isWizara: boolean): string {
   if (!st) return '—';
@@ -234,7 +289,7 @@ useEffect(() => {
       ...subOpts.map(o => ({ value: o.value, label: o.label, sub: '' })),
     ];
     return [
-      { value: '', label: 'Vyote', sub: '' },
+      { value: '', label: (niKilimo || niUmma) ? 'Kada zote' : 'Vyote', sub: '' },
       ...cadreOpts.map(o => ({ value: o.code, label: o.label, sub: o.code })),
     ];
   }, [sheetIdx, regions, subOpts, cadreOpts, isWizara]);
@@ -282,7 +337,7 @@ useEffect(() => {
   function pickSheetItem(value: string, label: string) {
     const isDeselect = value !== '' && value === currentSheetVal;
     const newVal = isDeselect ? '' : value;
-    const display = isDeselect ? ['Mikoa yote', isWizara ? 'Hospitali zote' : 'Wilaya zote', 'Vyote'][sheetIdx] : label;
+    const display = isDeselect ? ['Mikoa yote', isWizara ? 'Hospitali zote' : 'Wilaya zote', (niKilimo || niUmma) ? 'Kada zote' : 'Vyote'][sheetIdx] : label;
     if (sheetIdx === 0) { setRegionSel(newVal); setSubSel(''); }
     else if (sheetIdx === 1) setSubSel(newVal);
     else setCadreFilter(newVal);
@@ -299,13 +354,13 @@ useEffect(() => {
   const myMkoa = myStation.region_name || '—';
   const malipoHali = (user as any)?.is_verified ? 'amelipa' : 'haujalipa';
 
-  const subLabel2 = isWizara ? 'Hospitali wanakotoka' : isElimuJuu ? 'Chuo wanakotoka' : 'Wilaya wanakotoka';
+  const subLabel2 = isWizara ? 'Hospitali wanakotoka' : isElimuJuu ? (user?.category === 'veta' ? 'Chuo cha VETA wanakotoka' : 'Chuo wanakotoka') : 'Wilaya wanakotoka';
   const subAll2 = isWizara ? 'Hospitali zote' : isElimuJuu ? 'Chuo zote' : 'Wilaya zote';
-  const filterLabels = ['Mkoa wanakotoka', subLabel2, niSekondari ? 'Masomo' : 'Cheo'];
+  const filterLabels = ['Mkoa wanakotoka', subLabel2, niSekondari ? 'Masomo' : (niKilimo || niUmma) ? 'Kada' : 'Cheo'];
   const filterDisplays = [
     regionSel ? (regions.find(r => String(r.id) === regionSel)?.name ?? 'Mikoa yote') : 'Mikoa yote',
     !regionSel ? 'Chagua mkoa kwanza' : subSel ? (subOpts.find(o => o.value === subSel)?.label ?? subAll2) : subAll2,
-    cadreFilter ? (cadreOpts.find(o => o.code === cadreFilter)?.label ?? 'Vyote') : 'Vyote',
+    cadreFilter ? (cadreOpts.find(o => o.code === cadreFilter)?.label ?? 'Vyote') : (niKilimo || niUmma) ? 'Kada zote' : 'Vyote',
   ];
   const filterDisabled = [false, !regionSel, false];
   const hasActiveFilter = !!regionSel || !!cadreFilter || (niSekondari && subjectFilter !== '');
@@ -316,8 +371,8 @@ useEffect(() => {
         item.sub.toLowerCase().includes(sheetQuery.toLowerCase())
       )
     : sheetItems;
-  const sheetPlaceholders = ['Tafuta mkoa', isWizara ? 'Tafuta hospitali' : isElimuJuu ? 'Tafuta chuo...' : 'Tafuta wilaya', 'Tafuta cheo au kifupi, mf. CO'];
-  const sheetColNames = ['Mkoa', isWizara ? 'Hospitali' : isElimuJuu ? 'Chuo' : 'Wilaya', 'Cheo'];
+  const sheetPlaceholders = ['Tafuta mkoa', isWizara ? 'Tafuta hospitali' : isElimuJuu ? 'Tafuta chuo...' : 'Tafuta wilaya', (niKilimo || niUmma) ? 'Tafuta kada...' : 'Tafuta cheo au kifupi, mf. CO'];
+  const sheetColNames = ['Mkoa', isWizara ? 'Hospitali' : isElimuJuu ? 'Chuo' : 'Wilaya', (niKilimo || niUmma) ? 'Kada' : 'Cheo'];
 
   function hl(text: string, query: string) {
     if (!query.trim()) return <>{text}</>;
@@ -364,7 +419,7 @@ useEffect(() => {
               <td>{myMkoa}</td>
             </tr>
             <tr>
-              <td>{isWizara ? 'Hospitali' : isElimuJuu ? 'Chuo' : 'Wilaya'}</td>
+              <td>{isWizara ? 'Hospitali' : isElimuJuu ? (user?.category === 'veta' ? 'Chuo cha VETA' : 'Chuo') : 'Wilaya'}</td>
               <td>{myKituo}</td>
             </tr>
             <tr>
@@ -390,7 +445,7 @@ useEffect(() => {
       <div className={s.statBar} style={{ marginBottom: 14 }}>
         <div className={s.statItem}>
           <div className={s.statNum}>{loading ? '…' : total}</div>
-          <div className={s.statLbl}>{isHealth ? 'Watu wa Afya' : niSekondari ? 'Walimu wa Sekondari' : niMsingi ? 'Walimu wa Msingi' : niLabTech ? 'Lab Technicians' : isElimuJuu ? 'Wahadhiri' : 'Watu'}</div>
+          <div className={s.statLbl}>{isHealth ? 'Watu wa Afya' : niSekondari ? 'Walimu wa Sekondari' : niMsingi ? 'Walimu wa Msingi' : niLabTech ? 'Lab Technicians' : isElimuJuu ? (user?.category === 'nactvet' ? 'Wakufunzi' : user?.category === 'veta' ? 'Walimu wa VETA' : 'Wahadhiri') : niKilimo ? 'Watu wa Kilimo' : niUmma ? 'Watumishi wa Umma' : 'Watu'}</div>
         </div>
         <div className={s.statItem}>
           <div className={s.statNum} style={{ fontSize: 14 }}>{regionSelName}</div>
@@ -504,7 +559,7 @@ useEffect(() => {
             || cdests[0];
 
           return (
-            <div key={c.user_id} className={s.matchCard}>
+            <MatchCardWrap key={c.user_id} pctHigh={pctHigh} className={s.matchCard}>
               {/* Header */}
               <div className={s.matchHdr}>
                 <div className={s.matchAvatar}>{initials}</div>
@@ -524,7 +579,7 @@ useEffect(() => {
 
               {/* Body: flow + score */}
               <div className={s.matchBody}>
-                <div className={s.matchFlow}>
+                <div className={`${s.matchFlow}${pctHigh ? ' ' + s.matchFlowWaka : ''}`}>
                   {/* KUTOKA */}
                   <div className={s.matchFlowRow}>
                     <span className={`${s.flowDot} ${s.flowGrey}`} />
@@ -572,13 +627,8 @@ useEffect(() => {
                   )}
                 </div>
 
-                {/* Score circle */}
-                <div className={`${s.scoreCircle}${pctMed ? ' ' + s.scoreCircleMed : !pctHigh ? ' ' + s.scoreCircleLow : ''}`}>
-                  <span className={`${s.scoreNum}${pctMed ? ' ' + s.scoreNumMed : !pctHigh ? ' ' + s.scoreNumLow : ''}`}>
-                    {pct}
-                  </span>
-                  <span className={s.scoreLabel}>INALINGANA</span>
-                </div>
+                {/* Score ring */}
+                <MatchScoreRing pct={pct} pctHigh={pctHigh} pctMed={pctMed} />
               </div>
 
               {/* Footer */}
@@ -637,7 +687,7 @@ useEffect(() => {
                   </button>
                 </div>
               </div>
-            </div>
+            </MatchCardWrap>
           );
         })
       )}
