@@ -29,20 +29,17 @@ const TXT = {
     h1: "Badilisha Kituo Chako cha Kazi",
     em: "kwa Urahisi",
     lead: "Jukwaa la kwanza Tanzania kwa watumishi wa Serikali (Afya, Elimu na Nyingine) kutafuta wa kubadilishana naye kituo cha kazi kwa haraka na uwazi.",
-    pills: ["Jisajili", "Chagua Unakotaka", "Tafuta Mwenza"],
     cta1: "Anza Sasa — Jisajili Bure",
     cta2: "Angalia Huduma",
-    howTitle: "Jinsi Inavyofanya Kazi",
-    howSub: "Hatua 4 rahisi kupata mtu wa kubadilishana naye kituo.",
+    howTitle: "JINSI INAVYOFANYA KAZI",
     steps: [
       { t: "Jisajili", d: "Chagua idara na kada yako, weka kituo cha sasa." },
       { t: "Chagua Unakotaka", d: "Onyesha mikoa/wilaya au vituo unavyotaka kwenda." },
       { t: "Tafuta Mwenza", d: "Orodha inaonesha watumishi wenye kada sawa nawe wanaotaka kuja kwako." },
       { t: "Wasiliana", d: "Tuma ujumbe au piga simu — thibitisha na mmoja." },
     ],
-    deptTitle: "Idara Tunazohudumia",
-    contactTitle: "Wasiliana Nasi",
-    contactSub: "Tuko karibu nawe — piga simu, tuma ujumbe au tembelea ofisi yetu.",
+    deptTitle: "IDARA TUNAZOHUDUMIA",
+    contactTitle: "WASILIANA NASI",
     phone: "Simu",
     call: "Piga simu",
     whatsapp: "WhatsApp",
@@ -55,20 +52,17 @@ const TXT = {
     h1: "Change Your Work Station",
     em: "with Ease",
     lead: "Tanzania's first platform for government employees (Health, Education and others) to find someone to swap work stations with — fast and transparent.",
-    pills: ["Sign Up", "Choose Your Destination", "Find a Partner"],
     cta1: "Start Now — Sign Up Free",
     cta2: "View Services",
-    howTitle: "How It Works",
-    howSub: "Four simple steps to find someone to swap your station with.",
+    howTitle: "HOW IT WORKS",
     steps: [
       { t: "Sign Up", d: "Choose your department and cadre, and add your current station." },
       { t: "Choose Your Destination", d: "Show the regions/districts or stations you want to move to." },
       { t: "Find a Partner", d: "The list shows employees in the same cadre as you who want to come to your area." },
       { t: "Get in Touch", d: "Send a message or make a call — confirm with one person." },
     ],
-    deptTitle: "Departments We Serve",
-    contactTitle: "Contact Us",
-    contactSub: "We are close to you — call, send a message or visit our office.",
+    deptTitle: "DEPARTMENTS WE SERVE",
+    contactTitle: "CONTACT US",
     phone: "Phone",
     call: "Call now",
     whatsapp: "WhatsApp",
@@ -92,16 +86,15 @@ export default function HomePage() {
 
   return (
     <PublicLayout active="/">
-      {/* Hero + takwimu */}
+      {/* Hero */}
       <section className={s.hero}>
         <div className={s.wrap}>
           <h1 className={s.h1}>{t.h1} <em>{t.em}</em></h1>
           <p className={s.lead}>{t.lead}</p>
-          <div className={s.pills}>
-            {t.pills.map((h, i) => <span key={h}><b>{i + 1}</b>{h}</span>)}
-          </div>
           <div className={s.heroBtns}>
-            <Link href="/register" className={s.btnBig}>{t.cta1} <AppIcon name="arrowR" size={16} sw={2} /></Link>
+            <Link href="/register" className={s.btnBig}>
+              <AppIcon name="userPlus" size={16} /> {t.cta1}
+            </Link>
             <Link href="/services" className={s.btnBigOut}>{t.cta2}</Link>
           </div>
           <div className={s.statsCard}>
@@ -119,7 +112,6 @@ export default function HomePage() {
       <section className={s.section}>
         <div className={s.wrap}>
           <h2 className={s.h2}>{t.howTitle}</h2>
-          <p className={s.h2Sub}>{t.howSub}</p>
           <div className={s.tipGrid}>
             {t.steps.map((h, i) => (
               <div key={h.t} className={s.tip}>
@@ -160,7 +152,6 @@ export default function HomePage() {
       <section className={s.homeContactSec}>
         <div className={s.wrap}>
           <h2 className={s.h2}>{t.contactTitle}</h2>
-          <p className={s.h2Sub}>{t.contactSub}</p>
           <div className={s.homeContactGrid}>
             {NJIA.map((n) => (
               <div key={n.icon} className={s.contactCrd}>
