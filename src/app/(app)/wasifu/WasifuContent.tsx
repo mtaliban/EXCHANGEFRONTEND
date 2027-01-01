@@ -20,11 +20,17 @@ function getIdara(p: Profile): string {
   if (p.department_name) return p.department_name;
   const cat: string = p.category || '';
   if (cat === 'health') return p.employment_sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI';
-  if (cat === 'education') return 'Elimu';
+  if (cat === 'education') {
+    const kd = (p.cadre_display || p.cadre_code || '').toLowerCase();
+    if (/msingi|primary/i.test(kd)) return 'Shule ya Msingi';
+    if (/sekondari|secondary/i.test(kd)) return 'Shule ya Sekondari';
+    if (/lab/i.test(kd)) return 'Lab Technician';
+    return 'Elimu';
+  }
   if (cat === 'tcu') return 'TCU';
   if (cat === 'nactvet') return 'NACTVET';
   if (cat === 'veta') return 'VETA';
-  if (/kilimo|agric|livestock|mifugo/i.test(cat)) return 'Kilimo/Mifugo';
+  if (/kilimo|agric|livestock|mifugo|uvuvi/i.test(cat)) return 'Kilimo';
   if (/umma|utawala|public_service/i.test(cat)) return 'Watumishi wa Umma';
   return cat || '—';
 }
