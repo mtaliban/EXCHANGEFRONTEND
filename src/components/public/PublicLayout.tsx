@@ -11,8 +11,8 @@ import { usePublicLang, type PubLang } from "./PublicLang";
 export const PUBLIC_NAV = [
   { href: "/", icon: "home", sw: "Nyumbani", en: "Home" },
   { href: "/about", icon: "info", sw: "Kuhusu Sisi", en: "About Us" },
-  { href: "/services", icon: "steth", sw: "Huduma Zetu", en: "Our Services" },
-  { href: "/projects", icon: "folder", sw: "Miradi Yetu", en: "Our Projects" },
+  { href: "/services", icon: "menu", sw: "Huduma Zetu", en: "Our Services" },
+  { href: "/projects", icon: "grid", sw: "Miradi Yetu", en: "Our Projects" },
   { href: "/contact", icon: "phoneCall", sw: "Wasiliana Nasi", en: "Contact Us" },
 ];
 
