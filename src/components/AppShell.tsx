@@ -108,6 +108,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, []);
 
+  const [logoutConfirm, setLogoutConfirm] = useState(false);
+
   function doLogout() {
     logout();
     router.replace('/login');
@@ -172,7 +174,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-[#e2e8f0] shadow-sm"
         style={{ WebkitTransform: 'translate3d(0,0,0)', transform: 'translate3d(0,0,0)' }}>
         <div className="flex items-center gap-2.5 px-4 h-[53px]">
-          <MobileTopBar links={links} user={user} onLogout={doLogout} />
+          <MobileTopBar links={links} user={user} onLogout={() => setLogoutConfirm(true)} />
         </div>
       </div>
 
@@ -227,7 +229,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {/* Separator + Toka */}
           <div style={{ borderTop: '1px solid #e2e8f0', margin: '8px 8px 0' }} />
           <button
-            onClick={doLogout}
+            onClick={() => setLogoutConfirm(true)}
             style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px', color: '#c53030', fontSize: 14, background: 'none', border: 'none', cursor: 'pointer', width: '100%', fontFamily: 'inherit' }}
           >
             <LogOut size={18} strokeWidth={1.7} style={{ flexShrink: 0 }} />
@@ -244,6 +246,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* ═══ MOBILE BOTTOM NAV ═══ */}
       <MobileBottomNav pathname={pathname} isAdmin={isAdmin} />
       <ConfirmHost />
+
+      {/* Logout confirmation modal */}
+      {logoutConfirm && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(26,32,44,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 16 }}>
+          <div style={{ background: '#fff', borderRadius: 6, padding: '28px 24px', textAlign: 'center', boxShadow: '0 10px 30px rgba(0,0,0,.25)', width: '86%', maxWidth: 320 }}>
+            <div style={{ width: 72, height: 72, borderRadius: '50%', border: '3px solid #fbd38d', background: '#fffaf0', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px', color: '#dd6b20', fontWeight: 800, fontSize: 36 }}>!</div>
+            <div style={{ fontSize: 19, fontWeight: 700, color: '#1a202c', marginBottom: 8 }}>Unataka kutoka?</div>
+            <div style={{ fontSize: 14, color: '#4a5568', marginBottom: 20, lineHeight: 1.5 }}>Utahitaji kuingia tena kwa namba yako ya simu.</div>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+              <button onClick={() => setLogoutConfirm(false)} style={{ height: 38, padding: '0 20px', border: '1.5px solid #0d4a8b', borderRadius: 4, background: '#fff', color: '#0d4a8b', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Ghairi</button>
+              <button onClick={doLogout} style={{ height: 38, padding: '0 20px', border: '1.5px solid #c53030', borderRadius: 4, background: '#c53030', color: '#fff', fontSize: 14, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Toka</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -357,9 +374,9 @@ function MobileTopBar({ links, user, onLogout }: {
       <div
         aria-hidden={open !== 'account'}
         style={{
-          position: 'fixed', right: 0, top: 59, zIndex: 100, width: 160,
-          background: '#fff', border: '1px solid #e2e8f0', borderRight: 0, borderRadius: '0 0 0 14px',
-          padding: 4, boxShadow: '0 16px 40px rgba(17,24,39,.16)',
+          position: 'fixed', right: 12, top: 59, zIndex: 100, width: 250,
+          background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0 0 8px 8px',
+          overflow: 'hidden', boxShadow: '0 16px 40px rgba(17,24,39,.16)',
           transition: 'opacity .26s, transform .26s',
           opacity: open === 'account' ? 1 : 0,
           transform: open === 'account' ? 'none' : 'translateY(-10px)',
@@ -367,15 +384,25 @@ function MobileTopBar({ links, user, onLogout }: {
           visibility: open === 'account' ? 'visible' : 'hidden',
         }}
       >
+        {/* User info header */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderBottom: '1px solid #edf0f3' }}>
+          <span style={{ width: 38, height: 38, borderRadius: '50%', border: '2px solid #0d4a8b', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0d4a8b', fontWeight: 700, fontSize: 12, flexShrink: 0 }}>
+            {initial}
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 700, fontSize: 13.5, color: '#1a202c', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.full_name}</div>
+            <div style={{ fontSize: 12, color: '#718096', marginTop: 1 }}>{(user as any)?.phone_primary || ''}</div>
+          </div>
+        </div>
         <Link href="/wasifu" onClick={close} tabIndex={open === 'account' ? 0 : -1}
-          style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42, padding: '0 8px', borderRadius: 9, fontSize: 14, color: '#2d3748', textDecoration: 'none' }}>
-          <User size={18} strokeWidth={2} />
-          {t('nav.profile')}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderBottom: '1px solid #edf0f3', fontSize: 14, color: '#2d3748', textDecoration: 'none' }}>
+          <User size={16} strokeWidth={1.7} style={{ flexShrink: 0 }} />
+          Wasifu wangu
         </Link>
         <button onClick={() => { close(); onLogout(); }} tabIndex={open === 'account' ? 0 : -1}
-          style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42, padding: '0 8px', borderRadius: 9, fontSize: 14, color: '#c53030', background: 'none', border: 'none', cursor: 'pointer', width: '100%', fontFamily: 'inherit' }}>
-          <LogOut size={18} strokeWidth={2} />
-          {t('nav.logout')}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', fontSize: 14, color: '#c53030', background: 'none', border: 'none', cursor: 'pointer', width: '100%', fontFamily: 'inherit' }}>
+          <LogOut size={16} strokeWidth={1.7} style={{ flexShrink: 0 }} />
+          Toka
         </button>
       </div>
 

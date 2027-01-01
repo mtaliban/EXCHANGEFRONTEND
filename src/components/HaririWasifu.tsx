@@ -595,25 +595,27 @@ export default function HaririWasifu() {
             <div>
               <p className={s.eLabel}>Daraja la Mshahara</p>
               {isElimuJuu ? (
-                <label className={s.input}>
-                  <select value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
-                    <option value="">-- Chagua daraja --</option>
-                    {(ELIMU_JUU_GRADES[category] || []).map((g) => (
-                      <option key={g} value={g}>{g}</option>
-                    ))}
-                  </select>
-                </label>
+                <InlineDropdown
+                  icon="kit"
+                  value={salaryGrade || null}
+                  allLabel="Chagua daraja"
+                  options={(ELIMU_JUU_GRADES[category] || []).map((g) => ({ value: g, label: g }))}
+                  layout="scroll"
+                  countLabel="Ngazi"
+                  onChange={(v) => setSalaryGrade(v || '')}
+                />
               ) : isFixedGrade ? (
                 <div className={s.eLocked}>{salaryGrade || "—"}</div>
               ) : gradeOpts.length > 0 ? (
-                <label className={s.input}>
-                  <select value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
-                    <option value="">-- Chagua ngazi --</option>
-                    {gradeOpts.map((g) => (
-                      <option key={g.code} value={g.code}>{g.label}</option>
-                    ))}
-                  </select>
-                </label>
+                <InlineDropdown
+                  icon="kit"
+                  value={salaryGrade || null}
+                  allLabel="Chagua ngazi"
+                  options={gradeOpts.map((g) => ({ value: g.code, label: g.label }))}
+                  layout="scroll"
+                  countLabel="Ngazi"
+                  onChange={(v) => setSalaryGrade(v || '')}
+                />
               ) : (
                 <label className={s.input}>
                   <input value={salaryGrade} onChange={(e) => setSalaryGrade(e.target.value)} placeholder="Mfano: TGS D" />
@@ -622,16 +624,20 @@ export default function HaririWasifu() {
             </div>
             <div>
               <p className={s.eLabel}>Kiwango cha Elimu</p>
-              <label className={s.input}>
-                <select value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)} style={{ background: "transparent", border: "none", outline: "none", flex: 1 }}>
-                  <option value="">-- Chagua --</option>
-                  {!isElimuJuu && <option value="certificate">Cheti (Certificate)</option>}
-                  {!isElimuJuu && <option value="diploma">Stashahada (Diploma)</option>}
-                  <option value="degree">Shahada (Degree)</option>
-                  <option value="masters">Uzamili (Masters)</option>
-                  <option value="phd">Uzamivu (PhD)</option>
-                </select>
-              </label>
+              <InlineDropdown
+                icon="kit"
+                value={educationLevel || null}
+                allLabel="Chagua kiwango"
+                options={[
+                  ...(!isElimuJuu ? [{ value: 'certificate', label: 'Cheti (Certificate)' }, { value: 'diploma', label: 'Stashahada (Diploma)' }] : []),
+                  { value: 'degree', label: 'Shahada (Degree)' },
+                  { value: 'masters', label: 'Uzamili (Masters)' },
+                  { value: 'phd', label: 'Uzamivu (PhD)' },
+                ]}
+                layout="scroll"
+                countLabel="Kiwango"
+                onChange={(v) => setEducationLevel(v || '')}
+              />
             </div>
           </div>
 

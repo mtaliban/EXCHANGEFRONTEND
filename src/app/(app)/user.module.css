@@ -95,9 +95,11 @@
 /* ── Match card ── */
 .matchCard { border: 1px solid #dfe3e8; border-radius: 6px; background: #fff; margin-bottom: 10px; overflow: hidden; }
 .matchHdr { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #edf0f3; flex-wrap: wrap; }
-.matchAvatar { width: 34px; height: 34px; border-radius: 50%; background: #EAF1FD; border: 1.5px solid #90b4e8; color: #0d4a8b; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.matchName { font-weight: 700; font-size: 14px; color: #1a202c; }
-.matchSub  { font-size: 12px; color: #718096; }
+.matchAvatar { width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 2px solid #0d4a8b; color: #0d4a8b; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.matchName { font-weight: 700; font-size: 16px; color: #1a202c; }
+.matchSub  { font-size: 12.5px; color: #4a5568; margin-top: 2px; }
+.matchSubBlue { color: #0d4a8b; font-weight: 600; }
+.matchActions { display: flex; gap: 8px; }
 .matchHdrRight { margin-left: auto; }
 
 /* Flow box (KUTOKA / ANATAKA / ANAKUJA) */
@@ -123,19 +125,17 @@
 .matchFooter { padding: 8px 12px 12px; border-top: 1px solid #edf0f3; }
 .matchMeta { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; }
 
-/* Mini table inside match card */
-.miniTable { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 10px; border: 1px solid #edf0f3; border-radius: 4px; overflow: hidden; }
-.miniTable td { padding: 5px 8px; border-bottom: 1px solid #edf0f3; }
-.miniTable tr:last-child td { border-bottom: none; }
-.miniTable td:first-child { color: #4a5568; width: 36%; }
-.miniTable td:last-child { font-weight: 600; color: #1a202c; }
+/* Mini table inside match card — 2 columns, label above value */
+.miniTable { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+.miniTable td { border: 1px solid #dfe3e8; padding: 8px 12px; vertical-align: top; }
+.miniTable .miniLbl { font-size: 11.5px; color: #718096; display: block; margin-bottom: 2px; }
+.miniTable b { font-weight: 700; color: #1a202c; }
 
 /* Chips (miaka) */
 .yearChip { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; border: 1px solid #cbd5e0; color: #2d3748; background: #fff; margin-right: 3px; }
 .yearChipOn { border-color: #0d4a8b; color: #0d4a8b; font-weight: 600; background: #EAF1FD; }
 
 /* Action buttons row */
-.matchActions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* ── Overlay + modal ── */
 .overlay { position: fixed; inset: 0; background: rgba(26,32,44,.45); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
