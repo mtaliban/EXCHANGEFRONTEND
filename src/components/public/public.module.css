@@ -4,8 +4,12 @@
 .shell {
   --blue: #0d4a8b; --blue-soft: #EAF1FD; --blue-line: #b8d0ee;
   --t: #1a202c; --t2: #2d3748; --m: #4a5568; --f: #718096; --l: #e2e8f0; --l2: #f1f2f4;
-  min-height: 100vh; background: #f5f6f8; color: var(--t);
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #f5f6f8; color: var(--t);
   font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
 }
 
 .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px; }

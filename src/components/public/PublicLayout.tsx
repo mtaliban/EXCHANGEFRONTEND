@@ -158,7 +158,7 @@ export default function PublicLayout({ active, children }: { active: string; chi
       </header>
       <div className={`${s.overlay} ${open ? s.overlayOn : ""}`} onClick={() => setOpen(false)} />
 
-      <main>{children}</main>
+      <main style={{ flex: 1 }}>{children}</main>
 
       {/* ── Footer ── */}
       <footer className={s.footer}>
