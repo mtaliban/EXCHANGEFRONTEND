@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import AppIcon from "@/components/app/AppIcon";
 import PublicLayout from "@/components/public/PublicLayout";
 import { usePublicLang } from "@/components/public/PublicLang";
@@ -27,7 +28,6 @@ const MATATIZO = {
   ],
 };
 
-// TODO: thibitisha taarifa za timu
 const TIMU = [
   {
     ini: "HH",
@@ -57,15 +57,15 @@ const TIMU = [
 
 const TXT = {
   sw: {
-    eyebrow: "Kuhusu Sisi",
+    pageTitle: "KUHUSU SISI",
+    crumb: "Nyumbani",
+    crumbPage: "Kuhusu Sisi",
     h1: "Dhamira Yetu na Hadithi Yetu",
     aimTitle: "Nia Yetu",
-    aim:
-      "Kuwasaidia watumishi wa Serikali (Idara ya Afya na Elimu) kubadilishana vituo vya kazi kwa uwazi, haraka, na bila kupitia matapeli. Tunatatua tatizo la posts za WhatsApp zisizo na muundo, ambazo hazitoi majibu ya haraka.",
+    aim: "Kuwasaidia watumishi wa Serikali (Idara ya Afya na Elimu) kubadilishana vituo vya kazi kwa uwazi, haraka, na bila kupitia matapeli. Tunatatua tatizo la posts za WhatsApp zisizo na muundo, ambazo hazitoi majibu ya haraka.",
     probTitle: "Tatizo Tunalotatua",
     solTitle: "Suluhisho Letu",
-    sol:
-      "Jukwaa la kidijitali linalotafuta mwenza kiotomatiki — unaingia data zako mara moja, mfumo unakuletea watumishi wanaotaka kuja kwako na wenye kada sawa nawe. Hakuna kuscroll, hakuna wasakinishi.",
+    sol: "Jukwaa la kidijitali linalotafuta mwenza kiotomatiki — unaingia data zako mara moja, mfumo unakuletea watumishi wanaotaka kuja kwako na wenye kada sawa nawe. Hakuna kuscroll, hakuna wasakinishi.",
     teamTitle: "Timu Yetu",
     teamSub: "Viongozi wa Kubadilishana Portal — wahitimu wa Chuo Kikuu cha Dodoma.",
     uni: "Chuo Kikuu cha Dodoma",
@@ -74,15 +74,15 @@ const TXT = {
     place: "Dodoma, Tanzania",
   },
   en: {
-    eyebrow: "About Us",
+    pageTitle: "ABOUT US",
+    crumb: "Home",
+    crumbPage: "About Us",
     h1: "Our Mission and Our Story",
     aimTitle: "Our Mission",
-    aim:
-      "To help government employees (Health and Education departments) swap work stations transparently, quickly and without falling for scammers. We are solving the problem of unstructured WhatsApp posts that give no quick answers.",
+    aim: "To help government employees (Health and Education departments) swap work stations transparently, quickly and without falling for scammers. We are solving the problem of unstructured WhatsApp posts that give no quick answers.",
     probTitle: "The Problem We Solve",
     solTitle: "Our Solution",
-    sol:
-      "A digital platform that matches partners automatically — you enter your details once and the system brings you employees who want to move to your area and work in the same cadre as you. No scrolling, no scammers.",
+    sol: "A digital platform that matches partners automatically — you enter your details once and the system brings you employees who want to move to your area and work in the same cadre as you. No scrolling, no scammers.",
     teamTitle: "Our Team",
     teamSub: "The leaders of Kubadilishana Portal — graduates of the University of Dodoma.",
     uni: "University of Dodoma",
@@ -98,27 +98,34 @@ export default function AboutContent() {
 
   return (
     <PublicLayout active="/about">
-      <section className={s.pageHead}>
-        <div className={s.wrap}>
-          <span className={s.eyebrow}>{t.eyebrow}</span>
-          <h1 className={s.h1}>{t.h1}</h1>
+      {/* Page title bar */}
+      <div className={s.ptitle}>
+        <div className={`${s.wrap} ${s.ptitleIn}`}>
+          <span className={s.ptitleL}>{t.pageTitle}</span>
+          <span className={s.crumb}>
+            <Link href="/">{t.crumb}</Link> / <b>{t.crumbPage}</b>
+          </span>
         </div>
-      </section>
+      </div>
 
-      {/* Tunaowahudumia */}
+      {/* Dhamira yetu — walengwa */}
       <section className={s.sectionTight}>
-        <div className={`${s.wrap} ${s.grid2}`}>
-          {WALENGWA.map((w) => (
-            <div key={w.icon} className={s.rowCard}>
-              <span className={s.icBox}>
-                <AppIcon name={w.icon} size={20} />
-              </span>
-              <div>
-                <b>{lang === "en" ? w.en : w.sw}</b>
-                <p>{lang === "en" ? w.enD : w.swD}</p>
+        <div className={s.wrap}>
+          <h2 className={s.secH}>{t.h1}</h2>
+          <div className={s.ul} />
+          <div className={s.grid2}>
+            {WALENGWA.map((w) => (
+              <div key={w.icon} className={s.rowCard}>
+                <span className={s.icBox}>
+                  <AppIcon name={w.icon} size={20} />
+                </span>
+                <div>
+                  <b>{lang === "en" ? w.en : w.sw}</b>
+                  <p>{lang === "en" ? w.enD : w.swD}</p>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
@@ -164,10 +171,11 @@ export default function AboutContent() {
       {/* Timu */}
       <section className={s.section}>
         <div className={s.wrap}>
-          <h2 className={s.h2}>{t.teamTitle}</h2>
-          <p className={s.h2Sub}>{t.teamSub}</p>
+          <h2 className={s.secH}>{t.teamTitle}</h2>
+          <div className={s.ul} />
+          <p className={s.h2Sub} style={{ textAlign: "left", margin: "0 0 22px" }}>{t.teamSub}</p>
 
-          <div className={`${s.grid2} ${s.mt22}`}>
+          <div className={s.grid2}>
             {TIMU.map((m) => (
               <div key={m.jina} className={s.teamCard}>
                 <div className={s.teamTop}>

@@ -1,6 +1,6 @@
 "use client";
 
-// Ukurasa wa Wasiliana Nasi (umma)
+import Link from "next/link";
 import AppIcon from "@/components/app/AppIcon";
 import PublicLayout from "@/components/public/PublicLayout";
 import { usePublicLang } from "@/components/public/PublicLang";
@@ -9,6 +9,9 @@ import s from "@/components/public/public.module.css";
 
 const TXT = {
   sw: {
+    pageTitle: "WASILIANA NASI",
+    crumb: "Nyumbani",
+    crumbPage: "Wasiliana Nasi",
     eyebrow: "Wasiliana Nasi",
     h1: "Tuko Karibu Nawe",
     phone: "Simu",
@@ -20,6 +23,9 @@ const TXT = {
     office: "Ofisi",
   },
   en: {
+    pageTitle: "CONTACT US",
+    crumb: "Home",
+    crumbPage: "Contact Us",
     eyebrow: "Contact Us",
     h1: "We Are Close to You",
     phone: "Phone",
@@ -45,12 +51,14 @@ export default function WasilianaPage() {
 
   return (
     <PublicLayout active="/contact">
-      <section className={s.pageHead}>
-        <div className={s.wrap}>
-          <span className={s.eyebrow}>{t.eyebrow}</span>
-          <h1 className={s.h1}>{t.h1}</h1>
+      <div className={s.ptitle}>
+        <div className={`${s.wrap} ${s.ptitleIn}`}>
+          <span className={s.ptitleL}>{t.pageTitle}</span>
+          <span className={s.crumb}>
+            <Link href="/">{t.crumb}</Link> / <b>{t.crumbPage}</b>
+          </span>
         </div>
-      </section>
+      </div>
 
       <section className={s.sectionTight}>
         <div className={`${s.wrap} ${s.contactGrid}`}>

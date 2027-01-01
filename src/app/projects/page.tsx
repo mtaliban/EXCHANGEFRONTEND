@@ -1,6 +1,6 @@
 "use client";
 
-// Ukurasa wa Miradi Yetu (umma)
+import Link from "next/link";
 import AppIcon from "@/components/app/AppIcon";
 import PublicLayout from "@/components/public/PublicLayout";
 import { usePublicLang } from "@/components/public/PublicLang";
@@ -34,6 +34,9 @@ const TLM_URL = "https://home-haji-downloads-fieldmanagementdockerysy-production
 
 const TXT = {
   sw: {
+    pageTitle: "MIRADI YETU",
+    crumb: "Nyumbani",
+    crumbPage: "Miradi Yetu",
     eyebrow: "Miradi Yetu",
     h1: "Ramani ya Mfumo",
     title: "TLM Tanzania — Jukwaa la Walimu",
@@ -48,6 +51,9 @@ const TXT = {
     btn: "Ingia TLM Tanzania",
   },
   en: {
+    pageTitle: "OUR PROJECTS",
+    crumb: "Home",
+    crumbPage: "Our Projects",
     eyebrow: "Our Projects",
     h1: "System Roadmap",
     title: "TLM Tanzania — Teachers' Platform",
@@ -69,12 +75,14 @@ export default function MiradiPage() {
 
   return (
     <PublicLayout active="/projects">
-      <section className={s.pageHead}>
-        <div className={s.wrap}>
-          <span className={s.eyebrow}>{t.eyebrow}</span>
-          <h1 className={s.h1}>{t.h1}</h1>
+      <div className={s.ptitle}>
+        <div className={`${s.wrap} ${s.ptitleIn}`}>
+          <span className={s.ptitleL}>{t.pageTitle}</span>
+          <span className={s.crumb}>
+            <Link href="/">{t.crumb}</Link> / <b>{t.crumbPage}</b>
+          </span>
         </div>
-      </section>
+      </div>
 
       <section className={s.sectionTight}>
         <div className={s.wrap}>
