@@ -202,6 +202,13 @@
 .ckBlue  { border-color: #90b4e8; background: #ebf4ff; }
 .ckOrange{ border-color: #fbd38d; background: #fffaf0; }
 
+.ckLetter {
+  font-size: 26px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1;
+}
+
 .popTitle {
   font-size: 17px;
   font-weight: 700;

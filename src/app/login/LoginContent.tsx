@@ -243,9 +243,7 @@ export default function LoginContent() {
             {modal.kind === 'notfound' && (
               <>
                 <div className={`${s.ck} ${s.ckBlue}`}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0d4a8b" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
-                    <path d="M12 11v6M12 7.5v.5"/>
-                  </svg>
+                  <span className={s.ckLetter} style={{ color: '#0d4a8b' }}>i</span>
                 </div>
                 <div className={s.popTitle}>Akaunti haipo</div>
                 <div className={s.popBody}>
@@ -263,9 +261,7 @@ export default function LoginContent() {
             {modal.kind === 'network' && (
               <>
                 <div className={`${s.ck} ${s.ckOrange}`}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#dd6b20" strokeWidth="2.8" strokeLinecap="round" aria-hidden="true">
-                    <path d="M12 9v4M12 17v.5"/>
-                  </svg>
+                  <span className={s.ckLetter} style={{ color: '#dd6b20' }}>!</span>
                 </div>
                 <div className={s.popTitle}>Hakuna mtandao</div>
                 <div className={s.popBody}>Angalia muunganisho wako wa intaneti kisha ujaribu tena.</div>
