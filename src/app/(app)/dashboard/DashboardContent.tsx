@@ -137,7 +137,8 @@ useEffect(() => {
   const niKilimo = /kilimo|agric|livestock|mifugo/i.test(user?.category || '');
   const niElimuJuu = ['tcu','nactvet','veta'].includes(user?.category || '');
   const niSekondari = user?.category === 'education' && mySubjects.length > 0;
-  const niMsingi = user?.category === 'education' && mySubjects.length === 0 && (user as any)?.cadre_code !== 'LAB_TECH_SCHOOL';
+  const niLabTech = user?.category === 'education' && (user as any)?.cadre_code === 'LAB_TECH_SCHOOL';
+  const niMsingi = user?.category === 'education' && mySubjects.length === 0 && !niLabTech;
 
   const rows = useMemo(() => {
     const list = [...((board?.candidates as any[]) || [])];
@@ -375,7 +376,7 @@ useEffect(() => {
       <div className={s.statBar} style={{ marginBottom: 14 }}>
         <div className={s.statItem}>
           <div className={s.statNum}>{loading ? '…' : total}</div>
-          <div className={s.statLbl}>{isHealth ? 'Watu wa Afya' : niSekondari ? 'Walimu wa Sekondari' : niMsingi ? 'Walimu wa Msingi' : isElimuJuu ? 'Walimu' : 'Watu'}</div>
+          <div className={s.statLbl}>{isHealth ? 'Watu wa Afya' : niSekondari ? 'Walimu wa Sekondari' : niMsingi ? 'Walimu wa Msingi' : niLabTech ? 'Lab Technicians' : isElimuJuu ? 'Walimu' : 'Watu'}</div>
         </div>
         <div className={s.statItem}>
           <div className={s.statNum} style={{ fontSize: 14 }}>{regionSelName}</div>
@@ -413,8 +414,8 @@ useEffect(() => {
           </div>
         ))}
 
-        {/* 3rd filter: hidden for primary teachers; Masomo segmented (secondary) or Cheo dropdown */}
-        {!niMsingi && <div style={{ marginTop: 10 }}>
+        {/* 3rd filter: hidden for primary/labtech; Masomo segmented (secondary) or Cheo dropdown */}
+        {!niMsingi && !niLabTech && <div style={{ marginTop: 10 }}>
           <div style={{ fontSize: 12.5, fontWeight: 600, color: '#718096', marginBottom: 5 }}>{filterLabels[2]}</div>
           {niSekondari ? (
             <div style={{ display: 'flex', border: '1px solid #B9C6E3', borderRadius: 4, overflow: 'hidden' }}>
