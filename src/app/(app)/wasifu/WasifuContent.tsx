@@ -7,6 +7,28 @@ import s from '../user.module.css';
 
 type Profile = Record<string, any>;
 
+const EDU_LABELS: Record<string, string> = {
+  certificate: 'Cheti', diploma: 'Stashahada', degree: 'Shahada',
+  masters: 'Uzamili', phd: 'Uzamivu (PhD)',
+};
+function fmtEdu(level: string | undefined): string {
+  if (!level) return '—';
+  return EDU_LABELS[level.toLowerCase()] || level;
+}
+
+function getIdara(p: Profile): string {
+  if (p.department_name) return p.department_name;
+  const cat: string = p.category || '';
+  if (cat === 'health') return p.employment_sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI';
+  if (cat === 'education') return 'Elimu';
+  if (cat === 'tcu') return 'TCU';
+  if (cat === 'nactvet') return 'NACTVET';
+  if (cat === 'veta') return 'VETA';
+  if (/kilimo|agric|livestock|mifugo/i.test(cat)) return 'Kilimo/Mifugo';
+  if (/umma|utawala|public_service/i.test(cat)) return 'Watumishi wa Umma';
+  return cat || '—';
+}
+
 function fmtStation(st: any, isWizara: boolean): { mkoa: string; kituo: string } {
   if (!st) return { mkoa: '—', kituo: '—' };
   const mkoa = st.region_name || '—';
@@ -73,14 +95,7 @@ export default function WasifuContent() {
             {(profile.phone_alt || profile.phone_whatsapp) && (
               <tr><td>WhatsApp</td><td>{profile.phone_alt || profile.phone_whatsapp}</td></tr>
             )}
-            <tr>
-              <td>Idara</td>
-              <td>
-                {profile.department_name || profile.category || '—'}
-                {profile.employment_sector === 'wizara_afya' ? ' — Wizara ya Afya' : ''}
-                {profile.employment_sector === 'tamisemi' ? ' — TAMISEMI' : ''}
-              </td>
-            </tr>
+            <tr><td>Idara</td><td>{getIdara(profile)}</td></tr>
             {profile.cadre_display && (
               <tr><td>Kada</td><td>{profile.cadre_display}</td></tr>
             )}
@@ -94,7 +109,7 @@ export default function WasifuContent() {
         <table className={s.kv}>
           <tbody>
             {profile.education_level && (
-              <tr><td>Elimu</td><td>{profile.education_level}</td></tr>
+              <tr><td>Elimu</td><td>{fmtEdu(profile.education_level)}</td></tr>
             )}
             {profile.salary_grade && (
               <tr><td id="ngazi">Ngazi</td><td>{profile.salary_grade}</td></tr>

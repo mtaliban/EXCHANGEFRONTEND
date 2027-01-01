@@ -378,7 +378,7 @@ export default function HaririWasifu() {
               </label>
             </div>
             <div>
-              <p className={s.eLabel}>Simu ya pili <em>(hiari)</em></p>
+              <p className={s.eLabel}>Namba ya WhatsApp <em>(hiari)</em></p>
               <label className={s.input}>
                 <AppIcon name="phone" size={14} />
                 <input type="tel" inputMode="tel" value={simu2} onChange={(e) => setSimu2(e.target.value)} placeholder="07XX XXX XXX" />
@@ -388,6 +388,7 @@ export default function HaririWasifu() {
 
           <p className={s.eLabel}>Idara</p>
           <div className={s.eLocked}>{dept}</div>
+          <p style={{ margin: '4px 0 0', fontSize: 11.5, color: '#718096', fontStyle: 'italic' }}>Idara haiwezi kubadilishwa.</p>
 
           {!isElimuJuu && (
             <>
@@ -494,39 +495,30 @@ export default function HaririWasifu() {
           )}
         </Section>
 
-        <Section title="C. Ninataka Kwenda">
+        <Section title="C. Unakotaka Kwenda">
           {malengo.map((g, i) => (
             <div className={s.eGoal} key={`${g.region_id}-${i}`}>
               <span className={s.eNum}>{i + 1}</span>
               <div className={s.w}>
-                <span>{fmtLengo(g, category)}</span>
+                <b style={{ display: 'block', fontSize: 13.5 }}>{g.region_name}</b>
+                {(g.district_name || g.facility_name) && (
+                  <span style={{ fontSize: 12, color: '#718096' }}>
+                    {g.facility_name || g.district_name}
+                  </span>
+                )}
               </div>
-              <button
-                type="button"
-                className={s.btnOut}
-                onClick={() => {
-                  setGRegion(String(g.region_id));
-                  if (isWizara) { setGFacilityId(g.facility_id || null); }
-                  else { setGDistrict(g.district_id ? String(g.district_id) : ''); }
-                  setGInstitution(g.facility_name || g.institution_name || null);
-                  setGInstitutionCode(g.facility_id || null);
-                  setMalengo((x) => x.filter((_, j) => j !== i));
-                }}
-              >
-                <AppIcon name="edit" size={13} /> Badilisha
-              </button>
               <button
                 type="button"
                 className={s.eRemove}
                 onClick={() => setMalengo((x) => x.filter((_, j) => j !== i))}
               >
-                <AppIcon name="x" size={13} /> Ondoa
+                Ondoa
               </button>
             </div>
           ))}
 
           <div className={s.eAdd}>
-            <p className={s.eAddTitle}>Ongeza eneo</p>
+            <p className={s.eAddTitle}>+ Ongeza mkoa mwingine</p>
             <InlineDropdown
               icon="map" value={gRegion} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
               onChange={(v) => { setGRegion(v); setGDistrict(''); setGFacilityId(null); setGInstitution(null); setGInstitutionCode(null); }}
@@ -576,7 +568,7 @@ export default function HaririWasifu() {
           </div>
         </Section>
 
-        <Section title="D. Taarifa za Kitaaluma">
+        <Section title="D. Taaluma">
           <p className={s.eLabel}>Miaka ya Kazi</p>
           <div className={s.eSeg}>
             {([1, 2, 3] as const).map((y) => (
@@ -681,8 +673,8 @@ export default function HaririWasifu() {
           <p className={s.eLabel}>Hali ya Kubadilishana {savingMatch && <em style={{ fontSize: 10, color: '#6b7280' }}>inaweka...</em>}</p>
           <div className={s.eSeg}>
             {[
-              { v: "amepata" as const, l: "✓ Amepata" },
-              { v: "hajapata" as const, l: "✗ Hajapata" },
+              { v: "hajapata" as const, l: "Hajapata" },
+              { v: "amepata" as const, l: "Amepata" },
             ].map(({ v, l }) => (
               <button type="button" key={v} className={cx(hasMatch === v && s.eSegOn)}
                 disabled={savingMatch}
@@ -696,7 +688,7 @@ export default function HaririWasifu() {
             Ghairi
           </button>
           <button type="submit" className={cx(s.pEdit, s.pSaveSolid)} disabled={saving}>
-            {saving ? "Inahifadhi..." : "Hifadhi Mabadiliko"}
+            {saving ? "Inahifadhi..." : "Hifadhi"}
           </button>
         </div>
       </form>

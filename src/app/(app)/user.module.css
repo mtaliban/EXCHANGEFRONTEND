@@ -120,7 +120,7 @@
 .matchHdr { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #edf0f3; flex-wrap: wrap; }
 .matchAvatar { width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 2px solid #0d4a8b; color: #0d4a8b; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .matchName { font-weight: 700; font-size: 16px; color: #1a202c; }
-.matchSub  { font-size: 12.5px; color: #4a5568; margin-top: 2px; }
+.matchSub  { font-size: 12.5px; color: #4a5568; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .matchSubBlue { color: #0d4a8b; font-weight: 600; }
 .matchActions { display: flex; gap: 8px; }
 .matchHdrRight { margin-left: auto; }
@@ -129,21 +129,21 @@
 .matchFlow { border: 1px solid #dfe3e8; border-radius: 4px; padding: 8px 12px; flex: 1; }
 .matchFlowRow { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
 .flowDot  { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
-.flowGrey  { background: #718096; }
+.flowGrey  { background: #fff; border: 2px solid #9CA3AF; }
 .flowBlue  { background: #0d4a8b; }
-.flowGreen { background: #38a169; }
+.flowGreen { background: #fff; border: 2px solid #38a169; }
 .flowLine  { width: 1px; border-left: 1.5px dashed #dfe3e8; height: 10px; margin: 1px 4px; flex-shrink: 0; }
 .flowText  { font-size: 12.5px; color: #2d3748; line-height: 1.4; }
 
 /* Score ring (replaces static circle — SVG ring animates to pct%) */
-.scoreRing { position: relative; width: 56px; height: 56px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.scoreRing { position: relative; width: 68px; height: 68px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .scoreRing svg { position: absolute; inset: 0; }
-.scoreNum { font-size: 15px; font-weight: 800; color: #0d4a8b; line-height: 1; position: relative; z-index: 1; }
+.scoreNum { font-size: 17px; font-weight: 800; color: #0d4a8b; line-height: 1; position: relative; z-index: 1; }
 .scoreNumMed { color: #90b4e8; }
 .scoreNumLow { color: #a0aec0; }
-.scoreLabel { font-size: 7px; font-weight: 700; letter-spacing: 0.3px; color: #718096; position: relative; z-index: 1; }
+.scoreLabel { font-size: 7.5px; font-weight: 700; letter-spacing: 0.3px; color: #718096; position: relative; z-index: 1; margin-top: 1px; }
 
-.matchBody { padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; }
+.matchBody { padding: 10px 12px; }
 .matchFooter { padding: 8px 12px 12px; border-top: 1px solid #edf0f3; }
 .matchMeta { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; }
 

@@ -22,7 +22,7 @@ import { CONTACT } from '@/lib/contact';
 import { useSautiMechi } from '@/lib/useSautiMechi';
 import s from '../user.module.css';
 
-const YEARS_LABELS: Record<string, string> = { '1': 'Mwaka 1', '2': 'Miaka 2', '3': 'Miaka 3+' };
+const YEARS_LABELS: Record<string, string> = { '1': '1', '2': '2', '3': '3+' };
 
 /* Animated counter — loops on same 4s cycle as wobble */
 function useCount(pct: number) {
@@ -49,7 +49,7 @@ function useCount(pct: number) {
 /* SVG progress ring with animated count */
 function MatchScoreRing({ pct, pctHigh, pctMed }: { pct: number; pctHigh: boolean; pctMed: boolean }) {
   const n = useCount(pct);
-  const size = 56, stroke = 3.5, r = (size - stroke) / 2 - 1, C = 2 * Math.PI * r, c = size / 2;
+  const size = 68, stroke = 4, r = (size - stroke) / 2 - 1, C = 2 * Math.PI * r, c = size / 2;
   const color = pctHigh ? '#0d4a8b' : pctMed ? '#90b4e8' : '#cbd5e0';
   return (
     <div className={s.scoreRing}>
@@ -101,12 +101,12 @@ function getIdara(c: any): string {
   if (c.department_name) return c.department_name;
   const cat: string = c.category || '';
   if (cat === 'health') {
-    return c.employment_sector === 'wizara_afya' ? 'Afya Wizara ya Afya' : 'Afya TAMISEMI';
+    return c.employment_sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI';
   }
   if (cat === 'education') return 'Elimu';
-  if (cat === 'tcu') return 'Elimu Juu (TCU)';
-  if (cat === 'nactvet') return 'Elimu Juu (NACTVET)';
-  if (cat === 'veta') return 'Elimu Juu (VETA)';
+  if (cat === 'tcu') return 'TCU';
+  if (cat === 'nactvet') return 'NACTVET';
+  if (cat === 'veta') return 'VETA';
   if (/kilimo|agric|livestock|mifugo/i.test(cat)) return 'Kilimo/Mifugo';
   if (/umma|utawala|public_service/i.test(cat)) return 'Watumishi wa Umma';
   return cat || '—';
@@ -115,14 +115,14 @@ function getIdara(c: any): string {
 function fmtStation(st: any, isWizara: boolean): string {
   if (!st) return '—';
   if (isWizara) return [st.region_name, st.facility_name].filter(Boolean).join(' — ') || st.region_name || '—';
-  return [st.region_name, st.district_name].filter(Boolean).join(' — ') || st.region_name || '—';
+  return [st.region_name, st.district_name].filter(Boolean).join(', ') || st.region_name || '—';
 }
 
 function fmtDests(dests: any[], isWizara: boolean): string {
   if (!dests?.length) return '—';
   return dests.slice(0, 2).map((d: any) => {
     if (isWizara) return [d.region_name, d.facility_name].filter(Boolean).join(' — ');
-    return [d.region_name, d.district_name].filter(Boolean).join(' — ');
+    return [d.region_name, d.district_name].filter(Boolean).join(', ');
   }).join('; ') + (dests.length > 2 ? ` +${dests.length - 2}` : '');
 }
 
@@ -152,6 +152,8 @@ export default function DashboardContent() {
   const [sheetQuery, setSheetQuery] = useState('');
   const [sheetToast, setSheetToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const CARDS_PER_PAGE = 5;
 
   const { messages } = useLiveEvents([
     'match.found', 'user.registered', 'user.profile_updated',
@@ -338,6 +340,12 @@ useEffect(() => {
     }
     return r;
   }, [rows, cadreFilter, niSekondari, subjectFilter, mySubjects]);
+
+  // Reset to page 1 whenever filters change
+  useEffect(() => { setCurrentPage(1); }, [filteredRows]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / CARDS_PER_PAGE));
+  const pageRows = filteredRows.slice((currentPage - 1) * CARDS_PER_PAGE, currentPage * CARDS_PER_PAGE);
 
   const total = board?.total ?? rows.length;
   const requirePayment = !!(user as any)?.require_payment_for_contact;
@@ -582,7 +590,7 @@ useEffect(() => {
           <p className={s.emptyBody}>Jaribu kubadilisha vichujio au subiri watu wengine wajisajili.</p>
         </div>
       ) : (
-        filteredRows.map(({ c, m }) => {
+        pageRows.map(({ c, m }) => {
           const initials = getInitial(c.full_name);
           const pct = m?.pct ?? 0;
           const pctHigh = pct >= 90;
@@ -601,7 +609,7 @@ useEffect(() => {
                   <div className={s.matchName}>{c.full_name}</div>
                   <div className={s.matchSub}>
                     <span className={s.matchSubBlue}>{getIdara(c)}</span>
-                    {c.cadre_display ? <span style={{ color: '#4a5568' }}>{` • ${c.cadre_display}${c.cadre_code ? ` · ${c.cadre_code}` : ''}`}</span> : ''}
+                    {c.cadre_display ? <span style={{ color: '#4a5568' }}>{` • ${c.cadre_display.replace(/\s*\([^)]*\)\s*$/, '')}${c.cadre_code ? ` · ${c.cadre_code}` : ''}`}</span> : ''}
                   </div>
                 </div>
                 <div className={s.matchHdrRight}>
@@ -611,58 +619,59 @@ useEffect(() => {
                 </div>
               </div>
 
-              {/* Body: flow + score */}
+              {/* Body: flow + score — ring is inside the flow box */}
               <div className={s.matchBody}>
-                <div className={`${s.matchFlow}${pctHigh ? ' ' + s.matchFlowWaka : ''}`}>
-                  {/* KUTOKA */}
-                  <div className={s.matchFlowRow}>
-                    <span className={`${s.flowDot} ${s.flowGrey}`} />
-                    <div>
-                      <span className={s.lb2}>KUTOKA</span>
-                      <span className={s.flowText}>{fmtStation(c.current_station, isWizara)}</span>
-                    </div>
-                  </div>
-                  <div style={{ borderLeft: '1.5px dashed #dfe3e8', height: 10, marginLeft: 4 }} />
-
-                  {/* ANATAKA — show destination matching user's mkoa */}
-                  <div className={s.matchFlowRow}>
-                    <span className={`${s.flowDot} ${s.flowBlue}`} />
-                    <div>
-                      <span className={s.lb2} style={{ color: '#0d4a8b' }}>ANATAKA</span>
-                      <span className={s.flowText}>
-                        {myDest
-                          ? isWizara
-                            ? [myDest.region_name, myDest.facility_name].filter(Boolean).join(' — ')
-                            : [myDest.region_name, myDest.district_name].filter(Boolean).join(' — ')
-                          : fmtDests(cdests, isWizara)}
-                      </span>
-                    </div>
-                  </div>
-                  {myDest && (
-                    <>
-                      <div style={{ borderLeft: '1.5px dashed #dfe3e8', height: 10, marginLeft: 4 }} />
-                      <div className={s.matchFlowRow}>
-                        <span className={`${s.flowDot} ${s.flowGreen}`} />
-                        <div>
-                          <span className={s.lb2}>ANAKUJA</span>
-                          <span className={s.flowText}>{myDest.region_name || myRegionName}</span>
-                        </div>
+                <div className={`${s.matchFlow}${pctHigh ? ' ' + s.matchFlowWaka : ''}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                  {/* Left: KUTOKA/ANATAKA/ANAKUJA */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className={s.matchFlowRow}>
+                      <span className={`${s.flowDot} ${s.flowGrey}`} />
+                      <div>
+                        <span className={s.lb2}>KUTOKA</span>
+                        <span className={s.flowText}>{fmtStation(c.current_station, isWizara)}</span>
                       </div>
-                    </>
-                  )}
-                  {(c.subjects || []).length > 0 && (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
-                      {(c.subjects as string[]).map((sub: string) => (
-                        <span key={sub} style={{ border: '1.5px solid #0d4a8b', borderRadius: 3, padding: '2px 8px', fontSize: 11.5, color: '#0d4a8b', fontWeight: 600, background: '#eef4fd' }}>
-                          {sub}
-                        </span>
-                      ))}
                     </div>
-                  )}
-                </div>
+                    <div style={{ borderLeft: '1.5px dashed #dfe3e8', height: 10, marginLeft: 4 }} />
 
-                {/* Score ring — hidden when no match data */}
-                {m !== null && <MatchScoreRing pct={pct} pctHigh={pctHigh} pctMed={pctMed} />}
+                    <div className={s.matchFlowRow}>
+                      <span className={`${s.flowDot} ${s.flowBlue}`} />
+                      <div>
+                        <span className={s.lb2} style={{ color: '#0d4a8b' }}>ANATAKA</span>
+                        <span className={s.flowText}>
+                          {myDest
+                            ? isWizara
+                              ? [myDest.region_name, myDest.facility_name].filter(Boolean).join(' — ')
+                              : [myDest.region_name, myDest.district_name].filter(Boolean).join(', ')
+                            : fmtDests(cdests, isWizara)}
+                        </span>
+                      </div>
+                    </div>
+                    {myDest && (
+                      <>
+                        <div style={{ borderLeft: '1.5px dashed #dfe3e8', height: 10, marginLeft: 4 }} />
+                        <div className={s.matchFlowRow}>
+                          <span className={`${s.flowDot} ${s.flowGreen}`} />
+                          <div>
+                            <span className={s.lb2}>ANAKUJA</span>
+                            <span className={s.flowText}>{myDest.region_name || myRegionName}</span>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                    {(c.subjects || []).length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
+                        {(c.subjects as string[]).map((sub: string) => (
+                          <span key={sub} style={{ border: '1.5px solid #0d4a8b', borderRadius: 3, padding: '2px 8px', fontSize: 11.5, color: '#0d4a8b', fontWeight: 600, background: '#eef4fd' }}>
+                            {sub}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Right: Score ring — ndani ya flow box, imefichwa wakati hakuna mechi */}
+                  {m !== null && <MatchScoreRing pct={pct} pctHigh={pctHigh} pctMed={pctMed} />}
+                </div>
               </div>
 
               {/* Footer */}
@@ -725,6 +734,29 @@ useEffect(() => {
             </MatchCardWrap>
           );
         })
+      )}
+
+      {/* Pagination */}
+      {filteredRows.length > CARDS_PER_PAGE && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '14px 0 4px', gap: 8 }}>
+          <button
+            onClick={() => { setCurrentPage(p => p - 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            disabled={currentPage <= 1}
+            style={{ height: 36, padding: '0 16px', border: '1.5px solid #B9C6E3', borderRadius: 4, background: '#fff', fontSize: 13.5, fontWeight: 700, color: currentPage <= 1 ? '#B9C6E3' : '#0d4a8b', cursor: currentPage <= 1 ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit' }}
+          >
+            ← Iliyopita
+          </button>
+          <span style={{ fontSize: 13, color: '#718096', fontWeight: 500 }}>
+            Ukurasa <b style={{ color: '#1a202c' }}>{currentPage}</b> / {totalPages}
+          </span>
+          <button
+            onClick={() => { setCurrentPage(p => p + 1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            disabled={currentPage >= totalPages}
+            style={{ height: 36, padding: '0 16px', border: '1.5px solid #B9C6E3', borderRadius: 4, background: currentPage >= totalPages ? '#fff' : '#0d4a8b', fontSize: 13.5, fontWeight: 700, color: currentPage >= totalPages ? '#B9C6E3' : '#fff', cursor: currentPage >= totalPages ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontFamily: 'inherit' }}
+          >
+            Inayofuata →
+          </button>
+        </div>
       )}
 
       {/* Bottom Sheet Filter */}

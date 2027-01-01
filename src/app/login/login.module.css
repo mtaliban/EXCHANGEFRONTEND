@@ -11,6 +11,7 @@
 /* ── Page shell ── */
 .shell {
   min-height: 100vh;
+  min-height: 100svh; /* keyboard haifanyii footer ijuke juu */
   display: flex;
   flex-direction: column;
   background: #f5f6f8;
