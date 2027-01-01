@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import {
   getBoard, getMe, getRegions, logContact, bustGetCache,
@@ -36,7 +36,7 @@ function fmtDests(dests: any[], isWizara: boolean): string {
   }).join('; ') + (dests.length > 2 ? ` +${dests.length - 2}` : '');
 }
 
-type PayModal = { kind: 'changia'; name: string; userId: string } | { kind: 'amepata' };
+type PayModal = { kind: 'changia'; name: string; userId: string; verb: string } | { kind: 'amepata' };
 
 export default function DashboardContent() {
   const { user } = useAuth();
@@ -55,6 +55,12 @@ export default function DashboardContent() {
   const [board, setBoard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<PayModal | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetVisible, setSheetVisible] = useState(false);
+  const [sheetIdx, setSheetIdx] = useState(0);
+  const [sheetQuery, setSheetQuery] = useState('');
+  const [sheetToast, setSheetToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { messages } = useLiveEvents([
     'match.found', 'user.registered', 'user.profile_updated',
@@ -116,6 +122,11 @@ useEffect(() => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages.length, loadBoard]);
+
+  useEffect(() => {
+    document.body.style.overflow = sheetOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [sheetOpen]);
 
   const mySubjects = useMemo(() => (user?.subjects || []) as string[], [user?.subjects]);
   const myRegionName = myStation.region_name || '';
@@ -203,6 +214,21 @@ useEffect(() => {
     return opts.sort((a, b) => a.label.localeCompare(b.label));
   }, [board]);
 
+  const sheetItems = useMemo(() => {
+    if (sheetIdx === 0) return [
+      { value: '', label: 'Mikoa yote', sub: '' },
+      ...regions.map(r => ({ value: String(r.id), label: r.name, sub: '' })),
+    ];
+    if (sheetIdx === 1) return [
+      { value: '', label: isWizara ? 'Hospitali zote' : 'Wilaya zote', sub: '' },
+      ...subOpts.map(o => ({ value: o.value, label: o.label, sub: '' })),
+    ];
+    return [
+      { value: '', label: 'Vyote', sub: '' },
+      ...cadreOpts.map(o => ({ value: o.code, label: o.label, sub: o.code })),
+    ];
+  }, [sheetIdx, regions, subOpts, cadreOpts, isWizara]);
+
   const filteredRows = useMemo(() =>
     cadreFilter ? rows.filter(({ c }) => c.cadre_code === cadreFilter) : rows,
   [rows, cadreFilter]);
@@ -214,7 +240,8 @@ useEffect(() => {
 
   function handleContact(cand: any, type: 'call' | 'sms' | 'wa') {
     if (requirePayment && !hasPaid) {
-      setModal({ kind: 'changia', name: cand.full_name, userId: cand.user_id });
+      const verbs: Record<string, string> = { call: 'umpigie', sms: 'umtumie SMS', wa: 'umwandikie WhatsApp' };
+      setModal({ kind: 'changia', name: cand.full_name, userId: cand.user_id, verb: verbs[type] || 'umpigie' });
       return;
     }
     const phone = cand.phone_primary || '';
@@ -224,12 +251,54 @@ useEffect(() => {
     else window.open(`https://wa.me/${phone.replace(/^0/, '255')}`, '_blank');
   }
 
+  function openSheet(idx: number) {
+    if (idx === 1 && !regionSel) return;
+    setSheetIdx(idx);
+    setSheetQuery('');
+    setSheetOpen(true);
+    requestAnimationFrame(() => requestAnimationFrame(() => setSheetVisible(true)));
+  }
+  function closeSheet() {
+    setSheetVisible(false);
+    setTimeout(() => setSheetOpen(false), 260);
+  }
+  function pickSheetItem(value: string, label: string) {
+    const isDeselect = value !== '' && value === currentSheetVal;
+    const newVal = isDeselect ? '' : value;
+    const display = isDeselect ? ['Mikoa yote', isWizara ? 'Hospitali zote' : 'Wilaya zote', 'Vyote'][sheetIdx] : label;
+    if (sheetIdx === 0) { setRegionSel(newVal); setSubSel(''); }
+    else if (sheetIdx === 1) setSubSel(newVal);
+    else setCadreFilter(newVal);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setSheetToast(display);
+    toastTimer.current = setTimeout(() => { setSheetToast(null); closeSheet(); }, 900);
+  }
+  function clearFilters() { setRegionSel(''); setSubSel(''); setCadreFilter(''); }
+
   const regionSelName = regions.find(r => String(r.id) === regionSel)?.name || 'Mikoa yote';
   const myKituo = isWizara
     ? myStation.facility_name || myStation.region_name || '—'
     : myStation.district_name || myStation.region_name || '—';
   const myMkoa = myStation.region_name || '—';
   const malipoHali = (user as any)?.is_verified ? 'amelipa' : 'haujalipa';
+
+  const filterLabels = ['Mkoa wanakotoka', isWizara ? 'Hospitali wanakotoka' : 'Wilaya wanakotoka', 'Cheo'];
+  const filterDisplays = [
+    regionSel ? (regions.find(r => String(r.id) === regionSel)?.name ?? 'Mikoa yote') : 'Mikoa yote',
+    !regionSel ? 'Chagua mkoa kwanza' : subSel ? (subOpts.find(o => o.value === subSel)?.label ?? (isWizara ? 'Hospitali zote' : 'Wilaya zote')) : (isWizara ? 'Hospitali zote' : 'Wilaya zote'),
+    cadreFilter ? (cadreOpts.find(o => o.code === cadreFilter)?.label ?? 'Vyote') : 'Vyote',
+  ];
+  const filterDisabled = [false, !regionSel, false];
+  const hasActiveFilter = !!regionSel || !!cadreFilter;
+  const currentSheetVal = sheetIdx === 0 ? regionSel : sheetIdx === 1 ? subSel : cadreFilter;
+  const filteredSheetItems = sheetQuery.trim()
+    ? sheetItems.filter(item =>
+        item.label.toLowerCase().includes(sheetQuery.toLowerCase()) ||
+        item.sub.toLowerCase().includes(sheetQuery.toLowerCase())
+      )
+    : sheetItems;
+  const sheetPlaceholders = ['Tafuta mkoa', isWizara ? 'Tafuta hospitali' : 'Tafuta wilaya', 'Tafuta cheo au kifupi, mf. CO'];
+  const sheetColNames = ['Mkoa', isWizara ? 'Hospitali' : 'Wilaya', 'Cheo'];
 
   return (
     <div className={s.wrap}>
@@ -296,41 +365,37 @@ useEffect(() => {
       </div>
 
       {/* Filters */}
-      <div className={s.filterRow}>
-        <div className={s.filterItem}>
-          <span className={s.filterLbl}>Mkoa wanakotoka</span>
-          <select
-            className={s.select}
-            value={regionSel}
-            onChange={e => { setRegionSel(e.target.value); setSubSel(''); }}
-          >
-            <option value="">Mikoa yote</option>
-            {regions.map(r => <option key={r.id} value={String(r.id)}>{r.name}</option>)}
-          </select>
-        </div>
-        <div className={s.filterItem}>
-          <span className={s.filterLbl}>{isWizara ? 'Hospitali wanakotoka' : 'Wilaya wanakotoka'}</span>
-          <select
-            className={`${s.select}${!regionSel ? ' ' + s.selectDs : ''}`}
-            value={subSel}
-            onChange={e => setSubSel(e.target.value)}
-            disabled={!regionSel}
-          >
-            <option value="">{!regionSel ? 'Chagua mkoa kwanza' : isWizara ? 'Hospitali: Zote' : 'Wilaya: Zote'}</option>
-            {subOpts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        </div>
-        <div className={s.filterItem}>
-          <span className={s.filterLbl}>Cheo</span>
-          <select
-            className={s.select}
-            value={cadreFilter}
-            onChange={e => setCadreFilter(e.target.value)}
-          >
-            <option value="">Vyote</option>
-            {cadreOpts.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}
-          </select>
-        </div>
+      <div style={{ marginBottom: 14 }}>
+        {filterLabels.map((label, idx) => (
+          <div key={idx} style={{ marginTop: idx === 0 ? 0 : 10 }}>
+            <div style={{ fontSize: 12.5, fontWeight: 600, color: '#718096', marginBottom: 5 }}>{label}</div>
+            <div
+              role="button"
+              tabIndex={filterDisabled[idx] ? -1 : 0}
+              onClick={() => openSheet(idx)}
+              style={{
+                minHeight: 42, border: '1px solid #B9C6E3', borderRadius: 4,
+                display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px',
+                fontSize: 14, cursor: filterDisabled[idx] ? 'default' : 'pointer',
+                background: filterDisabled[idx] ? '#F2F4F7' : '#fff',
+                color: filterDisabled[idx] ? '#a0aec0' : '#1a202c',
+                userSelect: 'none' as const, lineHeight: 1.35,
+              }}
+            >
+              <span style={{ flex: 1 }}>{filterDisplays[idx]}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={filterDisabled[idx] ? '#a0aec0' : '#718096'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </div>
+          </div>
+        ))}
+        {hasActiveFilter && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+            <span onClick={clearFilters} style={{ fontSize: 13, fontWeight: 700, color: '#c53030', cursor: 'pointer' }}>
+              Ondoa vichujio
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Match cards */}
@@ -480,20 +545,130 @@ useEffect(() => {
         })
       )}
 
+      {/* Bottom Sheet Filter */}
+      {sheetOpen && (
+        <>
+          <div
+            onClick={closeSheet}
+            style={{
+              position: 'fixed', inset: 0, background: 'rgba(40,44,52,.45)', zIndex: 200,
+              transition: 'opacity .25s', opacity: sheetVisible ? 1 : 0,
+            }}
+          />
+          <div
+            style={{
+              position: 'fixed', left: 0, right: 0, bottom: 0, height: '86vh',
+              background: '#fff', borderRadius: '4px 4px 0 0',
+              display: 'flex', flexDirection: 'column',
+              transform: sheetVisible ? 'translateY(0)' : 'translateY(100%)',
+              transition: 'transform .25s ease',
+              zIndex: 201,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px 10px', borderBottom: '1px solid #D6DEEE', flexShrink: 0 }}>
+              <div>
+                <div style={{ fontSize: 17, fontWeight: 700, color: '#1a202c' }}>{filterLabels[sheetIdx]}</div>
+                <div style={{ fontSize: 12.5, color: '#718096', marginTop: 2 }}>
+                  {sheetItems.length - 1} {sheetIdx === 0 ? 'mikoa' : sheetIdx === 1 ? (isWizara ? 'hospitali' : 'wilaya') : 'vyeo'}
+                </div>
+              </div>
+              <button onClick={closeSheet} style={{ height: 30, padding: '0 12px', border: '1px solid #B9C6E3', borderRadius: 4, fontSize: 13, fontWeight: 700, color: '#0d4a8b', background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}>Funga</button>
+            </div>
+            <div style={{ padding: '10px 16px', flexShrink: 0 }}>
+              <div style={{ height: 40, border: '1px solid #B9C6E3', borderRadius: 4, display: 'flex', alignItems: 'center', gap: 8, padding: '0 10px' }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#718096" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                  <circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/>
+                </svg>
+                <input
+                  value={sheetQuery}
+                  onChange={e => setSheetQuery(e.target.value)}
+                  placeholder={sheetPlaceholders[sheetIdx]}
+                  style={{ flex: 1, border: 0, outline: 0, fontSize: 14, fontFamily: 'inherit', color: '#1a202c' }}
+                />
+              </div>
+            </div>
+            <div style={{ flex: 1, overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 16px 16px' }}>
+              {filteredSheetItems.length === 0 ? (
+                <div style={{ padding: '22px 12px', textAlign: 'center', color: '#718096', fontSize: 13.5 }}>
+                  Hakuna kinacholingana na &quot;{sheetQuery}&quot;
+                </div>
+              ) : (
+                <table style={{ width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: 14 }}>
+                  <colgroup><col style={{ width: 40 }} /><col /><col style={{ width: 106 }} /></colgroup>
+                  <thead>
+                    <tr>
+                      <th style={{ position: 'sticky', top: 0, zIndex: 1, border: '1px solid #D6DEEE', padding: '10px 8px', background: '#F4F6F9', fontSize: 12.5, fontWeight: 700, textAlign: 'center', color: '#1a202c' }}>Na.</th>
+                      <th style={{ position: 'sticky', top: 0, zIndex: 1, border: '1px solid #D6DEEE', padding: '10px 8px 10px 12px', background: '#F4F6F9', fontSize: 12.5, fontWeight: 700, textAlign: 'left', color: '#1a202c' }}>{sheetColNames[sheetIdx]}</th>
+                      <th style={{ position: 'sticky', top: 0, zIndex: 1, border: '1px solid #D6DEEE', background: '#F4F6F9' }} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredSheetItems.map((item, k) => {
+                      const sel = item.value === currentSheetVal || (item.value === '' && !currentSheetVal);
+                      return (
+                        <tr key={item.value || '_all'}>
+                          <td style={{ border: '1px solid #D6DEEE', verticalAlign: 'middle', textAlign: 'center', padding: '9px 0', fontWeight: sel ? 800 : 700, color: sel ? '#0d4a8b' : '#1a202c' }}>{k + 1}</td>
+                          <td style={{ border: '1px solid #D6DEEE', verticalAlign: 'middle', padding: '9px 12px' }}>
+                            <div style={{ fontSize: 14.5, fontWeight: sel ? 800 : 600, color: sel ? '#0d4a8b' : '#1a202c', lineHeight: 1.35 }}>{item.label}</div>
+                            {item.sub && <div style={{ fontSize: 12.5, fontWeight: 800, color: '#1a202c', marginTop: 2 }}>{item.sub}</div>}
+                          </td>
+                          <td style={{ border: '1px solid #D6DEEE', verticalAlign: 'middle', textAlign: 'center', padding: '7px 4px' }}>
+                            <button
+                              onClick={() => pickSheetItem(item.value, item.label)}
+                              style={{ width: 96, height: 30, fontSize: 12, border: '1px solid #B9C6E3', borderRadius: 4, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#0d4a8b', fontWeight: sel ? 800 : 700, background: '#fff', cursor: 'pointer', fontFamily: 'inherit' }}
+                            >
+                              {sel ? 'Chaguliwa' : 'Chagua'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+          {sheetToast !== null && (
+            <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(40,44,52,.35)', zIndex: 202 }}>
+              <div style={{ width: 260, background: '#fff', borderRadius: 4, padding: '22px 18px 24px', textAlign: 'center' }}>
+                <div style={{ width: 64, height: 64, margin: '0 auto', borderRadius: '50%', border: '4px solid #9CC3F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#3B82C4" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m5 12.5 4.5 4.5L19 7.5"/>
+                  </svg>
+                </div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: '#4A4F57', marginTop: 12 }}>Imechaguliwa</div>
+                <div style={{ fontSize: 14.5, color: '#6B7280', marginTop: 6 }}>{sheetToast}</div>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
       {/* Modals */}
       {modal && (
         <div className={s.overlay} onClick={() => setModal(null)}>
           <div className={s.pop} onClick={e => e.stopPropagation()}>
             {modal.kind === 'changia' && (
               <>
-                <div className={`${s.ck} ${s.ckBlue}`}>
-                  <em className={s.ckLetter}>i</em>
+                <div style={{ width: 84, height: 84, margin: '0 auto', borderRadius: '50%', border: '4px solid #9CC3F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ fontFamily: 'Georgia,serif', fontSize: 50, fontWeight: 700, color: '#5A9BE6', lineHeight: 1 }}>i</span>
                 </div>
                 <p className={s.popTitle}>Changia upate namba</p>
                 <p className={s.popBody}>
-                  Ili umpigie <strong>{modal.name}</strong> na wengine wote, changia TZS 2,500.
-                  Unachangia mara moja tu.
+                  Ili <strong>{modal.verb}</strong> <strong>{modal.name}</strong>, changia TZS 2,500 kwa namba hii:
                 </p>
+                <table style={{ width: '100%', borderCollapse: 'collapse', margin: '14px 0', fontSize: 14, textAlign: 'left' }}>
+                  <tbody>
+                    <tr>
+                      <td style={{ border: '1px solid #dfe3e8', padding: '9px 10px', background: '#f7f8fa', color: '#718096', width: 84 }}>Namba</td>
+                      <td style={{ border: '1px solid #dfe3e8', padding: '9px 10px', fontWeight: 800, fontSize: 16, color: '#1a202c' }}>{CONTACT.simuLabel}</td>
+                    </tr>
+                    <tr>
+                      <td style={{ border: '1px solid #dfe3e8', padding: '9px 10px', background: '#f7f8fa', color: '#718096' }}>Jina</td>
+                      <td style={{ border: '1px solid #dfe3e8', padding: '9px 10px', fontWeight: 700, color: '#1a202c' }}>Hamisi Selemani Hamisi</td>
+                    </tr>
+                  </tbody>
+                </table>
                 <div className={s.popBtns}>
                   <button type="button" className={`${s.popBtn} ${s.popBtnOut}`} onClick={() => setModal(null)}>Ghairi</button>
                   <Link href="/changia" className={`${s.popBtn} ${s.popBtnBlue}`} onClick={() => setModal(null)}>Changia</Link>

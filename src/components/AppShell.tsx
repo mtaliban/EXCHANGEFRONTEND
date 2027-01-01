@@ -18,32 +18,38 @@ import {
 } from 'lucide-react';
 
 // Bottom nav icons matching design spec exactly (SVG paths from design files)
-function NavIcDashibodi({ size = 20 }: { size?: number; strokeWidth?: number }) {
+function NavIcDashibodi({ size = 20, strokeWidth = 1.7 }: { size?: number; strokeWidth?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
-      <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1"/>
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1"/>
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1"/>
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1"/>
     </svg>
   );
 }
-function NavIcChangia({ size = 20 }: { size?: number; strokeWidth?: number }) {
+function NavIcChangia({ size = 20, strokeWidth = 1.7 }: { size?: number; strokeWidth?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2.5" y="6" width="19" height="12" rx="2"/>
+      <circle cx="12" cy="12" r="2.5"/>
+      <path d="M6 9.5v5M18 9.5v5"/>
     </svg>
   );
 }
-function NavIcMaoni({ size = 20 }: { size?: number; strokeWidth?: number }) {
+function NavIcMaoni({ size = 20, strokeWidth = 1.7 }: { size?: number; strokeWidth?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 9a2 2 0 0 1-2 2H6l-3 3V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2z"/>
+      <path d="M18 9h1a2 2 0 0 1 2 2v10l-3-3h-6a2 2 0 0 1-2-2v-1"/>
     </svg>
   );
 }
-function NavIcWasifu({ size = 20 }: { size?: number; strokeWidth?: number }) {
+function NavIcWasifu({ size = 20, strokeWidth = 1.7 }: { size?: number; strokeWidth?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="3.8"/>
+      <path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
     </svg>
   );
 }
@@ -424,20 +430,23 @@ function MobileBottomNav({ pathname, isAdmin }: { pathname: string | null; isAdm
               key={l.href}
               href={l.href}
               className={clsx(
-                'flex-1 flex flex-col items-center justify-center gap-0 py-1 min-h-[52px] transition-all duration-200 active:scale-95',
+                'flex-1 flex flex-col items-center justify-center gap-0 pt-1 pb-2.5 min-h-[52px] transition-all duration-200 active:scale-95',
                 active ? 'text-[#0d4a8b]' : 'text-[#718096]'
               )}
+              style={{
+                borderTop: active ? '2px solid #0d4a8b' : '2px solid transparent',
+                marginTop: -1,
+              }}
             >
               <div className="relative">
-                <l.icon size={20} strokeWidth={active ? 2.4 : 2} />
+                <l.icon size={20} strokeWidth={active ? 2.1 : 1.7} />
                 {(routeCounts[l.href] || 0) > 0 && (
                   <span className="absolute -top-1 -right-1.5 w-4 h-4 rounded-full bg-[#c53030] text-white text-[8px] font-bold flex items-center justify-center">
                     {routeCounts[l.href] > 9 ? '9+' : routeCounts[l.href]}
                   </span>
                 )}
               </div>
-              <span className={clsx('text-[9px] font-semibold leading-tight text-center truncate w-full max-w-full px-0.5 mt-0.5', active && 'font-bold')}>{l.label}</span>
-              {active && <span className="w-1 h-1 rounded-full bg-[#0d4a8b] mt-0.5" />}
+              <span className="text-[9px] leading-tight text-center truncate w-full max-w-full px-0.5 mt-0.5" style={{ fontWeight: active ? 800 : 500 }}>{l.label}</span>
             </Link>
           );
         })}
