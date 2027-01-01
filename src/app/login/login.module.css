@@ -1,300 +1,260 @@
-/* =========================================================
-   ESSTRANSFER – Login page
-   Design: nyeupe + bluu #1e40af tu.
-   Vipimo: kibox cha logo 200px, logo 170px, title 26px,
-   input 38px, vitufe 34px, nafasi 26/6/26/7/14/14/14.
-   ========================================================= */
+/* Login page — PublicLayout + card */
 
-.page {
-  --blue: #1e40af;
-  --blue-dark: #1e3a8a;
-  --blue-soft: #c7d2fe;
-  --text: #111827;
-  --muted: #6b7280;
-  --label: #374151;
-  --line: #d1d5db;
+.loginWrap {
+  background: #f5f6f8;
+  padding: 30px 20px 80px;
+  min-height: 60vh;
+}
 
-  position: relative;
-  box-sizing: border-box;
-  min-height: 100vh;
-  min-height: 100svh;
+.card {
+  width: 100%;
   max-width: 440px;
   margin: 0 auto;
-  padding: 16px 18px;
-  display: flex;
-  flex-direction: column;
+  padding: 24px;
   background: #fff;
-  color: var(--text);
-  font-family: Inter, Roboto, system-ui, -apple-system, sans-serif;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
 }
 
-/* Project hii inatumia content-box – hapa vipimo viwe kamili */
-.page *,
-.page *::before,
-.page *::after {
-  box-sizing: border-box;
+/* Logo + title */
+.logoCenter {
+  text-align: center;
+  margin-bottom: 4px;
 }
 
-/* Rudi – juu kushoto (top 18, left 20) */
-.back {
-  position: absolute;
-  top: 16px;
-  left: 18px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text);
-  text-decoration: none;
-  transition: border-color 0.15s, background 0.15s;
-}
-
-.back:hover {
-  border-color: var(--blue);
-  background: #f8faff;
-}
-
-.back:active {
-  background: #eef2ff;
-}
-
-.back svg {
-  width: 16px;
-  height: 16px;
-}
-
-/* Kundi la Logo + Fomu: katikati ya skrini kwa wima */
-.content {
-  margin: auto 0;
-  padding: 8px 0;
-  display: flex;
-  flex-direction: column;
-}
-
-/* ---------- LOGO (nje ya fomu) ---------- */
-.logoWrap {
-  display: flex;
-  justify-content: center;
-}
-
-.logoTile {
-  width: 150px;
-  height: 150px;
-  border-radius: 28px;
-  background: #fff;
-  border: 1px solid #f1f2f4;
-  box-shadow: 0 7px 22px rgba(17, 24, 39, 0.12);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.logo {
-  width: 126px;
-  height: auto;
+.logoImg {
+  width: 160px;
+  height: 160px;
   display: block;
+  margin: 0 auto 10px;
 }
 
-/* ---------- FOMU (bila boda/card) ---------- */
-.form {
-  display: flex;
-  flex-direction: column;
-  margin-top: 18px;
-  border: none;
-  box-shadow: none;
-  background: transparent;
-}
-
-.title {
-  margin: 0;
+.cardTitle {
   font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-  text-align: center;
+  font-weight: 600;
+  color: #1a202c;
 }
 
-.subtitle {
-  margin: 5px 0 0;
-  font-size: 13px;
-  color: var(--muted);
-  text-align: center;
+.cardSub {
+  font-size: 13.5px;
+  color: #4a5568;
+  margin-top: 4px;
 }
 
+/* Label */
 .label {
   display: block;
-  margin: 18px 0 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--label);
+  margin: 14px 0 6px;
+  font-size: 13px;
+  color: #2d3748;
 }
 
-/* Input – 38px */
-.field {
+.req {
+  color: #e53e3e;
+}
+
+/* Input */
+.inp {
+  height: 38px;
+  border: 1px solid #cbd5e0;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 34px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  color: var(--label);
+  padding: 0 12px;
+  color: #a0aec0;
+  font-size: 13px;
+  background: #fff;
   transition: border-color 0.15s;
 }
 
-.field:focus-within {
-  border-color: var(--blue);
+.inp:focus-within {
+  border-color: #0d4a8b;
+  color: #1a202c;
 }
 
-.field svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
+.inpErr,
+.inpErr:focus-within {
+  border-color: #e53e3e;
 }
 
-.field input {
+.inp svg { flex: none; }
+
+.inp input {
   flex: 1;
   min-width: 0;
   border: 0;
   outline: none;
   background: none;
   font: inherit;
-  font-size: 14px;
-  color: var(--text);
+  font-size: 13px;
+  color: #1a202c;
 }
 
-.field input::placeholder {
-  color: #9ca3af;
-}
+.inp input::placeholder { color: #a0aec0; }
+.inp input:disabled { opacity: 0.6; }
 
-/* Hali ya kosa – mpaka mwekundu */
-.fieldError,
-.fieldError:focus-within {
-  border-color: #dc2626;
-}
-
-/* Ujumbe mmoja chini ya kisanduku (kosa) */
+/* Inline error (field vupu) */
 .fieldMsg {
   margin: 5px 0 0;
   font-size: 12px;
   font-weight: 500;
-  color: #dc2626;
+  color: #e53e3e;
 }
 
-/* Kitufe cha Ingia – 34px */
-.btnPrimary {
-  height: 34px;
-  margin-top: 12px;
+/* Forgot link */
+.forgotRow {
+  text-align: right;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.forgotLink {
+  color: #0d4a8b;
+  text-decoration: none;
+}
+
+.forgotLink:hover { text-decoration: underline; }
+
+/* Submit button */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
+  height: 38px;
+  margin-top: 14px;
   border: 0;
-  border-radius: 7px;
-  background: var(--blue);
-  color: #fff;
+  border-radius: 4px;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.15s;
 }
 
-.btnPrimary:hover {
-  background: var(--blue-dark);
+.btnDis {
+  background: #8aa6c4;
+  border-color: #8aa6c4;
+  color: #fff;
+  cursor: pointer;
 }
 
-.btnPrimary:disabled {
-  opacity: 0.7;
+.btnOn {
+  background: #0d4a8b;
+  color: #fff;
   cursor: default;
 }
 
-.link {
-  display: block;
-  margin-top: 10px;
+.btnDis:hover { background: #7a96b4; }
+
+/* Register text */
+.regRow {
   text-align: center;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--blue);
-  text-decoration: none;
+  font-size: 13px;
+  margin-top: 14px;
+  color: #4a5568;
 }
 
-/* Kitufe cha Jisajili – 34px, boda #c7d2fe */
-.btnOutline {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 34px;
-  margin-top: 10px;
-  border: 1px solid var(--blue-soft);
-  border-radius: 7px;
-  color: var(--blue);
-  font-size: 14px;
+.regLink {
+  color: #0d4a8b;
   font-weight: 600;
   text-decoration: none;
 }
 
-.btnOutline:hover {
-  background: #f5f7ff;
+.regLink:hover { text-decoration: underline; }
+
+/* ── Modal overlay ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 32, 44, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
 }
 
-/* ---------- 2FA: code ya tarakimu 6 (pale palepale pa kitufe) ---------- */
-.codeWrap {
-  position: relative;
-  margin-top: 12px;
-}
-
-.codeField {
-  height: 34px;
-  padding: 0 34px 0 11px;
-}
-
-.codeInput {
-  width: 100%;
+.pop {
+  background: #fff;
+  border-radius: 6px;
+  padding: 22px 30px;
   text-align: center;
-  letter-spacing: 0.4em;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  min-width: 260px;
+  max-width: 340px;
+  width: 90%;
 }
 
-.codeX {
-  position: absolute;
-  right: 9px;
-  top: 17px;
-  transform: translateY(-50%);
+/* Icon circle */
+.ck {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+}
+
+.ckRed   { border-color: #feb2b2; background: #fff5f5; }
+.ckBlue  { border-color: #90b4e8; background: #ebf4ff; }
+.ckOrange{ border-color: #fbd38d; background: #fffaf0; }
+
+.popTitle {
+  font-size: 17px;
+  font-weight: 700;
+  color: #1a202c;
+  margin-bottom: 8px;
+}
+
+.popBody {
+  font-size: 13.5px;
+  color: #4a5568;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.popBtns {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.popBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 0;
-  background: none;
-  padding: 2px;
-  color: var(--muted);
+  height: 38px;
+  padding: 0 20px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
+  border: 1.5px solid #0d4a8b;
 }
 
-.codeX:hover {
-  color: var(--text);
+.popBtnBlue {
+  background: #0d4a8b;
+  color: #fff;
+  border-color: #0d4a8b;
 }
 
-.codeNote {
-  margin: 5px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-  text-align: center;
+.popBtnBlue:hover { background: #0a3566; }
+
+.popBtnOut {
+  background: #fff;
+  color: #0d4a8b;
+  border-color: #0d4a8b;
 }
 
-/* Skrini fupi sana (simu ndogo) – kibox kinashuka hadi 160px */
-@media (max-height: 640px) {
-  .logoTile {
-    width: 130px;
-    height: 130px;
-    border-radius: 24px;
-  }
-  .logo {
-    width: 108px;
-  }
-  .content {
-    padding: 0;
-  }
+.popBtnOut:hover { background: #ebf4ff; }
+
+/* Mobile */
+@media (max-width: 480px) {
+  .card { padding: 20px 14px; }
+  .loginWrap { padding: 16px 12px 60px; }
 }
