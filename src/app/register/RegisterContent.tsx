@@ -158,7 +158,7 @@ const KILIMO_ELIMU_HIGH_OPTS: Opt[] = [
 ];
 const KILIMO_ELIMU_ALL_OPTS: Opt[] = [
   { value: 'certificate', label: 'Cheti (Certificate)' },
-  { value: 'diploma', label: 'Diploma' },
+  { value: 'diploma', label: 'Stashahada (Diploma)' },
   { value: 'degree', label: 'Shahada (Degree)' },
   { value: 'masters', label: 'Uzamili (Masters)' },
   { value: 'phd', label: 'Uzamivu (PhD)' },
@@ -176,6 +176,15 @@ function getLabTechTgsGrades(_level: string): Opt[] {
 
 function getUmmaTgsGrades(_cadreCode: string, _level: string): Opt[] {
   return TGS_GRADES;
+}
+
+function getDeptDesc(code: string, name: string): string {
+  const t = `${code} ${name}`.toLowerCase();
+  if (/health|afya/.test(t)) return 'Wizara ya Afya na TAMISEMI — madaktari, wauguzi, maabara';
+  if (/educ|elimu/.test(t)) return 'Walimu wa Msingi, Sekondari, Lab Technician na Vyuo';
+  if (/kilimo|agric|livestock|mifugo/i.test(t)) return 'Afisa Kilimo, Afisa Mifugo, Afisa Uvuvi, Afisa Ushirika';
+  if (/public|umma|utumishi/i.test(t)) return 'VEO, WEO, MEO, HRO, AO, Mhasibu na wengine';
+  return '';
 }
 
 // ── Cheo (title) by category ─────────────────────────────────────────
@@ -352,6 +361,8 @@ export default function RegisterContent() {
   const [regModal, setRegModal] = useState<RegModal | null>(null);
   const [mkSearch, setMkSearch] = useState('');
   const [hospSearch, setHospSearch] = useState('');
+  const [kadaSearch, setKadaSearch] = useState('');
+  const [subjectSearch, setSubjectSearch] = useState('');
   const [newLengoRegion, setNewLengoRegion] = useState<number | ''>('');
   const [newLengoHospitals, setNewLengoHospitals] = useState<Facility[]>([]);
   const [newLengoHospSearch, setNewLengoHospSearch] = useState('');
@@ -366,7 +377,6 @@ export default function RegisterContent() {
   /* Watumishi wa Umma: kada inachaguliwa ndani ya Hatua 2, kwa hiyo hatua ni 4 tu. */
   const UMMA_RE = /public|umma|utumishi/i;
   const isUmma = !!category && UMMA_RE.test(`${category} ${departments.find((d) => d.code === category)?.name ?? ''}`);
-  const skipKada = isUmma;
   const isElimuJuuSelected = isEducation && educationLevel === 'ElimuYaJuu';
   const isTCU = isElimuJuuSelected && elimuJuuType === 'tcu';
   const isNACTVET = isElimuJuuSelected && elimuJuuType === 'nactvet';
@@ -386,9 +396,9 @@ export default function RegisterContent() {
     if (isSekondari) return ['utambulisho', 'idara', 'edu_elimu', 'edu_ngazi', 'kada', 'kituo', 'lengo'];
     if (isKilimo)   return ['utambulisho', 'idara', 'kada', 'kilimo_elimu', 'kilimo_ngazi', 'kituo', 'kilimo_lengo'];
     if (isHealth)   return ['utambulisho', 'idara', 'kada', 'afya_elimu', 'afya_ngazi', 'kituo', 'lengo'];
-    if (skipKada)   return ['utambulisho', 'idara', 'umma_elimu', 'umma_ngazi', 'kituo', 'lengo'];
+    if (isUmma)    return ['utambulisho', 'idara', 'kada', 'umma_elimu', 'umma_ngazi', 'kituo', 'lengo'];
     return ['utambulisho', 'idara', 'kada', 'elimu_ngazi', 'kituo', 'lengo'];
-  }, [isElimuJuu, isLabTech, isMsingi, isSekondari, isKilimo, isHealth, skipKada]);
+  }, [isElimuJuu, isLabTech, isMsingi, isSekondari, isKilimo, isHealth, isUmma]);
   const cur = flow[step - 1] ?? 'utambulisho';
   const last = step === flow.length;
 
@@ -399,16 +409,16 @@ export default function RegisterContent() {
     fani: 'Fani / Utaalamu Wako',
     elimu: 'Kiwango cha Elimu',
     ngazi_cheo: 'Cheo na Ngazi ya Mshahara',
-    ngazi: 'Ngazi ya Mshahara (TGS)',
+    ngazi: 'Ngazi ya Mshahara',
     elimu_ngazi: 'Elimu na Ngazi ya Mshahara',
-    edu_elimu: 'Kiwango cha Elimu',
-    edu_ngazi: 'Ngazi ya Mshahara (TGTS)',
-    afya_elimu: 'Kiwango cha Elimu',
-    afya_ngazi: 'Ngazi ya Mshahara (TGHS)',
-    umma_elimu: 'Kiwango cha Elimu',
-    umma_ngazi: 'Ngazi ya Mshahara (TGS)',
-    kilimo_elimu: 'Kiwango cha Elimu',
-    kilimo_ngazi: 'Ngazi ya Mshahara (TGS)',
+    edu_elimu: 'Elimu Yako',
+    edu_ngazi: 'Ngazi ya Mshahara',
+    afya_elimu: 'Elimu Yako',
+    afya_ngazi: 'Ngazi ya Mshahara',
+    umma_elimu: 'Elimu Yako',
+    umma_ngazi: 'Ngazi ya Mshahara',
+    kilimo_elimu: 'Elimu Yako',
+    kilimo_ngazi: 'Ngazi ya Mshahara',
     kilimo_lengo: 'Unakotaka Kwenda',
     miaka: 'Miaka ya Kazi',
     kituo: 'Kituo Chako cha Sasa',
@@ -416,7 +426,7 @@ export default function RegisterContent() {
   };
 
   const STEP_LABELS = isElimuJuu
-    ? ['Utambulisho', 'Idara', 'Fani', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
+    ? ['Utambulisho', 'Idara', 'Fani', 'Elimu', 'Cheo', 'Kituo', 'Lengo']
     : isLabTech
       ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
       : isMsingi
@@ -427,8 +437,8 @@ export default function RegisterContent() {
             ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
             : isHealth
               ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
-              : skipKada
-                ? ['Utambulisho', 'Idara', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
+              : isUmma
+                ? ['Utambulisho', 'Idara', 'Kada', 'Elimu', 'Ngazi', 'Kituo', 'Lengo']
                 : ['Utambulisho', 'Idara', 'Kada', 'Elimu/Ngazi', 'Kituo', 'Lengo'];
 
   const cadre = cadres.find((c) => c.code === cadreCode);
@@ -661,7 +671,6 @@ export default function RegisterContent() {
     if (isHealth && !sector) return 'Chagua Wizara au TAMISEMI';
     if (isEducation && !educationLevel) return 'Chagua aina ya elimu';
     if (isElimuJuuSelected && !elimuJuuType) return 'Chagua aina ya chuo (TCU / NACTVET / VETA)';
-    if (isUmma && cadres.length > 0 && !cadreCode) return 'Chagua kada yako';
     return null;
   };
 
@@ -737,7 +746,6 @@ export default function RegisterContent() {
       case 'idara':
         if (!category || (isHealth && !sector) || (isEducation && !educationLevel)) return false;
         if (isElimuJuuSelected && !elimuJuuType) return false;
-        if (isUmma) return cadres.length === 0 ? true : !!cadreCode;
         return true;
       case 'kada':
         if (isEducation) return selectedSubjects.length === 2;
@@ -995,7 +1003,7 @@ export default function RegisterContent() {
       let msg: string | null = null;
       switch (cur) {
         case 'idara':
-          msg = !category ? 'Idara inahitajika' : isHealth && !sector ? 'Chagua Wizara au TAMISEMI' : isEducation && !educationLevel ? 'Aina ya elimu inahitajika' : isElimuJuuSelected && !elimuJuuType ? 'Aina ya chuo inahitajika' : isUmma && !cadreCode ? 'Kada inahitajika' : 'Tafadhali kamilisha chaguo la idara';
+          msg = !category ? 'Idara inahitajika' : isHealth && !sector ? 'Chagua Wizara au TAMISEMI' : isEducation && !educationLevel ? 'Aina ya elimu inahitajika' : isElimuJuuSelected && !elimuJuuType ? 'Aina ya chuo inahitajika' : 'Tafadhali kamilisha chaguo la idara';
           break;
         case 'kada':
           msg = isEducation ? 'Chagua masomo mawili' : 'Kada inahitajika';
@@ -1045,6 +1053,8 @@ export default function RegisterContent() {
     setEmptyErrs(false);
     setMkSearch('');
     setHospSearch('');
+    setKadaSearch('');
+    setSubjectSearch('');
     setStep((n) => Math.max(1, n - 1));
   };
 
@@ -1231,10 +1241,12 @@ export default function RegisterContent() {
                       <tbody>
                         {deptOptions.map((opt, idx) => {
                           const sel = category === opt.value;
+                          const dept = departments.find(d => d.code === opt.value);
+                          const desc = dept ? getDeptDesc(dept.code, dept.name) : '';
                           return (
                             <tr key={opt.value} className={sel ? s.vtSel : ''}>
                               <td className={s.vtNum}>{idx + 1}</td>
-                              <td>{opt.label}</td>
+                              <td>{opt.label}{desc && <small>{desc}</small>}</td>
                               <td className={s.vtAct}>
                                 <button
                                   type="button"
@@ -1256,7 +1268,7 @@ export default function RegisterContent() {
                 {/* Sector (health) */}
                 {isHealth && (
                   <>
-                    <label className={s.label}>Wizara au TAMISEMI? <span className={s.req}>*</span></label>
+                    <label className={s.label}>Mwajiri wako ni nani? <span className={s.req}>*</span></label>
                     <div className={s.vtWrap}>
                       <table className={s.vt}>
                         <thead>
@@ -1295,7 +1307,7 @@ export default function RegisterContent() {
                 {/* Education level */}
                 {isEducation && (
                   <>
-                    <label className={s.label}>Aina ya Elimu <span className={s.req}>*</span></label>
+                    <label className={s.label}>Unafanya kazi wapi? <span className={s.req}>*</span></label>
                     <div className={s.vtWrap}>
                       <table className={s.vt}>
                         <thead>
@@ -1370,49 +1382,9 @@ export default function RegisterContent() {
                   </>
                 )}
 
-                {/* Umma cadre inline */}
-                {isUmma && cadres.length > 0 && (
-                  <>
-                    <label className={s.label}>Kada Yako <span className={s.req}>*</span></label>
-                    {loadingCadres ? (
-                      <div className={s.loadRow}><span className={s.spin} /> Inapakia kada...</div>
-                    ) : (
-                      <div className={s.vtWrap}>
-                        <div className={s.vtScroll}>
-                          <table className={s.vt}>
-                            <thead>
-                              <tr>
-                                <th className={s.vtNum}>Na.</th>
-                                <th>Kada</th>
-                                <th className={s.vtAct}>Chagua</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {cadres.map((c, idx) => {
-                                const sel = cadreCode === c.code;
-                                return (
-                                  <tr key={c.code} className={sel ? s.vtSel : ''}>
-                                    <td className={s.vtNum}>{idx + 1}</td>
-                                    <td>{prettyCadreName(c.display_name)}<small>{c.code}</small></td>
-                                    <td className={s.vtAct}>
-                                      <button
-                                        type="button"
-                                        className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
-                                        onClick={() => changeCadre(c.code)}
-                                      >
-                                        {sel ? 'Chaguliwa' : 'Chagua'}
-                                      </button>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-                    )}
-                    {emptyErrs && !cadreCode && <p className={s.fieldMsg}>Chagua kada yako</p>}
-                  </>
+                {/* Message: Kilimo/Umma — kada is on next step */}
+                {(isKilimo || isUmma) && category && (
+                  <p className={s.fieldNote}>Kada yako utaichagua kwenye hatua inayofuata.</p>
                 )}
               </>
             )}
@@ -1429,7 +1401,7 @@ export default function RegisterContent() {
                     </tr>
                     {isHealth && (
                       <tr>
-                        <td className={s.sumK}>Sekta</td>
+                        <td className={s.sumK}>Mwajiri</td>
                         <td className={s.sumV}>{sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI'}</td>
                       </tr>
                     )}
@@ -1445,37 +1417,87 @@ export default function RegisterContent() {
                 {isEducation && isSekondari ? (
                   /* Masomo ya Sekondari */
                   <>
-                    <label className={s.label}>Masomo unayofundisha <span className={s.req}>*</span></label>
-                    <p className={s.fieldNote}>Chagua masomo 2</p>
-                    <div className={s.chipRow}>
-                      {subjects.map((subj) => {
-                        const sel = selectedSubjects.includes(subj.code);
+                    <label className={s.label}>Masomo unayofundisha (chagua 2) <span className={s.req}>*</span></label>
+                    {/* Selected subject slots */}
+                    <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                      {[0, 1].map(slot => {
+                        const subjCode = selectedSubjects[slot];
+                        const subj = subjects.find(s => s.code === subjCode);
                         return (
-                          <button
-                            key={subj.code}
-                            type="button"
-                            className={`${s.chip}${sel ? ' ' + s.chipOn : ''}`}
-                            onClick={() => {
-                              if (sel) setSelectedSubjects(selectedSubjects.filter(x => x !== subj.code));
-                              else if (selectedSubjects.length < 2) setSelectedSubjects([...selectedSubjects, subj.code]);
-                            }}
-                          >
-                            {subj.name}
-                          </button>
+                          <div key={slot} style={{ flex: 1, minWidth: 140, border: `1.5px solid ${subj ? '#0d4a8b' : '#cbd5e0'}`, borderRadius: 4, padding: '8px 10px', background: subj ? '#eef4fd' : '#f7f8fa', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.4px', color: '#718096' }}>SOMO LA {slot + 1}</span>
+                            {subj ? (
+                              <>
+                                <span style={{ fontSize: 13, fontWeight: 600, color: '#0d4a8b', flex: 1, marginLeft: 6 }}>{subj.name}</span>
+                                <button type="button" style={{ fontSize: 11, color: '#e53e3e', background: 'none', border: 'none', cursor: 'pointer', padding: '2px 4px' }}
+                                  onClick={() => setSelectedSubjects(selectedSubjects.filter(x => x !== subjCode))}>
+                                  Ondoa
+                                </button>
+                              </>
+                            ) : (
+                              <span style={{ fontSize: 12, color: '#a0aec0', flex: 1, marginLeft: 6 }}>Bado haujachagua</span>
+                            )}
+                          </div>
                         );
                       })}
+                    </div>
+                    {/* Search */}
+                    <div className={s.searchBox}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                      <input placeholder="Tafuta somo, mf. MATH" value={subjectSearch} onChange={e => setSubjectSearch(e.target.value)} />
+                    </div>
+                    {/* Subjects table */}
+                    <div className={s.vtWrap}>
+                      <div className={s.vtScroll}>
+                        <table className={s.vt}>
+                          <thead>
+                            <tr><th className={s.vtNum}>Na.</th><th>Somo</th><th className={s.vtAct}>Chagua</th></tr>
+                          </thead>
+                          <tbody>
+                            {subjects
+                              .filter(subj => !subjectSearch || subj.name.toLowerCase().includes(subjectSearch.toLowerCase()) || subj.code.toLowerCase().includes(subjectSearch.toLowerCase()))
+                              .map((subj, idx) => {
+                                const slotIdx = selectedSubjects.indexOf(subj.code);
+                                const sel = slotIdx >= 0;
+                                const full = selectedSubjects.length >= 2 && !sel;
+                                return (
+                                  <tr key={subj.code} className={sel ? s.vtSel : ''}>
+                                    <td className={s.vtNum}>{idx + 1}</td>
+                                    <td>{subj.name}<small>{subj.code}</small></td>
+                                    <td className={s.vtAct}>
+                                      <button type="button"
+                                        className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                        disabled={full}
+                                        onClick={() => {
+                                          if (sel) setSelectedSubjects(selectedSubjects.filter(x => x !== subj.code));
+                                          else if (selectedSubjects.length < 2) setSelectedSubjects([...selectedSubjects, subj.code]);
+                                        }}>
+                                        {sel ? `Somo la ${slotIdx + 1}` : 'Chagua'}
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                     {emptyErrs && selectedSubjects.length < 2 && <p className={s.fieldMsg}>Chagua masomo mawili</p>}
                   </>
                 ) : (
                   /* Kada ya idara nyingine */
                   <>
-                    <label className={s.label}>Kada Yako <span className={s.req}>*</span></label>
+                    <label className={s.label}>Kada yako ni ipi? <span className={s.req}>*</span></label>
                     {loadingCadres ? (
                       <div className={s.loadRow}><span className={s.spin} /> Inapakia kada...</div>
                     ) : cadres.length === 0 ? (
                       <p className={s.fieldNote}>Idara hii haijawekwa kada bado — unaweza kuendelea.</p>
                     ) : (
+                      <>
+                        <div className={s.searchBox}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                          <input placeholder="Tafuta kada au kifupi..." value={kadaSearch} onChange={e => setKadaSearch(e.target.value)} />
+                        </div>
                       <div className={s.vtWrap}>
                         <div className={s.vtScroll}>
                           <table className={s.vt}>
@@ -1487,7 +1509,11 @@ export default function RegisterContent() {
                               </tr>
                             </thead>
                             <tbody>
-                              {cadres.map((c, idx) => {
+                              {cadres.filter(c =>
+                                !kadaSearch ||
+                                prettyCadreName(c.display_name).toLowerCase().includes(kadaSearch.toLowerCase()) ||
+                                c.code.toLowerCase().includes(kadaSearch.toLowerCase())
+                              ).map((c, idx) => {
                                 const sel = cadreCode === c.code;
                                 return (
                                   <tr key={c.code} className={sel ? s.vtSel : ''}>
@@ -1509,6 +1535,7 @@ export default function RegisterContent() {
                           </table>
                         </div>
                       </div>
+                      </>
                     )}
                     {emptyErrs && cadres.length > 0 && !cadreCode && <p className={s.fieldMsg}>Chagua kada yako</p>}
                   </>
@@ -1722,7 +1749,11 @@ export default function RegisterContent() {
             {/* edu_elimu */}
             {cur === 'edu_elimu' && (
               <>
-                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <table className={s.sum}><tbody>
+                  <tr><td className={s.sumK}>Idara</td><td className={s.sumV}>{deptName}</td></tr>
+                  <tr><td className={s.sumK}>Unafanya kazi</td><td className={s.sumV}>{EDU_LEVELS.find(e => e.value === educationLevel)?.label ?? educationLevel}</td></tr>
+                </tbody></table>
+                <label className={s.label}>Kiwango chako cha elimu <span className={s.req}>*</span></label>
                 <div className={s.vtWrap}>
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
@@ -1752,7 +1783,12 @@ export default function RegisterContent() {
             {/* edu_ngazi */}
             {cur === 'edu_ngazi' && (
               <>
-                <label className={s.label}>Ngazi ya Mshahara (TGTS) <span className={s.req}>*</span></label>
+                <table className={s.sum}><tbody>
+                  <tr><td className={s.sumK}>Idara</td><td className={s.sumV}>{deptName}</td></tr>
+                  <tr><td className={s.sumK}>Unafanya kazi</td><td className={s.sumV}>{EDU_LEVELS.find(e => e.value === educationLevel)?.label ?? educationLevel}</td></tr>
+                </tbody></table>
+                <label className={s.label}>Ngazi yako ya mshahara <span className={s.req}>*</span></label>
+                <p className={s.fieldNote}>Kama ilivyo kwenye barua yako ya ajira.</p>
                 <div className={s.vtWrap}>
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr></thead>
@@ -1782,7 +1818,11 @@ export default function RegisterContent() {
             {/* afya_elimu */}
             {cur === 'afya_elimu' && (
               <>
-                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <table className={s.sum}><tbody>
+                  <tr><td className={s.sumK}>Idara</td><td className={s.sumV}>{deptName}</td></tr>
+                  <tr><td className={s.sumK}>Mwajiri</td><td className={s.sumV}>{sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI'}</td></tr>
+                </tbody></table>
+                <label className={s.label}>Kiwango chako cha elimu <span className={s.req}>*</span></label>
                 <div className={s.vtWrap}>
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
@@ -1812,7 +1852,12 @@ export default function RegisterContent() {
             {/* afya_ngazi */}
             {cur === 'afya_ngazi' && (
               <>
-                <label className={s.label}>Ngazi ya Mshahara (TGHS) <span className={s.req}>*</span></label>
+                <table className={s.sum}><tbody>
+                  <tr><td className={s.sumK}>Idara</td><td className={s.sumV}>{deptName}</td></tr>
+                  <tr><td className={s.sumK}>Mwajiri</td><td className={s.sumV}>{sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI'}</td></tr>
+                </tbody></table>
+                <label className={s.label}>Ngazi yako ya mshahara <span className={s.req}>*</span></label>
+                <p className={s.fieldNote}>Kama ilivyo kwenye barua yako ya ajira.</p>
                 <div className={s.vtWrap}>
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr></thead>
@@ -1842,7 +1887,10 @@ export default function RegisterContent() {
             {/* umma_elimu */}
             {cur === 'umma_elimu' && (
               <>
-                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <table className={s.sum}><tbody>
+                  <tr><td className={s.sumK}>Idara</td><td className={s.sumV}>{deptName}</td></tr>
+                </tbody></table>
+                <label className={s.label}>Kiwango chako cha elimu <span className={s.req}>*</span></label>
                 <div className={s.vtWrap}>
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
@@ -1872,7 +1920,11 @@ export default function RegisterContent() {
             {/* umma_ngazi */}
             {cur === 'umma_ngazi' && (
               <>
-                <label className={s.label}>Ngazi ya Mshahara (TGS) <span className={s.req}>*</span></label>
+                <table className={s.sum}><tbody>
+                  <tr><td className={s.sumK}>Idara</td><td className={s.sumV}>{deptName}</td></tr>
+                </tbody></table>
+                <label className={s.label}>Ngazi yako ya mshahara <span className={s.req}>*</span></label>
+                <p className={s.fieldNote}>Kama ilivyo kwenye barua yako ya ajira.</p>
                 <div className={s.vtWrap}>
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr></thead>
@@ -1902,7 +1954,10 @@ export default function RegisterContent() {
             {/* kilimo_elimu */}
             {cur === 'kilimo_elimu' && (
               <>
-                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <table className={s.sum}><tbody>
+                  <tr><td className={s.sumK}>Idara</td><td className={s.sumV}>{deptName}</td></tr>
+                </tbody></table>
+                <label className={s.label}>Kiwango chako cha elimu <span className={s.req}>*</span></label>
                 <div className={s.vtWrap}>
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
@@ -1932,7 +1987,11 @@ export default function RegisterContent() {
             {/* kilimo_ngazi */}
             {cur === 'kilimo_ngazi' && (
               <>
-                <label className={s.label}>Ngazi ya Mshahara (TGS) <span className={s.req}>*</span></label>
+                <table className={s.sum}><tbody>
+                  <tr><td className={s.sumK}>Idara</td><td className={s.sumV}>{deptName}</td></tr>
+                </tbody></table>
+                <label className={s.label}>Ngazi yako ya mshahara <span className={s.req}>*</span></label>
+                <p className={s.fieldNote}>Kama ilivyo kwenye barua yako ya ajira.</p>
                 <div className={s.vtWrap}>
                   <table className={s.vt}>
                     <thead><tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr></thead>
