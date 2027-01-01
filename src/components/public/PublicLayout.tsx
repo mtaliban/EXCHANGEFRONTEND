@@ -1,7 +1,7 @@
 "use client";
 
-// Kichwa + menyu + footer ya kurasa za umma (Nyumbani, Kuhusu, Huduma, Miradi, Wasiliana)
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import AppIcon from "@/components/app/AppIcon";
 import s from "./public.module.css";
@@ -24,9 +24,10 @@ const T = {
     phone: "Simu",
     whatsapp: "WhatsApp",
     email: "Barua Pepe",
-    pages: "Kurasa",
-    account: "Akaunti",
     rights: "Haki zote zimehifadhiwa.",
+    tagline1: "KUBADILISHANA PORTAL",
+    tagline2: "MFUMO WA KUBADILISHANA VITUO VYA KAZI",
+    tagline3: "KWA WATUMISHI WA UMMA",
   },
   en: {
     menu: "Menu",
@@ -35,9 +36,10 @@ const T = {
     phone: "Phone",
     whatsapp: "WhatsApp",
     email: "Email",
-    pages: "Pages",
-    account: "Account",
     rights: "All rights reserved.",
+    tagline1: "KUBADILISHANA PORTAL",
+    tagline2: "STATION EXCHANGE SYSTEM FOR PUBLIC SERVANTS",
+    tagline3: "TANZANIA",
   },
 };
 
@@ -57,8 +59,63 @@ export default function PublicLayout({ active, children }: { active: string; chi
 
   return (
     <div className={s.shell}>
+      {/* ── Banner (desktop) ── */}
+      <div className={s.banner}>
+        <div className={s.banIn}>
+          <Image
+            src="/images/LOGOL.png"
+            alt="Kubadilishana Portal"
+            width={62}
+            height={62}
+            className={s.banLogo}
+            priority
+          />
+          <span className={s.banName}>Kubadilishana Portal</span>
+        </div>
+        <div className={s.banTag}>
+          {t.tagline1}<br />{t.tagline2}<br />{t.tagline3}
+        </div>
+      </div>
+
+      {/* ── Sticky nav ── */}
       <header className={s.header}>
         <div className={s.headerIn}>
+          {/* Desktop inline links */}
+          <nav className={s.desktopNav}>
+            {PUBLIC_NAV.map((n) => (
+              <Link
+                key={n.href}
+                href={n.href}
+                className={`${s.navItem} ${active === n.href ? s.navItemOn : ""}`}
+              >
+                <AppIcon name={n.icon} size={15} />
+                {label(n)}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Desktop login/register */}
+          <div className={s.desktopNavBtns}>
+            <span className={s.navSep} />
+            <Link href="/login" className={s.btnLogin}>
+              <AppIcon name="login" size={15} />
+              {t.login}
+            </Link>
+            <Link href="/register" className={s.btnRegister}>
+              <AppIcon name="userPlus" size={15} />
+              {t.register}
+            </Link>
+          </div>
+
+          {/* Mobile: hamburger LEFT, lang toggle RIGHT */}
+          <button
+            className={`${s.menuBtn} ${open ? s.menuBtnOn : ""}`}
+            aria-label={t.menu}
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <span className={`${s.burger} ${open ? s.burgerX : ""}`}><i /><i /><i /></span>
+          </button>
           <span className={s.spacer} />
           <div className={s.lang}>
             {(["SW", "EN"] as const).map((l) => (
@@ -72,22 +129,29 @@ export default function PublicLayout({ active, children }: { active: string; chi
               </button>
             ))}
           </div>
-          <span className={s.spacerR} />
-          <button className={`${s.menuBtn} ${open ? s.menuBtnOn : ""}`} aria-label={t.menu} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            <span className={`${s.burger} ${open ? s.burgerX : ""}`}><i /><i /><i /></span>
-          </button>
 
-          {/* Menyu ya ☰ */}
+          {/* Mobile popup */}
           <nav className={`${s.pop} ${open ? s.popOpen : ""}`} aria-hidden={!open}>
             {PUBLIC_NAV.map((n) => (
-              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} tabIndex={open ? 0 : -1}
-                className={`${s.popItem} ${active === n.href ? s.popItemOn : ""}`}>
-                <span className={s.popIc}><AppIcon name={n.icon} size={18} /></span>{label(n)}
+              <Link
+                key={n.href}
+                href={n.href}
+                onClick={() => setOpen(false)}
+                tabIndex={open ? 0 : -1}
+                className={`${s.popItem} ${active === n.href ? s.popItemOn : ""}`}
+              >
+                <span className={s.popIc}><AppIcon name={n.icon} size={18} /></span>
+                <span style={{ flex: 1 }}>{label(n)}</span>
+                <AppIcon name="arrowR" size={15} />
               </Link>
             ))}
             <div className={s.popBtns}>
-              <Link href="/login" className={s.btnOut} tabIndex={open ? 0 : -1}>{t.login}</Link>
-              <Link href="/register" className={s.btnPrimary} tabIndex={open ? 0 : -1}>{t.register}</Link>
+              <Link href="/login" className={s.btnOut} tabIndex={open ? 0 : -1}>
+                <AppIcon name="login" size={15} /> {t.login}
+              </Link>
+              <Link href="/register" className={s.btnPrimary} tabIndex={open ? 0 : -1}>
+                <AppIcon name="userPlus" size={15} /> {t.register}
+              </Link>
             </div>
           </nav>
         </div>
@@ -96,38 +160,15 @@ export default function PublicLayout({ active, children }: { active: string; chi
 
       <main>{children}</main>
 
+      {/* ── Footer ── */}
       <footer className={s.footer}>
-        <div className={s.wrap}>
-          {/* Mawasiliano */}
-          <div className={s.fContact}>
-            <a href={`tel:${CONTACT.simu}`}>
-              <span className={s.fIc}><AppIcon name="phone" size={17} /></span>
-              <div><small>{t.phone}</small><b>{CONTACT.simuLabel}</b></div>
-              <AppIcon name="chevR" size={15} sw={2} />
-            </a>
-            <a href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noreferrer">
-              <span className={s.fIc}><AppIcon name="msg" size={17} /></span>
-              <div><small>{t.whatsapp}</small><b>{CONTACT.whatsappLabel}</b></div>
-              <AppIcon name="chevR" size={15} sw={2} />
-            </a>
-            <a href={`mailto:${CONTACT.email}`}>
-              <span className={s.fIc}><AppIcon name="mail" size={17} /></span>
-              <div><small>{t.email}</small><b>{CONTACT.email}</b></div>
-              <AppIcon name="chevR" size={15} sw={2} />
-            </a>
+        <div className={s.footInner}>
+          <span className={s.footLeft}>
+            Copyright © 2026 Kubadilishana Portal | {t.rights}
+          </span>
+          <div className={s.footRight}>
+            <span>Simu: {CONTACT.simuLabel} · WhatsApp: {CONTACT.whatsappLabel}</span>
           </div>
-          <div className={s.fCols}>
-            <div>
-              <p className={s.fHead}>{t.pages}</p>
-              {PUBLIC_NAV.map((n) => <Link key={n.href} href={n.href}><AppIcon name={n.icon} size={16} /> {label(n)}</Link>)}
-            </div>
-            <div>
-              <p className={s.fHead}>{t.account}</p>
-              <Link href="/register"><AppIcon name="userPlus" size={16} /> {t.register}</Link>
-              <Link href="/login"><AppIcon name="login" size={16} /> {t.login}</Link>
-            </div>
-          </div>
-          <p className={s.copy}>© {new Date().getFullYear()} Kubadilishana Portal. {t.rights}</p>
         </div>
       </footer>
     </div>

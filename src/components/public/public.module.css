@@ -60,6 +60,10 @@
   top: 14px;
 }
 
+@media (max-width: 767px) {
+  .banner { display: none; }
+}
+
 /* ─────────────────────────────────────────
    HEADER / NAV (52px)
    ───────────────────────────────────────── */
@@ -95,7 +99,7 @@
     display: flex;
     align-items: center;
     gap: 2px;
-    flex: 1;
+    margin-left: auto;
   }
   .desktopNavBtns {
     display: flex;
@@ -104,6 +108,8 @@
   }
   .menuBtn { display: none; }
   .lang { display: none; }
+  .spacer { display: none; }
+  .spacerR { display: none; }
 }
 
 .navItem {
