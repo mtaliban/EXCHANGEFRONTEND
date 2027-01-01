@@ -1,76 +1,119 @@
-/* Login page — PublicLayout + card */
+/* Login page — standalone shell */
 
-.loginWrap {
-  background: #f5f6f8;
-  padding: 30px 20px 80px;
-  flex: 1;
+/* ── Animations ── */
+@keyframes kvspin { to { transform: rotate(360deg); } }
+@keyframes kvbar {
+  0%   { width: 5%;  margin-left: 0; }
+  50%  { width: 60%; margin-left: 40%; }
+  100% { width: 5%;  margin-left: 100%; }
 }
 
-.card {
-  width: 100%;
-  max-width: 440px;
-  margin: 0 auto;
-  padding: 24px;
+/* ── Page shell ── */
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   background: #fff;
-  border-radius: 6px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+  color: #0F1F4D;
+  font-family: inherit;
+  max-width: 390px;
+  margin: 0 auto;
 }
 
-/* Logo + title */
-.logoCenter {
+/* ── "Rudi" back link ── */
+.backRow {
+  padding: 8px 14px 0;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1E40AF;
+  text-decoration: none;
+}
+
+.backLink:hover { text-decoration: underline; }
+
+/* ── Centered logo + title area ── */
+.heroArea {
   text-align: center;
-  margin-bottom: 4px;
+  padding: 4px 20px 0;
+}
+
+/* Spinning logo container */
+.logoWrap {
+  position: relative;
+  width: 206px;
+  height: 206px;
+  margin: 0 auto;
+}
+
+.logoBorder {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 4px solid #E3E9F6;
+  border-top-color: #1E40AF;
+  border-right-color: #1E40AF;
+  animation: kvspin 0.8s linear infinite;
 }
 
 .logoImg {
-  width: 160px;
-  height: 160px;
-  display: block;
-  margin: 0 auto 10px;
+  position: absolute;
+  inset: 8px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
-.cardTitle {
-  font-size: 20px;
-  font-weight: 600;
-  color: #1a202c;
+.heroTitle {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0F1F4D;
+  margin-top: 16px;
 }
 
-.cardSub {
-  font-size: 13.5px;
-  color: #4a5568;
-  margin-top: 4px;
+.heroSub {
+  font-size: 14.5px;
+  color: #55617F;
+  margin-top: 6px;
 }
 
-/* Label */
+/* ── Input area ── */
+.inputArea {
+  padding: 24px 20px 0;
+}
+
 .label {
   display: block;
-  margin: 14px 0 6px;
-  font-size: 13px;
-  color: #2d3748;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0F1F4D;
+  margin-bottom: 8px;
 }
 
-.req {
-  color: #e53e3e;
-}
+.req { color: #e53e3e; }
 
-/* Input */
+/* Input field */
 .inp {
-  height: 38px;
-  border: 1px solid #cbd5e0;
+  height: 48px;
+  border: 1.5px solid #B9C6E3;
   border-radius: 4px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 12px;
-  color: #a0aec0;
-  font-size: 13px;
+  padding: 0 13px;
   background: #fff;
+  font-size: 15px;
   transition: border-color 0.15s;
 }
 
 .inp:focus-within {
-  border-color: #0d4a8b;
-  color: #1a202c;
+  border-color: #1E40AF;
 }
 
 .inpErr,
@@ -87,14 +130,14 @@
   outline: none;
   background: none;
   font: inherit;
-  font-size: 13px;
-  color: #1a202c;
+  font-size: 15px;
+  color: #0F1F4D;
 }
 
-.inp input::placeholder { color: #a0aec0; }
+.inp input::placeholder { color: #B9C6E3; }
 .inp input:disabled { opacity: 0.6; }
 
-/* Inline error (field vupu) */
+/* Inline field error */
 .fieldMsg {
   margin: 5px 0 0;
   font-size: 12px;
@@ -102,70 +145,206 @@
   color: #e53e3e;
 }
 
-/* Forgot link */
-.forgotRow {
-  text-align: right;
-  margin-top: 10px;
-  font-size: 13px;
+/* ── Submit button ── */
+.btnWrap {
+  margin-top: 18px;
 }
 
-.forgotLink {
-  color: #0d4a8b;
-  text-decoration: none;
-}
-
-.forgotLink:hover { text-decoration: underline; }
-
-/* Submit button */
 .btn {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 38px;
-  margin-top: 14px;
-  border: 0;
+  height: 44px;
   border-radius: 4px;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: opacity 0.15s;
 }
 
-.btnDis {
-  background: #8aa6c4;
-  border-color: #8aa6c4;
-  color: #fff;
-  cursor: pointer;
+/* Normal state — outlined blue */
+.btnNormal {
+  border: 1.5px solid #1E40AF;
+  background: #fff;
+  color: #1E40AF;
 }
 
-.btnOn {
-  background: #0d4a8b;
-  color: #fff;
+.btnNormal:hover { background: #EEF2FF; }
+
+/* Loading state — grayed out */
+.btnLoading {
+  border: 1.5px solid #B9C6E3;
+  background: #fff;
+  color: #55617F;
   cursor: default;
 }
 
-.btnDis:hover { background: #7a96b4; }
-
-/* Register text */
-.regRow {
+/* ── Forgot link ── */
+.forgotRow {
   text-align: center;
-  font-size: 13px;
-  margin-top: 14px;
-  color: #4a5568;
+  margin-top: 16px;
+  font-size: 14.5px;
+  color: #1E40AF;
+  font-weight: 600;
 }
 
-.regLink {
-  color: #0d4a8b;
+.forgotLink {
+  color: #1E40AF;
   font-weight: 600;
   text-decoration: none;
 }
 
-.regLink:hover { text-decoration: underline; }
+.forgotLink:hover { text-decoration: underline; }
 
-/* ── Modal overlay ── */
+/* ── Divider ── */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  font-size: 13px;
+  color: #55617F;
+}
+
+.divLine {
+  flex: 1;
+  height: 1px;
+  background: #D6DEEE;
+}
+
+/* ── Register button ── */
+.regBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  margin-top: 14px;
+  border: 1.5px solid #0F1F4D;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0F1F4D;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.regBtn:hover { background: #F0F2F8; }
+
+/* ── Footer ── */
+.footer {
+  margin-top: auto;
+  padding: 18px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #1E40AF;
+  font-weight: 600;
+}
+
+/* ── Bottom sheet loading overlay ── */
 .overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 31, 77, 0.35);
+  z-index: 40;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #fff;
+  border-radius: 12px 12px 0 0;
+  padding: 12px 22px 30px;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
+  z-index: 50;
+}
+
+.sheetHandle {
+  width: 44px;
+  height: 4px;
+  background: #D0D5DD;
+  border-radius: 4px;
+  margin: 0 auto;
+}
+
+.sheetRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.sheetLogo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.sheetInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.sheetTitle {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0F1F4D;
+}
+
+.sheetPhone {
+  font-size: 14px;
+  color: #55617F;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheetSpinner {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgba(30, 64, 175, 0.2);
+  border-top-color: #1E40AF;
+  border-radius: 50%;
+  animation: kvspin 0.8s linear infinite;
+}
+
+.progressBar {
+  height: 4px;
+  background: #E3E9F6;
+  border-radius: 4px;
+  margin-top: 20px;
+  overflow: hidden;
+}
+
+.progressInner {
+  height: 4px;
+  background: #1E40AF;
+  animation: kvbar 1.5s ease-in-out infinite;
+}
+
+.sheetCancel {
+  text-align: center;
+  margin-top: 18px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #55617F;
+  cursor: pointer;
+}
+
+/* ── Error modals ── */
+.modalOverlay {
   position: fixed;
   inset: 0;
   background: rgba(26, 32, 44, 0.45);
@@ -186,7 +365,6 @@
   width: 90%;
 }
 
-/* Icon circle */
 .ck {
   width: 56px;
   height: 56px;
@@ -198,9 +376,9 @@
   margin: 0 auto 10px;
 }
 
-.ckRed   { border-color: #feb2b2; background: #fff5f5; }
-.ckBlue  { border-color: #90b4e8; background: #ebf4ff; }
-.ckOrange{ border-color: #fbd38d; background: #fffaf0; }
+.ckRed    { border-color: #feb2b2; background: #fff5f5; }
+.ckBlue   { border-color: #90b4e8; background: #ebf4ff; }
+.ckOrange { border-color: #fbd38d; background: #fffaf0; }
 
 .ckLetter {
   font-size: 30px;
@@ -241,27 +419,21 @@
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  border: 1.5px solid #0d4a8b;
+  border: 1.5px solid #1E40AF;
 }
 
 .popBtnBlue {
-  background: #0d4a8b;
+  background: #1E40AF;
   color: #fff;
-  border-color: #0d4a8b;
+  border-color: #1E40AF;
 }
 
-.popBtnBlue:hover { background: #0a3566; }
+.popBtnBlue:hover { background: #1a38a0; }
 
 .popBtnOut {
   background: #fff;
-  color: #0d4a8b;
-  border-color: #0d4a8b;
+  color: #1E40AF;
+  border-color: #1E40AF;
 }
 
-.popBtnOut:hover { background: #ebf4ff; }
-
-/* Mobile */
-@media (max-width: 767px) {
-  .card { padding: 20px 14px; }
-  .loginWrap { padding: 16px 12px 90px; }
-}
+.popBtnOut:hover { background: #EEF2FF; }

@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { login, login2FA } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import PublicLayout from '@/components/public/PublicLayout';
 import AdminCode from '@/components/admin/AdminCode';
 import s from './login.module.css';
 
@@ -21,13 +20,14 @@ function isValidPhone(v: string) {
 
 export default function LoginContent() {
   const router = useRouter();
-  const setAuth = useAuth((s) => s.setAuth);
+  const setAuth = useAuth((st) => st.setAuth);
 
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
-  const [emptyErr, setEmptyErr] = useState(false);  // inline "inahitajika" error
+  const [emptyErr, setEmptyErr] = useState(false);
   const [modal, setModal] = useState<Modal | null>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const cancelledRef = useRef(false);
 
   const [twoFA, setTwoFA] = useState<{ email: string } | null>(null);
   const isEmail = phone.includes('@');
@@ -59,21 +59,24 @@ export default function LoginContent() {
     return true;
   }
 
-  function isNetworkErr(err: any) {
+  function isNetworkErr(err: unknown) {
+    const e = err as Record<string, unknown>;
     return (
-      !err?.response &&
-      (err?.message === 'Network Error' ||
-        err?.code === 'ERR_NETWORK' ||
-        err?.code === 'ERR_CONNECTION_REFUSED')
+      !e?.response &&
+      (e?.message === 'Network Error' ||
+        e?.code === 'ERR_NETWORK' ||
+        e?.code === 'ERR_CONNECTION_REFUSED')
     );
   }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!validate()) return;
+    cancelledRef.current = false;
     setLoading(true);
     try {
       const res: any = await login(phone.trim());
+      if (cancelledRef.current) return;
       if (res.two_factor_required) {
         setTwoFA({ email: res.email });
         setLoading(false);
@@ -91,15 +94,21 @@ export default function LoginContent() {
       const ret = sessionStorage.getItem('kv_return_to');
       if (ret) { sessionStorage.removeItem('kv_return_to'); router.push(ret); }
       else router.push(res.is_admin ? '/admin' : '/dashboard');
-    } catch (err: any) {
+    } catch (err: unknown) {
+      if (cancelledRef.current) return;
       if (isNetworkErr(err)) {
         setModal({ kind: 'network' });
       } else {
         setModal({ kind: 'notfound', phone: phone.trim() });
       }
     } finally {
-      setLoading(false);
+      if (!cancelledRef.current) setLoading(false);
     }
+  }
+
+  function ghairi() {
+    cancelledRef.current = true;
+    setLoading(false);
   }
 
   /* ---------- Admin 2FA ---------- */
@@ -131,103 +140,173 @@ export default function LoginContent() {
   const closeModal = () => setModal(null);
 
   return (
-    <PublicLayout active="/login">
-      <div className={s.loginWrap}>
-        <div className={s.card}>
+    <div className={s.shell}>
 
-          {/* Logo + heading */}
-          <div className={s.logoCenter}>
-            <Image
-              src="/images/LOGOL.png"
-              alt="Kubadilishana Portal"
-              width={160}
-              height={160}
-              priority
-              className={s.logoImg}
-            />
-            <div className={s.cardTitle}>Ingia</div>
-            <div className={s.cardSub}>Weka namba yako ya simu kuingia</div>
-          </div>
-
-          <form onSubmit={twoFA ? (e) => e.preventDefault() : onSubmit} noValidate>
-            <label htmlFor="phone" className={s.label}>
-              {isEmail ? 'Email ya Admin' : 'Namba ya Simu'}{' '}
-              <span className={s.req}>*</span>
-            </label>
-
-            <div className={`${s.inp} ${emptyErr ? s.inpErr : ''}`}>
-              {isEmail ? (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
-                </svg>
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>
-                </svg>
-              )}
-              <input
-                ref={phoneRef}
-                id="phone"
-                name="phone"
-                type="text"
-                inputMode={isEmail ? 'email' : 'tel'}
-                autoComplete={isEmail ? 'email' : 'tel'}
-                placeholder={isEmail ? 'admin@kubadilishana.go.tz' : 'Weka namba ya simu'}
-                value={phone}
-                onChange={(e) => onChange(e.target.value)}
-                disabled={!!twoFA || loading}
-              />
-            </div>
-
-            {/* Inline error — tupu tu (page 7) */}
-            {emptyErr && (
-              <p className={s.fieldMsg}>Namba ya simu inahitajika.</p>
-            )}
-
-            {twoFA ? (
-              <AdminCode
-                thibitisha={thibitishaCode}
-                umeingia={ingiaAdmin}
-                tumaUpya={tumaCodeUpya}
-                rudi={rudiKuingia}
-              />
-            ) : (
-              <>
-                {/* Forgot — kulia, JUU ya button */}
-                <div className={s.forgotRow}>
-                  <Link href="/forgot-number" className={s.forgotLink}>
-                    Umesahau namba? Bonyeza hapa
-                  </Link>
-                </div>
-
-                <button
-                  type="submit"
-                  className={`${s.btn} ${loading ? s.btnOn : s.btnDis}`}
-                  disabled={loading}
-                >
-                  {loading ? 'Inaingia…' : 'Ingia'}
-                </button>
-
-                <div className={s.regRow}>
-                  Huna akaunti?{' '}
-                  <Link href="/register" className={s.regLink}>Jisajili sasa</Link>
-                </div>
-              </>
-            )}
-          </form>
-        </div>
+      {/* ── Rudi ── */}
+      <div className={s.backRow}>
+        <Link href="/" className={s.backLink}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="#1E40AF" strokeWidth="2.2" strokeLinecap="round"
+            strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+          Rudi
+        </Link>
       </div>
 
-      {/* ── Modals ── */}
+      {/* ── Logo + title ── */}
+      <div className={s.heroArea}>
+        <div className={s.logoWrap}>
+          <div className={s.logoBorder} aria-hidden="true" />
+          <Image
+            src="/images/LOGOL.png"
+            alt="Kubadilishana Portal"
+            width={190}
+            height={190}
+            priority
+            className={s.logoImg}
+          />
+        </div>
+        <div className={s.heroTitle}>Karibu Tena</div>
+        <div className={s.heroSub}>Ingia kwenye akaunti yako.</div>
+      </div>
+
+      {/* ── Form ── */}
+      <form
+        className={s.inputArea}
+        onSubmit={twoFA ? (e) => e.preventDefault() : onSubmit}
+        noValidate
+      >
+        <label htmlFor="phone" className={s.label}>
+          {isEmail ? 'Email ya Admin' : 'Namba ya Simu'}{' '}
+          <span className={s.req}>*</span>
+        </label>
+
+        <div className={`${s.inp} ${emptyErr ? s.inpErr : ''}`}>
+          {isEmail ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="#55617F" strokeWidth="2" strokeLinecap="round"
+              strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <path d="m3 7 9 6 9-6"/>
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+              stroke="#55617F" strokeWidth="1.7" strokeLinecap="round"
+              strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>
+            </svg>
+          )}
+          <input
+            ref={phoneRef}
+            id="phone"
+            name="phone"
+            type="text"
+            inputMode={isEmail ? 'email' : 'tel'}
+            autoComplete={isEmail ? 'email' : 'tel'}
+            placeholder={isEmail ? 'admin@kubadilishana.go.tz' : 'Weka namba ya simu'}
+            value={phone}
+            onChange={(e) => onChange(e.target.value)}
+            disabled={!!twoFA || loading}
+          />
+        </div>
+
+        {emptyErr && (
+          <p className={s.fieldMsg}>Namba ya simu inahitajika.</p>
+        )}
+
+        {twoFA ? (
+          <AdminCode
+            thibitisha={thibitishaCode}
+            umeingia={ingiaAdmin}
+            tumaUpya={tumaCodeUpya}
+            rudi={rudiKuingia}
+          />
+        ) : (
+          <>
+            <div className={s.btnWrap}>
+              <button
+                type="submit"
+                className={`${s.btn} ${loading ? s.btnLoading : s.btnNormal}`}
+                disabled={loading}
+              >
+                {loading ? 'Inagingia' : 'Ingia'}
+              </button>
+            </div>
+
+            <div className={s.forgotRow}>
+              <Link href="/forgot-number" className={s.forgotLink}>
+                Umesahau namba? Bonyeza hapa
+              </Link>
+            </div>
+
+            <div className={s.divider}>
+              <span className={s.divLine} />
+              Huna akaunti?
+              <span className={s.divLine} />
+            </div>
+
+            <Link href="/register" className={s.regBtn}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"
+                stroke="#0F1F4D" strokeWidth="2" strokeLinecap="round"
+                strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              Jisajili sasa
+            </Link>
+          </>
+        )}
+      </form>
+
+      {/* ── Footer ── */}
+      <div className={s.footer}>Copyright &copy; 2026 Kubadilishana Portal</div>
+
+      {/* ── Bottom sheet loading overlay ── */}
+      {loading && (
+        <>
+          <div className={s.overlay} />
+          <div className={s.sheet}>
+            <div className={s.sheetHandle} />
+            <div className={s.sheetRow}>
+              <div className={s.sheetLogo}>
+                <Image
+                  src="/images/LOGOL.png"
+                  alt="Kubadilishana Portal"
+                  width={56}
+                  height={56}
+                />
+              </div>
+              <div className={s.sheetInfo}>
+                <div className={s.sheetTitle}>Inaingia&hellip;</div>
+                <div className={s.sheetPhone}>{phone.trim()}</div>
+              </div>
+              <div className={s.sheetSpinner} aria-hidden="true" />
+            </div>
+            <div className={s.progressBar}>
+              <div className={s.progressInner} />
+            </div>
+            <div className={s.sheetCancel} role="button" tabIndex={0}
+              onClick={ghairi}
+              onKeyDown={(e) => e.key === 'Enter' && ghairi()}>
+              Ghairi
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ── Error modals ── */}
       {modal && (
-        <div className={s.overlay} onClick={closeModal}>
+        <div className={s.modalOverlay} onClick={closeModal}>
           <div className={s.pop} onClick={(e) => e.stopPropagation()}>
 
-            {/* Page 8: Namba si sahihi */}
+            {/* Namba si sahihi */}
             {modal.kind === 'invalid' && (
               <>
                 <div className={`${s.ck} ${s.ckRed}`}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e53e3e" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="#e53e3e" strokeWidth="2.5" strokeLinecap="round"
+                    aria-hidden="true">
                     <path d="M18 6 6 18M6 6l12 12"/>
                   </svg>
                 </div>
@@ -239,7 +318,7 @@ export default function LoginContent() {
               </>
             )}
 
-            {/* Page 9: Akaunti haipo */}
+            {/* Akaunti haipo */}
             {modal.kind === 'notfound' && (
               <>
                 <div className={`${s.ck} ${s.ckBlue}`}>
@@ -257,7 +336,7 @@ export default function LoginContent() {
               </>
             )}
 
-            {/* Page 10: Hakuna mtandao */}
+            {/* Hakuna mtandao */}
             {modal.kind === 'network' && (
               <>
                 <div className={`${s.ck} ${s.ckOrange}`}>
@@ -274,6 +353,7 @@ export default function LoginContent() {
           </div>
         </div>
       )}
-    </PublicLayout>
+
+    </div>
   );
 }
