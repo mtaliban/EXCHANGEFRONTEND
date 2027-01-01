@@ -38,14 +38,14 @@
 .vstOn .vstNum { border: 2px solid #0d4a8b; color: #0d4a8b; }
 
 /* ─── MOBILE STEP BOXES ─── */
-.stp { display: flex; align-items: flex-start; justify-content: space-between; margin: 0 -4px 12px; }
+.stp { display: flex; align-items: flex-start; margin: 0 0 14px; }
 @media (min-width: 768px) { .stp { display: none; } }
-.stpItem { text-align: center; font-size: 10px; color: #a0aec0; flex: 1; padding: 0 2px; }
-.stpNum { display: flex; width: 26px; height: 26px; margin: 0 auto 4px; border: 1.5px solid #cbd5e0; border-radius: 4px; align-items: center; justify-content: center; font-size: 12px; color: #a0aec0; }
-.stpDone { color: #2d3748; }
-.stpDone .stpNum { border-color: #4a5568; color: #2d3748; }
-.stpOn { color: #0d4a8b; font-weight: 700; }
-.stpOn .stpNum { border-color: #0d4a8b; color: #0d4a8b; border-width: 2px; }
+.stpItem { text-align: center; font-size: 9.5px; color: #0F1F4D; flex: none; width: 42px; display: flex; flex-direction: column; align-items: center; font-weight: 500; }
+.stpNum { display: flex; width: 34px; height: 34px; margin: 0 auto 5px; border: 1.5px solid #1E40AF; border-radius: 4px; align-items: center; justify-content: center; font-size: 15px; color: #1E40AF; font-weight: 800; background: #fff; }
+.stpLine { flex: 1; height: 2px; background: #1E40AF; margin-top: 16px; flex-shrink: 0; }
+.stpDone .stpNum { border-color: #1E40AF; color: #1E40AF; }
+.stpOn { color: #1E40AF; font-weight: 700; }
+.stpOn .stpNum { border-width: 2.5px; }
 
 /* ─── RIGHT CONTENT ─── */
 .content { flex: 1; padding: 22px 26px; min-width: 0; }
@@ -112,7 +112,7 @@
 .cbRed:hover { background: #fff5f5; }
 
 /* ─── ADD MORE ─── */
-.addMore { border: 1.5px dashed #cbd5e0; border-radius: 4px; text-align: center; padding: 10px; margin-top: 10px; color: #0d4a8b; font-weight: 600; background: #fff; cursor: pointer; width: 100%; font: inherit; font-size: 13.5px; display: block; }
+.addMore { border: 1px dashed #B9C6E3; border-radius: 4px; text-align: center; height: 40px; margin-top: 10px; color: #1E40AF; font-weight: 700; background: #fff; cursor: pointer; width: 100%; font: inherit; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .addMore:hover { background: #ebf4ff; }
 
 /* ─── SEGMENTED CONTROL ─── */
@@ -123,11 +123,13 @@
 
 /* ─── NAV ROW ─── */
 .navRow { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid #edf0f3; }
-.btnBack { color: #0d4a8b; font-weight: 600; font-size: 14px; background: none; border: none; cursor: pointer; font: inherit; padding: 0; }
+.btnBack { display: inline-flex; align-items: center; gap: 3px; color: #1E40AF; font-weight: 600; font-size: 14px; background: none; border: none; cursor: pointer; font: inherit; padding: 0; }
 .btnBack:hover { text-decoration: underline; }
 .btnNext { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 20px; border-radius: 4px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 0; background: #0d4a8b; color: #fff; transition: background .15s; }
 .btnNext:hover:not(:disabled) { background: #0a3566; }
 .btnNextDis { background: #8aa6c4; }
+.btnNextOut { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 14px; border: 1.5px solid #1E40AF; border-radius: 4px; font: inherit; font-size: 13.5px; font-weight: 700; color: #1E40AF; background: #fff; cursor: pointer; transition: background .15s; }
+.btnNextOut:hover:not(:disabled) { background: #ebf4ff; }
 .haveAcc { font-size: 13px; color: #4a5568; }
 .haveAccLink { color: #0d4a8b; font-weight: 600; text-decoration: none; }
 .haveAccLink:hover { text-decoration: underline; }
@@ -172,3 +174,16 @@
 .chipOn { background: #0d4a8b; color: #fff; border-color: #0d4a8b; }
 .chip:hover { background: #ebf4ff; }
 .chipOn:hover { background: #0a3566; }
+
+/* ─── MOBILE PAGE HEADER ─── */
+.mobileHdr { display: block; }
+@media (min-width: 768px) { .mobileHdr { display: none; } }
+.mobileRudi { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; color: #1E40AF; background: none; border: none; cursor: pointer; font: inherit; padding: 8px 14px 0; }
+.mobileTitleArea { padding: 4px 0 0; margin-bottom: 0; }
+.mobileTitleH1 { font-size: 22px; font-weight: 700; color: #0F1F4D; margin: 0; }
+.mobileTitleSub { font-size: 14px; color: #55617F; margin: 4px 0 0; }
+
+/* Dot spinner (Najisajili button) */
+.spinWrap { position: relative; display: inline-block; width: 17px; height: 17px; animation: kvdots 1s steps(8) infinite; }
+.spinWrap span { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+@keyframes kvdots { to { transform: rotate(360deg); } }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -1130,21 +1130,35 @@ export default function RegisterContent() {
           {/* ── RIGHT CONTENT ── */}
           <div className={s.content}>
 
+            {/* Mobile page header */}
+            <div className={s.mobileHdr}>
+              {step > 1 ? (
+                <button type="button" className={s.mobileRudi} onClick={back}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                  Rudi
+                </button>
+              ) : (
+                <div style={{ height: 8 }} />
+              )}
+              <div className={s.mobileTitleArea} style={{ padding: '0 18px' }}>
+                <p className={s.mobileTitleH1}>Fungua Akaunti</p>
+                <p className={s.mobileTitleSub}>Jaza taarifa zako kwa usahihi.</p>
+              </div>
+            </div>
+
             {/* Mobile step boxes */}
             <div className={s.stp}>
               {STEP_LABELS.map((lbl, idx) => {
                 const n = idx + 1;
-                const done = n < step;
                 const on = n === step;
                 return (
-                  <div key={n} className={`${s.stpItem}${done ? ' ' + s.stpDone : ''}${on ? ' ' + s.stpOn : ''}`}>
-                    <div className={s.stpNum}>
-                      {done ? (
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                      ) : n}
+                  <Fragment key={n}>
+                    {idx > 0 && <span className={s.stpLine} />}
+                    <div className={`${s.stpItem}${on ? ' ' + s.stpOn : ''}`}>
+                      <div className={s.stpNum}>{n}</div>
+                      {lbl}
                     </div>
-                    {lbl}
-                  </div>
+                  </Fragment>
                 );
               })}
             </div>
@@ -2302,46 +2316,67 @@ export default function RegisterContent() {
               <>
                 {/* Existing destinations list */}
                 {dests.filter(d => d.regionId).length > 0 && (
-                  <div className={s.destList}>
-                    {dests.map((d, i) => {
-                      if (!d.regionId) return null;
-                      const rName = regions.find(r => r.id === Number(d.regionId))?.name ?? '';
-                      const facs = destFacilities[
-                        isWizara || d.anyDistrict || d.districtIds.length !== 1 ? `r:${d.regionId}` : `d:${d.districtIds[0]}`
-                      ] || [];
-                      const chosenFacs = facs.filter(f => d.facilityIds.includes(facId(f))).map(f => f.name);
-                      const dists = (destDistricts[Number(d.regionId)] || [])
-                        .filter(x => d.districtIds.includes(x.id)).map(x => x.name);
-                      const sub = isWizara
-                        ? chosenFacs.join(', ')
-                        : d.anyDistrict ? 'Wilaya yoyote'
-                        : dists.join(', ');
-                      return (
-                        <div key={i} className={s.destItem}>
-                          <span className={s.destItemNum}>{i + 1}</span>
-                          <div className={s.destItemBody}>
-                            <div className={s.destItemName}>{rName}</div>
-                            {sub && <div className={s.destItemSub}>{sub}</div>}
-                          </div>
-                          <button type="button" className={`${s.cb} ${s.cbRed}`}
-                            onClick={() => {
-                              const kept = dests.filter((_, idx) => idx !== i);
-                              setDests(kept.length ? kept : [emptyDest()]);
-                            }}>
-                            Ondoa
-                          </button>
-                        </div>
-                      );
-                    })}
+                  <div className={s.vtWrap} style={{ marginBottom: 10 }}>
+                    <table className={s.vt}>
+                      <colgroup>
+                        <col style={{ width: 40 }} />
+                        <col />
+                        <col style={{ width: 76 }} />
+                      </colgroup>
+                      <thead>
+                        <tr>
+                          <th className={s.vtNum}>Na.</th>
+                          <th style={{ paddingLeft: 12 }}>Unakotaka kwenda</th>
+                          <th />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {dests.map((d, i) => {
+                          if (!d.regionId) return null;
+                          const rName = regions.find(r => r.id === Number(d.regionId))?.name ?? '';
+                          const facs = destFacilities[
+                            isWizara || d.anyDistrict || d.districtIds.length !== 1 ? `r:${d.regionId}` : `d:${d.districtIds[0]}`
+                          ] || [];
+                          const chosenFacs = facs.filter(f => d.facilityIds.includes(facId(f))).map(f => f.name);
+                          const dists = (destDistricts[Number(d.regionId)] || [])
+                            .filter(x => d.districtIds.includes(x.id)).map(x => x.name);
+                          const sub = isWizara
+                            ? chosenFacs.join(', ')
+                            : d.anyDistrict ? 'Wilaya yoyote'
+                            : dists.join(', ');
+                          return (
+                            <tr key={i}>
+                              <td className={s.vtNum} style={{ fontWeight: 700 }}>{i + 1}</td>
+                              <td style={{ padding: '10px 12px' }}>
+                                <div style={{ fontWeight: 700 }}>{rName}</div>
+                                {sub && <div style={{ fontSize: 12.5, color: '#55617F', marginTop: 2 }}>{sub}</div>}
+                              </td>
+                              <td style={{ textAlign: 'center', padding: '10px 4px' }}>
+                                <button
+                                  type="button"
+                                  style={{ fontSize: 13, fontWeight: 700, color: '#D92D20', background: 'none', border: 'none', cursor: 'pointer' }}
+                                  onClick={() => {
+                                    const kept = dests.filter((_, idx) => idx !== i);
+                                    setDests(kept.length ? kept : [emptyDest()]);
+                                  }}
+                                >
+                                  Ondoa
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 )}
 
                 {/* Add new destination */}
                 {(dests.length < 5 || dests.some(d => !d.regionId)) && (
                   <div style={{marginBottom: 14}}>
-                    <p className={s.secHead}>
-                      {dests.filter(d => d.regionId).length === 0 ? 'Chagua mkoa wa kwanza' : '+ Ongeza Mkoa Mwingine'}
-                    </p>
+                    {dests.filter(d => d.regionId).length === 0 && (
+                      <p className={s.secHead}>Chagua mkoa wa kwanza</p>
+                    )}
 
                     {/* Mkoa selection */}
                     {!newLengoRegion ? (
@@ -2532,18 +2567,44 @@ export default function RegisterContent() {
                 </span>
               ) : (
                 <button type="button" className={s.btnBack} onClick={back} disabled={sending}>
-                  ‹ Nyuma
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                  Nyuma
                 </button>
               )}
 
-              <button
-                type="button"
-                className={`${s.btnNext}${!canNext ? ' ' + s.btnNextDis : ''}`}
-                disabled={sending}
-                onClick={next}
-              >
-                {sending ? 'Inatuma...' : last ? 'Najisajili' : 'Endelea ›'}
-              </button>
+              {last ? (
+                <button
+                  type="button"
+                  className={s.btnNextOut}
+                  disabled={sending}
+                  onClick={next}
+                >
+                  {sending ? (
+                    <>
+                      Inasajili
+                      <span className={s.spinWrap}>
+                        {[...Array(8)].map((_, i) => {
+                          const angle = i * 45;
+                          const r = 7;
+                          const rad = (angle - 90) * Math.PI / 180;
+                          const x = 8.5 + r * Math.cos(rad);
+                          const y = 8.5 + r * Math.sin(rad);
+                          return <span key={i} style={{ left: x, top: y, opacity: 0.25 + i * 0.107 }} />;
+                        })}
+                      </span>
+                    </>
+                  ) : 'Najisajili'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={`${s.btnNext}${!canNext ? ' ' + s.btnNextDis : ''}`}
+                  disabled={sending}
+                  onClick={next}
+                >
+                  {sending ? 'Inatuma...' : 'Endelea ›'}
+                </button>
+              )}
             </div>
 
           </div>{/* end .content */}
