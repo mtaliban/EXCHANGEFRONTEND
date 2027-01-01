@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { updateMyProfile, setMatchStatus, bustGetCache, getMe } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { CheckCircle2, Loader2, UserCheck, XCircle } from 'lucide-react';
+import s from '@/app/(app)/user.module.css';
 
 interface ProfileGateModalProps {
   missingFields: string[];
@@ -46,71 +46,82 @@ export function ProfileGateModal({ missingFields, onDone }: ProfileGateModalProp
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5">
-        <div className="text-center space-y-1">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-orange-100 mb-2">
-            <UserCheck size={24} className="text-orange-500" />
-          </div>
-          <h2 className="text-lg font-bold text-brand-grey-900">Kamilisha Wasifu Wako</h2>
-          <p className="text-sm text-brand-grey-500">
-            Taarifa hizi zinahitajika ili uweze kuonekana kwenye orodha ya kubadilishana.
-          </p>
-        </div>
+    <div className={s.overlay}>
+      <div className={s.pop} style={{ textAlign: 'left' }}>
+        <p className={s.popTitle} style={{ textAlign: 'center' }}>Kamilisha Wasifu Wako</p>
+        <p className={s.popBody} style={{ textAlign: 'center' }}>
+          Taarifa hizi zinahitajika ili uweze kuonekana kwenye orodha ya kubadilishana.
+        </p>
 
-        <div className="space-y-4">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 16 }}>
           {needsSalary && (
             <div>
-              <label className="label">Daraja la Mshahara <span className="text-brand-red">*</span></label>
-              <input
-                type="text"
-                className="input"
-                value={salaryGrade}
-                onChange={(e) => setSalaryGrade(e.target.value)}
-                placeholder="k.m. TGHS D, TGS B, PUTS 3"
-              />
+              <label className={s.label}>Daraja la Mshahara <span className={s.req}>*</span></label>
+              <div className={s.inp}>
+                <input
+                  type="text"
+                  value={salaryGrade}
+                  onChange={(e) => setSalaryGrade(e.target.value)}
+                  placeholder="k.m. TGHS D, TGS B, PUTS 3"
+                />
+              </div>
             </div>
           )}
           {needsYears && (
             <div>
-              <label className="label">Miaka ya Kazi <span className="text-brand-red">*</span></label>
-              <select className="input" value={yearsOfService} onChange={(e) => setYearsOfService(e.target.value)}>
-                <option value="">-- Chagua --</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30].map((y) => (
-                  <option key={y} value={y}>{y === 30 ? '30+' : `${y}`}</option>
-                ))}
-              </select>
+              <label className={s.label}>Miaka ya Kazi <span className={s.req}>*</span></label>
+              <div className={s.inp} style={{ padding: 0 }}>
+                <select
+                  style={{ flex: 1, border: 0, outline: 'none', background: 'none', font: 'inherit', fontSize: 14, color: '#1a202c', padding: '0 13px', height: '100%', cursor: 'pointer' }}
+                  value={yearsOfService}
+                  onChange={(e) => setYearsOfService(e.target.value)}
+                >
+                  <option value="">-- Chagua --</option>
+                  {[1,2,3,4,5,6,7,8,9,10,15,20,25,30].map((y) => (
+                    <option key={y} value={y}>{y === 30 ? '30+' : `${y}`}</option>
+                  ))}
+                </select>
+              </div>
             </div>
           )}
           {needsEdu && (
             <div>
-              <label className="label">Kiwango cha Elimu <span className="text-brand-red">*</span></label>
-              <select className="input" value={educationLevel} onChange={(e) => setEducationLevel(e.target.value)}>
-                <option value="">-- Chagua --</option>
-                <option value="certificate">Cheti</option>
-                <option value="diploma">Stashahada</option>
-                <option value="degree">Shahada</option>
-                <option value="masters">Uzamili</option>
-                <option value="phd">Uzamivu (PhD)</option>
-              </select>
+              <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+              <div className={s.inp} style={{ padding: 0 }}>
+                <select
+                  style={{ flex: 1, border: 0, outline: 'none', background: 'none', font: 'inherit', fontSize: 14, color: '#1a202c', padding: '0 13px', height: '100%', cursor: 'pointer' }}
+                  value={educationLevel}
+                  onChange={(e) => setEducationLevel(e.target.value)}
+                >
+                  <option value="">-- Chagua --</option>
+                  <option value="certificate">Cheti (Certificate)</option>
+                  <option value="diploma">Stashahada (Diploma)</option>
+                  <option value="degree">Shahada (Degree)</option>
+                  <option value="masters">Uzamili (Masters)</option>
+                  <option value="phd">Uzamivu (PhD)</option>
+                </select>
+              </div>
             </div>
           )}
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 text-sm text-brand-red">
-            <XCircle size={14} /> {error}
+          <div style={{ background: '#fff5f5', border: '1px solid #feb2b2', borderRadius: 4, padding: '8px 12px', fontSize: 13, color: '#c53030', marginBottom: 12 }}>
+            {error}
           </div>
         )}
 
-        <button
-          onClick={submit}
-          disabled={saving || !canSubmit}
-          className="btn-primary w-full flex items-center justify-center gap-2"
-        >
-          {saving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-          {saving ? 'Inahifadhi...' : 'Hifadhi na Endelea'}
-        </button>
+        <div className={s.popBtns}>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={saving || !canSubmit}
+            className={`${s.popBtn} ${s.popBtnBlue}`}
+            style={{ minWidth: 160, opacity: (!canSubmit || saving) ? 0.6 : 1 }}
+          >
+            {saving ? 'Inahifadhi...' : 'Hifadhi na Endelea'}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -128,7 +139,7 @@ export function HasMatchPromptModal({ onDone }: HasMatchPromptModalProps) {
     setSaving(val);
     try {
       await setMatchStatus(val);
-      bustGetCache(); // futa cache ili getNeedsPrompt() ipate data mpya ukiingia ukurasa mwingine
+      bustGetCache();
       const me = await getMe(true);
       setUser(me);
       onDone();
@@ -138,39 +149,28 @@ export function HasMatchPromptModal({ onDone }: HasMatchPromptModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-5 text-center">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-green-100 mb-2">
-          <CheckCircle2 size={24} className="text-green-600" />
-        </div>
-        <h2 className="text-lg font-bold text-brand-grey-900">Je, Umepata Mtu wa Kubadilishana?</h2>
-        <p className="text-sm text-brand-grey-500">
-          Jibu swali hili ili tuweze kuonyesha takwimu sahihi za mfumo.
-        </p>
-        <div className="grid grid-cols-2 gap-3 pt-2">
+    <div className={s.overlay}>
+      <div className={s.pop}>
+        <p className={s.popTitle} style={{ fontSize: 19 }}>Je, umepata mtu wa kubadilishana naye?</p>
+        <p className={s.popBody}>Tujulishe hali yako ili tuendelee kukuonyesha watu sahihi.</p>
+        <div className={s.popBtns}>
           <button
-            onClick={() => choose('amepata')}
-            disabled={saving !== null}
-            className="flex flex-col items-center gap-1 p-4 rounded-xl border-2 border-green-200 bg-green-50 hover:bg-green-100 transition-colors disabled:opacity-50"
-          >
-            {saving === 'amepata' ? (
-              <Loader2 size={22} className="animate-spin text-green-600" />
-            ) : (
-              <CheckCircle2 size={22} className="text-green-600" />
-            )}
-            <span className="font-semibold text-green-700 text-sm">Ndiyo, Nimepata</span>
-          </button>
-          <button
+            type="button"
             onClick={() => choose('hajapata')}
             disabled={saving !== null}
-            className="flex flex-col items-center gap-1 p-4 rounded-xl border-2 border-brand-grey-200 bg-brand-grey-50 hover:bg-brand-grey-100 transition-colors disabled:opacity-50"
+            className={`${s.popBtn} ${s.popBtnOut}`}
+            style={{ minWidth: 110, opacity: saving !== null ? 0.7 : 1 }}
           >
-            {saving === 'hajapata' ? (
-              <Loader2 size={22} className="animate-spin text-brand-grey-500" />
-            ) : (
-              <XCircle size={22} className="text-brand-grey-400" />
-            )}
-            <span className="font-semibold text-brand-grey-600 text-sm">Hapana, Bado</span>
+            {saving === 'hajapata' ? 'Inaweka...' : 'Bado'}
+          </button>
+          <button
+            type="button"
+            onClick={() => choose('amepata')}
+            disabled={saving !== null}
+            className={`${s.popBtn} ${s.popBtnBlue}`}
+            style={{ minWidth: 110, opacity: saving !== null ? 0.7 : 1 }}
+          >
+            {saving === 'amepata' ? 'Inaweka...' : 'Nimepata'}
           </button>
         </div>
       </div>

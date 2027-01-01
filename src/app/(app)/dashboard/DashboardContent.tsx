@@ -78,6 +78,21 @@ function MatchCardWrap({ pctHigh, className, children }: {
   );
 }
 
+function getIdara(c: any): string {
+  if (c.department_name) return c.department_name;
+  const cat: string = c.category || '';
+  if (cat === 'health') {
+    return c.employment_sector === 'wizara_afya' ? 'Afya Wizara ya Afya' : 'Afya TAMISEMI';
+  }
+  if (cat === 'education') return 'Elimu';
+  if (cat === 'tcu') return 'Elimu Juu (TCU)';
+  if (cat === 'nactvet') return 'Elimu Juu (NACTVET)';
+  if (cat === 'veta') return 'Elimu Juu (VETA)';
+  if (/kilimo|agric|livestock|mifugo/i.test(cat)) return 'Kilimo/Mifugo';
+  if (/umma|utawala|public_service/i.test(cat)) return 'Watumishi wa Umma';
+  return cat || '—';
+}
+
 function fmtStation(st: any, isWizara: boolean): string {
   if (!st) return '—';
   if (isWizara) return [st.region_name, st.facility_name].filter(Boolean).join(' — ') || st.region_name || '—';
@@ -400,7 +415,7 @@ useEffect(() => {
           <tbody>
             <tr>
               <td>Idara</td>
-              <td>{(user as any)?.department_name || user?.category || '—'}</td>
+              <td>{getIdara(user as any) || '—'}</td>
             </tr>
             {isElimuJuu && (user as any)?.fani && (
               <tr>
@@ -566,7 +581,7 @@ useEffect(() => {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className={s.matchName}>{c.full_name}</div>
                   <div className={s.matchSub}>
-                    <span className={s.matchSubBlue}>{c.department_name || c.category || ''}</span>
+                    <span className={s.matchSubBlue}>{getIdara(c)}</span>
                     {c.cadre_display ? <span style={{ color: '#4a5568' }}>{` • ${c.cadre_display}${c.cadre_code ? ` · ${c.cadre_code}` : ''}`}</span> : ''}
                   </div>
                 </div>
@@ -627,8 +642,8 @@ useEffect(() => {
                   )}
                 </div>
 
-                {/* Score ring */}
-                <MatchScoreRing pct={pct} pctHigh={pctHigh} pctMed={pctMed} />
+                {/* Score ring — hidden when no match data */}
+                {m !== null && <MatchScoreRing pct={pct} pctHigh={pctHigh} pctMed={pctMed} />}
               </div>
 
               {/* Footer */}
@@ -662,7 +677,7 @@ useEffect(() => {
                       }
                     </tr>
                     <tr>
-                      <td><span className={s.miniLbl}>Idara</span><b>{c.department_name || c.category || '—'}</b></td>
+                      <td><span className={s.miniLbl}>Idara</span><b>{getIdara(c)}</b></td>
                       <td><span className={s.miniLbl}>Malipo</span>{c.has_paid ? <b style={{ color: '#2f855a' }}>Amelipa</b> : <b style={{ color: '#c53030' }}>Hajalipia</b>}</td>
                     </tr>
                   </tbody>

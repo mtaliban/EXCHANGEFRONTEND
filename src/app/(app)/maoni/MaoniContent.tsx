@@ -11,8 +11,8 @@ type FeedbackItem = {
   message: string;
   created_at: string;
   status: string;
-  reply?: string;
-  replied_at?: string;
+  admin_reply?: string;
+  admin_replied_at?: string;
 };
 
 function fmtDateTime(iso: string): string {
@@ -130,7 +130,7 @@ export default function MaoniContent() {
                   {/* Thread header */}
                   <div className={s.threadHdr}>
                     <span>{fmtDateTime(item.created_at)}</span>
-                    {item.reply
+                    {item.admin_reply
                       ? <span className={s.stGreen}>Admin amejibu</span>
                       : <span className={s.stRed} style={{ color: '#c05621', borderColor: '#f6ad55', background: '#fffaf0' }}>Inasubiri jibu</span>}
                   </div>
@@ -145,14 +145,14 @@ export default function MaoniContent() {
                   </div>
 
                   {/* Admin reply */}
-                  {item.reply && (
+                  {item.admin_reply && (
                     <div className={`${s.msgRow} ${s.adminReply}`}>
                       <div className={`${s.msgAv} ${s.msgAvAdmin}`}>A</div>
                       <div className={s.msgContent}>
                         <div className={s.msgLabel}>
-                          Admin{item.replied_at ? ` · amejibu ${fmtDateTime(item.replied_at)}` : ''}:
+                          Admin{item.admin_replied_at ? ` · amejibu ${fmtDateTime(item.admin_replied_at)}` : ''}:
                         </div>
-                        {item.reply}
+                        {item.admin_reply}
                       </div>
                     </div>
                   )}
