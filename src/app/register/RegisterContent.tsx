@@ -1,14 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import Icon from '@/components/register/Icon';
-import s from '@/components/register/register.module.css';
-import {
-  Chosen, IdaraList, KadaPicker, Kosa, Label, ListHead, MasomoPicker, PhoneField, Progress, RegionGrid, SquareChips,
-  Stepper, Summary, ThirdList, YearsBand, cx, type HaliNamba, type Opt,
-} from '@/components/register/ui';
+import PublicLayout from '@/components/public/PublicLayout';
+import s from './reg.module.css';
 import {
   checkPhone,
   extractErrorMessage,
@@ -32,8 +29,7 @@ import { getWizaraHospitalsByRegion } from '@/lib/wizara-hospitals';
 import { TCU as TCU_DATA, NACTVET as NACTVET_DATA, VETA as VETA_DATA, getInstByMkoa } from '@/data/institutions';
 import { useAuth } from '@/lib/auth';
 
-const STEP_NAMES = ['Kwanza', 'Pili', 'Tatu', 'Nne', 'Tano', 'Sita', 'Saba', 'Nane'];
-const ORD = ['kwanza', 'pili', 'tatu', 'nne', 'tano', 'sita', 'saba', 'nane'];
+type Opt = { value: string; label: string; icon?: string; code?: string; aina?: string };
 
 const YEARS: Opt[] = [
   { value: '1', label: 'Mwaka 1' },
@@ -350,6 +346,16 @@ export default function RegisterContent() {
   const [cheo, setCheo] = useState('');
   const [institutionId, setInstitutionId] = useState('');
 
+  // New UI state
+  const [emptyErrs, setEmptyErrs] = useState(false);
+  type RegModal = { kind: 'phoneInvalid' } | { kind: 'phoneTaken' } | { kind: 'kituoConfirm'; name: string } | { kind: 'lengoAdded'; name: string };
+  const [regModal, setRegModal] = useState<RegModal | null>(null);
+  const [mkSearch, setMkSearch] = useState('');
+  const [hospSearch, setHospSearch] = useState('');
+  const [newLengoRegion, setNewLengoRegion] = useState<number | ''>('');
+  const [newLengoHospitals, setNewLengoHospitals] = useState<Facility[]>([]);
+  const [newLengoHospSearch, setNewLengoHospSearch] = useState('');
+
   const isHealth = category === 'health';
   const isWizara = isHealth && sector === 'wizara_afya';
   const isEducation = category === 'education';
@@ -622,6 +628,14 @@ export default function RegisterContent() {
     return () => clearTimeout(timer);
   }, [whatsapp]);
 
+  /* ── Hospitali za mkoa unaongezwa kwenye lengo ── */
+  useEffect(() => {
+    if (!newLengoRegion || !isWizara) { setNewLengoHospitals([]); return; }
+    const regionObj = regions.find((r) => r.id === Number(newLengoRegion));
+    const hospList = regionObj ? getWizaraHospitalsByRegion(regionObj.name) : [];
+    setNewLengoHospitals(hospList.map((h) => ({ code: h.code, name: h.name, district: h.wilaya, district_id: null } as unknown as Facility)));
+  }, [newLengoRegion, isWizara, regions]);
+
   const nameMsg = (v: string) => {
     const c = v.trim();
     return c.length < 3 ? 'Andika jina lako kamili' : null;
@@ -644,14 +658,6 @@ export default function RegisterContent() {
     if (isElimuJuuSelected && !elimuJuuType) return 'Chagua aina ya chuo (TCU / NACTVET / VETA)';
     if (isUmma && cadres.length > 0 && !cadreCode) return 'Chagua kada yako';
     return null;
-  };
-
-  /** Hali ya namba: tupu → hakuna; si sahihi → "si_sahihi"; vinginevyo hali ya server. */
-  const haliOf = (v: string, check: CheckState): HaliNamba => {
-    const c = clean(v);
-    if (!c) return null;
-    if (!PHONE_RE.test(c)) return 'si_sahihi';
-    return check === 'taken' ? 'imetumika' : check === 'available' ? 'huru' : null;
   };
 
   const deptOptions: Opt[] = useMemo(
@@ -974,21 +980,22 @@ export default function RegisterContent() {
 
   const next = () => {
     setError(null);
-    if (!canNext) {
-      /* Endelea haiendi: onyesha makosa, kisha shuka hadi la kwanza */
-      setAttempted(true);
-      requestAnimationFrame(() =>
-        document.querySelector('[data-kosa]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-      );
-      return;
+    if (cur === 'utambulisho') {
+      if (!fullName.trim() || !clean(phone)) { setEmptyErrs(true); return; }
+      const c = clean(phone);
+      if (!PHONE_RE.test(c)) { setRegModal({ kind: 'phoneInvalid' }); return; }
+      if (primaryCheck === 'taken') { setRegModal({ kind: 'phoneTaken' }); return; }
     }
-    setAttempted(false);
+    if (!canNext) return;
+    setEmptyErrs(false);
     if (!last) setStep(step + 1);
     else submit();
   };
   const back = () => {
     setError(null);
-    setAttempted(false);
+    setEmptyErrs(false);
+    setMkSearch('');
+    setHospSearch('');
     setStep((n) => Math.max(1, n - 1));
   };
 
@@ -1031,1018 +1038,1463 @@ export default function RegisterContent() {
   const edThirdTitle = isWizara ? 'Hospitali za lengo' : third?.chip === 'Shule' ? 'Shule za lengo' : 'Vituo vya lengo';
 
   return (
-    <div className={s.page}>
-      {step === 1 && (
-        <Link href="/login" className={s.back}>
-          <Icon name="chevronLeft" size={16} strokeWidth={2.6} /> Rudi
-        </Link>
-      )}
+    <PublicLayout active="/register">
+      <div className={s.wrap}>
+        <div className={s.card}>
 
-      <div className={s.content}>
-        <h1 className={s.title}>
-          Jaza <span>Taarifa Zako</span>
-        </h1>
-        <p className={s.subtitle}>Jaza taarifa chache tu ili ujisajili.</p>
-
-        <Stepper steps={STEP_LABELS} current={step} />
-
-        <div className={s.stepHead}>
-          <b>Hatua ya {STEP_NAMES[step - 1]}:</b>
-          <h2>{STEP_TITLES[cur]}</h2>
-        </div>
-
-        {error && (
-          <div className={s.banner} role="alert">
-            <Icon name="alert" size={16} strokeWidth={2} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* ─────────── HATUA: UTAMBULISHO ─────────── */}
-        {cur === 'utambulisho' && (
-          <>
-            <Label icon="userCircle">Jina Kamili</Label>
-            <input
-              className={s.input}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Mfano: Kieffer Madyedye"
-              autoComplete="name"
-            />
-            {attempted && nameError && <Kosa>{nameError}</Kosa>}
-
-            <Label icon="phone">Namba ya Simu</Label>
-            <PhoneField
-              value={phone}
-              onChange={setPhone}
-              placeholder="0712345678"
-              hali={haliOf(phone, primaryCheck)}
-              checking={!phoneError && primaryCheck === 'checking'}
-            />
-            {attempted && !clean(phone) && <Kosa>{phoneError}</Kosa>}
-
-            <Label icon="waLogo">Namba ya WhatsApp</Label>
-            <PhoneField
-              value={whatsapp}
-              onChange={setWhatsapp}
-              placeholder="0623456789"
-              hali={haliOf(whatsapp, altCheck)}
-              checking={!altError && altCheck === 'checking'}
-            />
-            {attempted && !clean(whatsapp) && <Kosa>{altError}</Kosa>}
-          </>
-        )}
-
-        {/* ─────────── HATUA: IDARA ─────────── */}
-        {cur === 'idara' && (
-          <>
-            <p className={s.hint}>Unafanya kazi katika idara gani?</p>
-            {deptError && !loadingDepts && (
-              <div className={s.banner} role="alert">
-                <Icon name="alert" size={16} strokeWidth={2} />
-                <span>{deptError}</span>
-              </div>
-            )}
-            <Label icon="layers" err={attempted ? idaraErr() : null}>Chagua Idara</Label>
-            {loadingDepts ? (
-              <div className={s.loadRow}><span className={s.spin} /> Inapakia idara...</div>
-            ) : (
-              <IdaraList
-                title="Idara"
-                options={deptOptions}
-                value={category || null}
-                onChange={changeCategory}
-                branchOf={branchOf}
-                branchValue={branchValue}
-                onBranch={onBranch}
-                kada={isUmma ? { options: cadreOptions, value: cadreCode || null, onChange: changeCadre } : undefined}
-              />
-            )}
-
-            {/* Elimu ya Juu: chagua TCU / NACTVET / VETA */}
-            {isElimuJuuSelected && (
-              <>
-                <Label
-                  icon="graduation"
-                  err={attempted && !elimuJuuType ? 'Chagua aina ya chuo' : null}
-                >
-                  Aina ya Chuo
-                </Label>
-                <SquareChips
-                  options={ELIMU_JUU_TYPES}
-                  value={elimuJuuType ? [elimuJuuType] : []}
-                  onToggle={(v) => setElimuJuuType(elimuJuuType === v ? '' : v as 'tcu' | 'nactvet' | 'veta')}
-                />
-              </>
-            )}
-
-            {/* Umma: idara haina kada bado */}
-            {isUmma && !loadingCadres && cadres.length === 0 && (
-              <p className={s.noteBlue}>
-                Idara hii haijawekwa kada bado — unaweza kuendelea; utapatanishwa na wenzako wote wa idara hii.
-              </p>
-            )}
-          </>
-        )}
-
-        {/* ─────────── HATUA: MASOMO (Elimu) ─────────── */}
-        {cur === 'kada' && isEducation && (
-          <>
-            <Summary
-              rows={[
-                { k: 'Idara', icon: 'graduation', v: 'Elimu' },
-                {
-                  k: 'Ngazi',
-                  icon: educationLevel === 'Primary' ? 'abc' : 'notes',
-                  v: educationLevel === 'Primary' ? 'Mwalimu wa Msingi' : 'Mwalimu wa Sekondari',
-                },
-              ]}
-            />
-            <Label
-              icon="tag"
-              note="chagua 2"
-              err={
-                attempted && selectedSubjects.length < 2
-                  ? selectedSubjects.length === 0
-                    ? 'Chagua masomo 2'
-                    : 'Chagua somo la pili'
-                  : null
-              }
-            >
-              Masomo unayofundisha
-            </Label>
-            <MasomoPicker
-              options={subjects.map((x) => ({ value: x.code, label: x.name }))}
-              value={selectedSubjects}
-              onChange={setSelectedSubjects}
-              max={2}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: KADA (Afya / Umma) ─────────── */}
-        {cur === 'kada' && !isEducation && (
-          <>
-            <Summary
-              rows={
-                isHealth
-                  ? [
-                      { k: 'Idara', icon: 'afya', v: 'Afya' },
-                      {
-                        k: 'Wizara',
-                        icon: sector === 'wizara_afya' ? 'medCross' : 'mapPin',
-                        v: sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI',
-                      },
-                    ]
-                  : [{ k: 'Idara', icon: 'idBadge', v: deptName }]
-              }
-            />
-            <Label
-              icon="idBadge"
-              note="chagua moja"
-              err={attempted && cadres.length > 0 && !cadreCode ? 'Chagua kada yako' : null}
-            >
-              Kada yako
-            </Label>
-            {loadingCadres ? (
-              <div className={s.loadRow}><span className={s.spin} /> Inapakia kada...</div>
-            ) : cadres.length === 0 ? (
-              <p className={s.noteBlue}>
-                Idara hii haijawekwa kada bado — unaweza kuendelea; utapatanishwa na wenzako wote wa idara hii.
-              </p>
-            ) : (
-              <KadaPicker
-                group={groupLabel}
-                options={cadreOptions}
-                value={cadreCode || null}
-                onChange={changeCadre}
-                mfano={isHealth ? 'ANO' : 'VEO'}
-              />
-            )}
-          </>
-        )}
-
-        {/* ─────────── HATUA: FANI (Elimu ya Juu) ─────────── */}
-        {cur === 'fani' && (
-          <>
-            <p className={s.hint}>
-              {isTCU ? 'Unafundisha au kufanyia kazi fani gani chuoni?' :
-               isNACTVET ? 'Unafundisha fani gani kwenye chuo cha ufundi?' :
-               'Unafundisha fani gani kwenye kituo cha VETA?'}
-            </p>
-            <Label icon="tag" err={attempted && fani.trim().length < 2 ? 'Andika fani yako' : null}>
-              Fani / Kazi unayoifanya
-            </Label>
-            <input
-              className={s.input}
-              value={fani}
-              onChange={(e) => setFani(e.target.value)}
-              placeholder="Mfano: Uhandisi wa Kompyuta, Madawa, Historia..."
-              autoComplete="off"
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: ELIMU (Elimu ya Juu / Lab Tech) ─────────── */}
-        {cur === 'elimu' && (
-          <>
-            <p className={s.hint}>Chagua kiwango chako cha elimu.</p>
-            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
-              Kiwango cha Elimu
-            </Label>
-            <SquareChips
-              options={getElimuOpts(effectiveCat, isLabTech)}
-              value={educationLevelFull ? [educationLevelFull] : []}
-              onToggle={(v) => setEducationLevelFull(educationLevelFull === v ? '' : v)}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: NGAZI + CHEO (Elimu ya Juu) ─────────── */}
-        {cur === 'ngazi_cheo' && (
-          <>
-            <Label icon="idBadge" err={attempted && !cheo ? 'Chagua cheo chako' : null}>
-              Cheo chako
-            </Label>
-            {isNACTVET ? (
-              <>
-                {NACTVET_CHEO_GROUPS.map((grp) => (
-                  <div key={grp.label}>
-                    <p className={s.grpHead}>{grp.label}</p>
-                    <SquareChips
-                      options={grp.items}
-                      value={cheo ? [cheo] : []}
-                      onToggle={(v) => {
-                        const next = cheo === v ? '' : v;
-                        setCheo(next);
-                        setSalaryGrade(next ? nactvetAutoNgazi(next) : '');
-                      }}
-                    />
+          {/* ── LEFT SIDEBAR (desktop) ── */}
+          <aside className={s.sidebar}>
+            <div className={s.sideLogoWrap}>
+              <Image src="/images/LOGOL.png" alt="Kubadilishana Vituo" width={110} height={110} />
+            </div>
+            <p className={s.sideTitle}>Kubadilishana Vituo</p>
+            <p className={s.sideSub}>Sajili akaunti yako</p>
+            <nav className={s.vst}>
+              {STEP_LABELS.map((lbl, idx) => {
+                const n = idx + 1;
+                const done = n < step;
+                const on = n === step;
+                return (
+                  <div key={n} className={`${s.vstItem}${done ? ' ' + s.vstDone : ''}${on ? ' ' + s.vstOn : ''}`}>
+                    <span className={s.vstNum}>
+                      {done ? (
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      ) : n}
+                    </span>
+                    {lbl}
                   </div>
-                ))}
-                {cheo && (
-                  <>
-                    <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-                      Ngazi ya Mshahara
-                    </Label>
-                    <p className={s.hint}>Imejichaguliwa kwa cheo chako. Badilisha kama si sahihi.</p>
-                    <SquareChips
-                      options={nactvetNgaziOpts(cheo)}
-                      value={salaryGrade ? [salaryGrade] : []}
-                      onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
-                    />
-                  </>
-                )}
-              </>
-            ) : (
-              <>
-                <SquareChips
-                  options={getCheoOpts(effectiveCat)}
-                  value={cheo ? [cheo] : []}
-                  onToggle={(v) => setCheo(cheo === v ? '' : v)}
-                />
-                <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-                  Ngazi ya Mshahara {isTCU ? '(PUTS)' : '(VTS)'}
-                </Label>
-                <SquareChips
-                  options={getGradeOpts(effectiveCat)}
-                  value={salaryGrade ? [salaryGrade] : []}
-                  onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
-                />
-              </>
+                );
+              })}
+            </nav>
+          </aside>
+
+          {/* ── RIGHT CONTENT ── */}
+          <div className={s.content}>
+
+            {/* Mobile step boxes */}
+            <div className={s.stp}>
+              {STEP_LABELS.map((lbl, idx) => {
+                const n = idx + 1;
+                const done = n < step;
+                const on = n === step;
+                return (
+                  <div key={n} className={`${s.stpItem}${done ? ' ' + s.stpDone : ''}${on ? ' ' + s.stpOn : ''}`}>
+                    <div className={s.stpNum}>
+                      {done ? (
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                      ) : n}
+                    </div>
+                    {lbl}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Step header */}
+            <div className={s.stepHdr}>
+              <h2 className={s.stepTitle}>{STEP_TITLES[cur] ?? cur}</h2>
+              <span className={s.stepCount}>Hatua {step} / {flow.length}</span>
+            </div>
+
+            {/* Error banner */}
+            {error && (
+              <div className={s.errBanner} role="alert">{error}</div>
             )}
-          </>
-        )}
 
-        {/* ─────────── HATUA: NGAZI (Lab Technician) ─────────── */}
-        {cur === 'ngazi' && (
-          <>
-            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-              Ngazi ya Mshahara (TGS)
-            </Label>
-            <SquareChips
-              options={getLabTechTgsGrades(educationLevelFull)}
-              value={salaryGrade ? [salaryGrade] : []}
-              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
-            />
-          </>
-        )}
+            {/* ─────────── HATUA 1: UTAMBULISHO ─────────── */}
+            {cur === 'utambulisho' && (
+              <>
+                {/* Full Name */}
+                <label className={s.label}>
+                  Jina Kamili <span className={s.req}>*</span>
+                </label>
+                <div className={`${s.inp}${emptyErrs && !fullName.trim() ? ' ' + s.inpErr : ''}`}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+                  <input
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Mfano: Hamisi Selemani"
+                    autoComplete="name"
+                  />
+                </div>
+                {emptyErrs && !fullName.trim() && <p className={s.fieldMsg}>Andika jina lako kamili</p>}
 
-        {/* ─────────── HATUA: ELIMU + NGAZI (Afya / Utawala / Kilimo) ─────────── */}
-        {cur === 'elimu_ngazi' && (
-          <>
-            <p className={s.hint}>Jaza kiwango chako cha elimu na ngazi ya mshahara.</p>
-            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
-              Kiwango cha Elimu
-            </Label>
-            <SquareChips
-              options={GENERAL_ELIMU_OPTS}
-              value={educationLevelFull ? [educationLevelFull] : []}
-              onToggle={(v) => setEducationLevelFull(educationLevelFull === v ? '' : v)}
-            />
-            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-              Ngazi ya Mshahara {isHealth ? '(TGHS)' : '(TGS)'}
-            </Label>
-            <SquareChips
-              options={isHealth ? TGHS_GRADES : TGS_GRADES}
-              value={salaryGrade ? [salaryGrade] : []}
-              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: KILIMO ELIMU ─────────── */}
-        {cur === 'kilimo_elimu' && (
-          <>
-            <p className={s.hint}>
-              {KILIMO_HIGH_CADRES.has(cadreCode)
-                ? 'BVM na Mhandisi wa Kilimo wanahitaji angalau Shahada.'
-                : 'Chagua kiwango chako cha elimu.'}
-            </p>
-            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
-              Kiwango cha Elimu
-            </Label>
-            <SquareChips
-              options={getKilimoElimuOpts(cadreCode)}
-              value={educationLevelFull ? [educationLevelFull] : []}
-              onToggle={(v) => {
-                const prev = educationLevelFull;
-                setEducationLevelFull(educationLevelFull === v ? '' : v);
-                if (prev !== v) setSalaryGrade('');
-              }}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: KILIMO NGAZI ─────────── */}
-        {cur === 'kilimo_ngazi' && (
-          <>
-            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-              Ngazi ya Mshahara (TGS)
-            </Label>
-            <SquareChips
-              options={getKilimoTgsGrades(educationLevelFull)}
-              value={salaryGrade ? [salaryGrade] : []}
-              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: EDU ELIMU (Msingi / Sekondari) ─────────── */}
-        {cur === 'edu_elimu' && (
-          <>
-            <p className={s.hint}>Chagua sifa yako ya masomo (kiwango cha elimu ulichopata).</p>
-            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
-              Kiwango cha Elimu
-            </Label>
-            <SquareChips
-              options={GENERAL_ELIMU_OPTS}
-              value={educationLevelFull ? [educationLevelFull] : []}
-              onToggle={(v) => {
-                const prev = educationLevelFull;
-                setEducationLevelFull(educationLevelFull === v ? '' : v);
-                if (prev !== v) setSalaryGrade('');
-              }}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: EDU NGAZI (Msingi / Sekondari — TGTS) ─────────── */}
-        {cur === 'edu_ngazi' && (
-          <>
-            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-              Ngazi ya Mshahara (TGTS)
-            </Label>
-            <SquareChips
-              options={sliceTGTSOpts(educationLevelFull)}
-              value={salaryGrade ? [salaryGrade] : []}
-              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: AFYA ELIMU ─────────── */}
-        {cur === 'afya_elimu' && (
-          <>
-            <p className={s.hint}>Chagua kiwango chako cha elimu.</p>
-            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
-              Kiwango cha Elimu
-            </Label>
-            <SquareChips
-              options={HEALTH_ELIMU_OPTS}
-              value={educationLevelFull ? [educationLevelFull] : []}
-              onToggle={(v) => {
-                const prev = educationLevelFull;
-                setEducationLevelFull(educationLevelFull === v ? '' : v);
-                if (prev !== v) setSalaryGrade('');
-              }}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: AFYA NGAZI ─────────── */}
-        {cur === 'afya_ngazi' && (
-          <>
-            <p className={s.hint}>Chagua ngazi yako ya mshahara (TGHS).</p>
-            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-              Ngazi ya Mshahara (TGHS)
-            </Label>
-            <SquareChips
-              options={TGHS_GRADES}
-              value={salaryGrade ? [salaryGrade] : []}
-              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: UMMA ELIMU (Watumishi wa Umma) ─────────── */}
-        {cur === 'umma_elimu' && (
-          <>
-            <p className={s.hint}>Chagua kiwango chako cha elimu.</p>
-            <Label icon="graduation" err={attempted && !educationLevelFull ? 'Chagua kiwango cha elimu' : null}>
-              Kiwango cha Elimu
-            </Label>
-            <SquareChips
-              options={GENERAL_ELIMU_OPTS}
-              value={educationLevelFull ? [educationLevelFull] : []}
-              onToggle={(v) => {
-                const prev = educationLevelFull;
-                setEducationLevelFull(educationLevelFull === v ? '' : v);
-                if (prev !== v) setSalaryGrade('');
-              }}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: UMMA NGAZI (Watumishi wa Umma — TGS) ─────────── */}
-        {cur === 'umma_ngazi' && (
-          <>
-            <Label icon="tag" err={attempted && !salaryGrade ? 'Chagua ngazi yako' : null}>
-              Ngazi ya Mshahara (TGS)
-            </Label>
-            <SquareChips
-              options={getUmmaTgsGrades(cadreCode, educationLevelFull)}
-              value={salaryGrade ? [salaryGrade] : []}
-              onToggle={(v) => setSalaryGrade(salaryGrade === v ? '' : v)}
-            />
-          </>
-        )}
-
-        {/* ─────────── HATUA: KILIMO LENGO ─────────── */}
-        {cur === 'kilimo_lengo' && (
-          <>
-            <p className={s.hint}>Chagua hadi mikoa 3 unayotaka kuhamia (Mkoa + Halmashauri).</p>
-            {dests.map((d, i) => (
-              <div key={i} className={s.target}>
-                <div className={s.targetHead}>
-                  <span className={s.num}>{i + 1}</span>
-                  <b>Lengo la {ORD[i] ?? i + 1}</b>
-                  {dests.length > 1 && (
-                    <button
-                      type="button"
-                      className={s.tgDel}
-                      aria-label="Futa lengo"
-                      onClick={() => {
-                        const kept = dests.filter((_, idx) => idx !== i);
-                        setDests(kept.length ? kept : [emptyDest()]);
-                      }}
-                    >
-                      <Icon name="xSquare" size={16} strokeWidth={2} />
-                    </button>
+                {/* Phone */}
+                <label className={s.label} style={{marginTop: 14}}>
+                  Namba ya Simu <span className={s.req}>*</span>
+                </label>
+                <div className={`${s.inp}${emptyErrs && !clean(phone) ? ' ' + s.inpErr : primaryCheck === 'taken' ? ' ' + s.inpErr : primaryCheck === 'available' && clean(phone) ? ' ' + s.inpOk : ''}`}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.87 9.91a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.78 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.91a16 16 0 0 0 6.29 6.29l1.17-1.17a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  <input
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="0712345678"
+                    inputMode="tel"
+                    autoComplete="tel"
+                  />
+                  {primaryCheck === 'checking' && <span className={s.spin} />}
+                  {primaryCheck === 'available' && clean(phone) && (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38a169" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                   )}
                 </div>
-                <Label icon="mapFold" err={attempted && !d.regionId ? 'Chagua mkoa' : null}>Mkoa</Label>
-                {!d.regionId ? (
-                  <RegionGrid
-                    options={regionOptions}
-                    value={null}
-                    hidden={dests.filter((_, idx) => idx !== i && !!dests[idx].regionId).map((dx) => String(dx.regionId))}
-                    onPick={(v) => updateDest(i, { regionId: Number(v), districtIds: [], anyDistrict: false, facilityIds: [] })}
+                {emptyErrs && !clean(phone) && <p className={s.fieldMsg}>Andika namba ya simu</p>}
+                {primaryCheck === 'taken' && clean(phone) && <p className={s.fieldMsg}>Namba hii imetumiwa tayari</p>}
+
+                {/* WhatsApp */}
+                <label className={s.label} style={{marginTop: 14}}>
+                  Namba ya WhatsApp <span className={s.req}>*</span>
+                </label>
+                <div className={`${s.inp}${emptyErrs && !clean(whatsapp) ? ' ' + s.inpErr : ''}`}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                  <input
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="0623456789"
+                    inputMode="tel"
+                    autoComplete="tel"
                   />
-                ) : (
-                  <Chosen
-                    icon="mapFold"
-                    text={regionName(d.regionId)}
-                    onChange={() => updateDest(i, { regionId: '', districtIds: [], anyDistrict: false, facilityIds: [] })}
-                  />
-                )}
-                {d.regionId !== '' && (
+                </div>
+                {emptyErrs && !clean(whatsapp) && <p className={s.fieldMsg}>Andika namba ya WhatsApp</p>}
+              </>
+            )}
+
+            {/* ─────────── HATUA: IDARA ─────────── */}
+            {cur === 'idara' && (
+              <>
+                <p className={s.secHead}>Unafanya kazi katika idara gani?</p>
+
+                {/* Department table */}
+                <label className={s.label}>Chagua Idara <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <div className={s.vtScroll}>
+                    <table className={s.vt}>
+                      <thead>
+                        <tr>
+                          <th className={s.vtNum}>Na.</th>
+                          <th>Jina la Idara</th>
+                          <th className={s.vtAct}>Chagua</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {deptOptions.map((opt, idx) => {
+                          const sel = category === opt.value;
+                          return (
+                            <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                              <td className={s.vtNum}>{idx + 1}</td>
+                              <td>{opt.label}</td>
+                              <td className={s.vtAct}>
+                                <button
+                                  type="button"
+                                  className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                  onClick={() => changeCategory(opt.value)}
+                                >
+                                  {sel ? 'Chaguliwa' : 'Chagua'}
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                {emptyErrs && !category && <p className={s.fieldMsg}>Chagua idara yako</p>}
+
+                {/* Sector (health) */}
+                {isHealth && (
                   <>
-                    <Label icon="mapPin" err={attempted && !d.anyDistrict && d.districtIds.length === 0 ? 'Chagua halmashauri' : null}>
-                      Halmashauri
-                    </Label>
-                    {d.anyDistrict ? (
-                      <Chosen
-                        icon="mapPin"
-                        text="Wilaya yote"
-                        onChange={() => updateDest(i, { districtIds: [], anyDistrict: false })}
-                      />
-                    ) : d.districtIds.length > 0 ? (
-                      <Chosen
-                        icon="mapPin"
-                        text={(destDistricts[Number(d.regionId)] || []).find((x) => x.id === d.districtIds[0])?.name || ''}
-                        onChange={() => updateDest(i, { districtIds: [], anyDistrict: false })}
-                      />
-                    ) : (destDistricts[Number(d.regionId)] || []).length === 0 ? (
-                      <div className={s.loadRow}><span className={s.spin} /> Inapakia halmashauri...</div>
-                    ) : (
-                      <SquareChips
-                        options={[
-                          { value: '__any__', label: 'Wilaya yote' },
-                          ...(destDistricts[Number(d.regionId)] || []).map((x) => ({ value: String(x.id), label: x.name })),
-                        ]}
-                        value={[]}
-                        onToggle={(v) => {
-                          if (v === '__any__') updateDest(i, { districtIds: [], anyDistrict: true, facilityIds: [] });
-                          else updateDest(i, { districtIds: [Number(v)], anyDistrict: false });
-                        }}
-                      />
-                    )}
-                  </>
-                )}
-              </div>
-            ))}
-            {dests.length < 3 && dests.some((d) => d.regionId && (d.districtIds.length > 0 || d.anyDistrict)) && (
-              <button type="button" className={s.add} onClick={() => setDests([...dests, emptyDest()])}>
-                + Ongeza Mkoa Mwingine
-              </button>
-            )}
-            {last && (
-              <Label icon="calendar" err={attempted && !years ? 'Chagua miaka ya kazi' : null}>
-                Umefanya kazi kwa miaka mingapi?
-              </Label>
-            )}
-            {last && (
-              <YearsBand options={YEARS} value={years} onChange={setYears} />
-            )}
-          </>
-        )}
-
-        {/* ─────────── HATUA: MIAKA YA KAZI ─────────── */}
-        {cur === 'miaka' && (
-          <>
-            <p className={s.hint}>Umefanya kazi katika sekta hii kwa miaka mingapi?</p>
-            <Label icon="calendar">
-              Miaka ya Kazi <span className="text-brand-grey-400 font-normal">(hiari)</span>
-            </Label>
-            <YearsBand options={YEARS} value={years} onChange={setYears} />
-          </>
-        )}
-
-        {/* ─────────── HATUA: KITUO CHA SASA ─────────── */}
-        {cur === 'kituo' && (
-          <>
-            <p className={s.hint}>Unafanya kazi wapi kwa sasa?</p>
-
-            {isElimuJuu ? (
-              <>
-                <Label icon="mapFold" err={attempted && !curRegion ? 'Chagua mkoa wako' : null}>Mkoa Wako</Label>
-                {!curRegion ? (
-                  <RegionGrid options={elimuJuuRegionOptions} value={null} onPick={(v) => { setCurRegion(Number(v)); }} />
-                ) : (
-                  <Chosen icon="mapFold" text={regionName(curRegion)} onChange={() => { setCurRegion(''); setInstitutionId(''); }} />
-                )}
-                {curRegion !== '' && (
-                  <>
-                    <Label icon="graduation" err={attempted && !institutionId ? 'Chagua chuo chako' : null}>
-                      {isTCU ? 'Chuo Chako cha Sasa' : isNACTVET ? 'Chuo cha Ufundi Chako' : 'Kituo cha VETA Chako'}
-                    </Label>
-                    {institutionId ? (
-                      <Chosen icon="graduation" text={getInstitutionLabel(institutionId, effectiveCat)} onChange={() => setInstitutionId('')} />
-                    ) : (
-                      <SquareChips
-                        options={getInstOpts(effectiveCat, regionName(curRegion))}
-                        value={[]}
-                        onToggle={(v) => setInstitutionId(v)}
-                      />
-                    )}
-                  </>
-                )}
-              </>
-            ) : (
-              <>
-            <Progress
-              items={[
-                { l: 'Mkoa', i: 'mapFold' },
-                ...(needDistrict ? [{ l: 'Wilaya', i: 'mapPin' }] : []),
-                ...(third ? [{ l: third.chip, i: third.icon }] : []),
-              ]}
-              at={!curRegion ? 0 : needDistrict && !curDistrict ? 1 : third ? 2 : 1}
-            />
-
-            <Label icon="mapFold" err={attempted && !curRegion ? 'Chagua mkoa wako' : null}>Mkoa Wako</Label>
-            {!curRegion ? (
-              <RegionGrid
-                options={regionOptions}
-                value={null}
-                onPick={(v) => { setCurRegion(Number(v)); }}
-              />
-            ) : (
-              <Chosen
-                icon="mapFold"
-                text={regionName(curRegion)}
-                onChange={() => { setCurRegion(''); setCurDistrict(''); setCurFacility(''); setCurThirdOpen(false); }}
-              />
-            )}
-
-            {needDistrict && curRegion !== '' && (
-              <>
-                <Label
-                  icon="mapPin"
-                  err={attempted && curDistrict === '' ? 'Chagua wilaya yako' : null}
-                >
-                  Wilaya
-                </Label>
-                {curDistrict === '' ? (
-                  <SquareChips
-                    options={districtOptions}
-                    value={[]}
-                    onToggle={(v) => { setCurDistrict(Number(v)); setCurThirdOpen(false); }}
-                  />
-                ) : (
-                  <Chosen
-                    icon="mapPin"
-                    text={curDistricts.find((d) => d.id === Number(curDistrict))?.name || ''}
-                    onChange={() => { setCurDistrict(''); setCurFacility(''); setCurThirdOpen(false); }}
-                  />
-                )}
-              </>
-            )}
-
-            {third && curRegion !== '' && (isWizara || curDistrict !== '') && (
-              <>
-                <Label
-                  icon={third.icon}
-                  note={third.lazima ? undefined : 'hiari'}
-                  err={third.lazima && attempted && !curFacility ? 'Chagua hospitali yako' : null}
-                >
-                  {curFacility ? third.yako : third.chagua}
-                </Label>
-                {curFacility ? (
-                  <Chosen
-                    icon={third.icon}
-                    text={curFacFacility?.name || 'Imechaguliwa'}
-                    onChange={() => setCurFacility('')}
-                  />
-                ) : third.lazima || curThirdOpen ? (
-                  <ThirdList
-                    head={`${third.chip === 'Shule' ? 'SHULE' : third.chip === 'Kituo' ? 'VITUO' : 'HOSPITALI'} · ${
-                      isWizara ? regionName(curRegion) : curDistricts.find((d) => d.id === Number(curDistrict))?.name || ''
-                    }`}
-                    options={thirdOptions(curFacilities)}
-                    value={[]}
-                    onToggle={(v) => setCurFacility(v)}
-                    placeholder={third.tafuta}
-                    skipLabel={third.lazima ? undefined : `Ruka – sitaki kuchagua ${third.neno}`}
-                    loading={loadingFacilities}
-                    onClose={third.lazima ? undefined : () => setCurThirdOpen(false)}
-                  />
-                ) : (
-                  <button type="button" className={s.addOpt} onClick={() => setCurThirdOpen(true)}>
-                    + Chagua {third.chip === 'Shule' ? 'shule' : 'kituo'} (hiari)
-                  </button>
-                )}
-              </>
-            )}
-              </>
-            )}
-          </>
-        )}
-
-        {/* ─────────── HATUA: LENGO ─────────── */}
-        {cur === 'lengo' && (
-          <>
-            <p className={s.hint}>Chagua mkoa (au mikoa) unayotaka kuhamia.</p>
-
-            {isElimuJuu ? (
-              <>
-                <p className={s.hint}>Chagua chuo unachotaka kuhamia.</p>
-                {dests.map((d, i) => (
-                  <div key={i} className={s.target}>
-                    <div className={s.targetHead}>
-                      <span className={s.num}>{i + 1}</span>
-                      <b>Chuo cha {ORD[i] ?? i + 1}</b>
+                    <label className={s.label}>Wizara au TAMISEMI? <span className={s.req}>*</span></label>
+                    <div className={s.vtWrap}>
+                      <table className={s.vt}>
+                        <thead>
+                          <tr>
+                            <th className={s.vtNum}>Na.</th>
+                            <th>Sekta</th>
+                            <th className={s.vtAct}>Chagua</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {SECTORS.map((opt, idx) => {
+                            const sel = sector === opt.value;
+                            return (
+                              <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                                <td className={s.vtNum}>{idx + 1}</td>
+                                <td>{opt.label}</td>
+                                <td className={s.vtAct}>
+                                  <button
+                                    type="button"
+                                    className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                    onClick={() => onBranch(opt.value)}
+                                  >
+                                    {sel ? 'Chaguliwa' : 'Chagua'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     </div>
-                    <Label icon="mapFold" err={attempted && !d.regionId ? 'Chagua mkoa' : null}>Mkoa</Label>
-                    {!d.regionId ? (
-                      <RegionGrid
-                        options={elimuJuuRegionOptions}
-                        value={null}
-                        hidden={dests.filter((_, idx) => idx !== i && !!dests[idx].regionId).map(dx => String(dx.regionId))}
-                        onPick={(v) => updateDest(i, { regionId: Number(v), facilityIds: [], anyDistrict: false, districtIds: [] })}
-                      />
+                    {emptyErrs && !sector && <p className={s.fieldMsg}>Chagua Wizara au TAMISEMI</p>}
+                  </>
+                )}
+
+                {/* Education level */}
+                {isEducation && (
+                  <>
+                    <label className={s.label}>Aina ya Elimu <span className={s.req}>*</span></label>
+                    <div className={s.vtWrap}>
+                      <table className={s.vt}>
+                        <thead>
+                          <tr>
+                            <th className={s.vtNum}>Na.</th>
+                            <th>Ngazi</th>
+                            <th className={s.vtAct}>Chagua</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {EDU_LEVELS.map((opt, idx) => {
+                            const sel = educationLevel === opt.value;
+                            return (
+                              <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                                <td className={s.vtNum}>{idx + 1}</td>
+                                <td>{opt.label}</td>
+                                <td className={s.vtAct}>
+                                  <button
+                                    type="button"
+                                    className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                    onClick={() => onBranch(opt.value)}
+                                  >
+                                    {sel ? 'Chaguliwa' : 'Chagua'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    {emptyErrs && !educationLevel && <p className={s.fieldMsg}>Chagua aina ya elimu</p>}
+                  </>
+                )}
+
+                {/* ElimuYaJuu type */}
+                {isElimuJuuSelected && (
+                  <>
+                    <label className={s.label}>Aina ya Chuo <span className={s.req}>*</span></label>
+                    <div className={s.vtWrap}>
+                      <table className={s.vt}>
+                        <thead>
+                          <tr>
+                            <th className={s.vtNum}>Na.</th>
+                            <th>Aina</th>
+                            <th className={s.vtAct}>Chagua</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {ELIMU_JUU_TYPES.map((opt, idx) => {
+                            const sel = elimuJuuType === opt.value;
+                            return (
+                              <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                                <td className={s.vtNum}>{idx + 1}</td>
+                                <td>{opt.label}</td>
+                                <td className={s.vtAct}>
+                                  <button
+                                    type="button"
+                                    className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                    onClick={() => setElimuJuuType(elimuJuuType === opt.value ? '' : opt.value as 'tcu'|'nactvet'|'veta')}
+                                  >
+                                    {sel ? 'Chaguliwa' : 'Chagua'}
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    {emptyErrs && !elimuJuuType && <p className={s.fieldMsg}>Chagua aina ya chuo</p>}
+                  </>
+                )}
+
+                {/* Umma cadre inline */}
+                {isUmma && cadres.length > 0 && (
+                  <>
+                    <label className={s.label}>Kada Yako <span className={s.req}>*</span></label>
+                    {loadingCadres ? (
+                      <div className={s.loadRow}><span className={s.spin} /> Inapakia kada...</div>
                     ) : (
-                      <Chosen icon="mapFold" text={regionName(d.regionId)} onChange={() => updateDest(i, { regionId: '', facilityIds: [], anyDistrict: false, districtIds: [] })} />
+                      <div className={s.vtWrap}>
+                        <div className={s.vtScroll}>
+                          <table className={s.vt}>
+                            <thead>
+                              <tr>
+                                <th className={s.vtNum}>Na.</th>
+                                <th>Kada</th>
+                                <th className={s.vtAct}>Chagua</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {cadres.map((c, idx) => {
+                                const sel = cadreCode === c.code;
+                                return (
+                                  <tr key={c.code} className={sel ? s.vtSel : ''}>
+                                    <td className={s.vtNum}>{idx + 1}</td>
+                                    <td>{prettyCadreName(c.display_name)}<small>{c.code}</small></td>
+                                    <td className={s.vtAct}>
+                                      <button
+                                        type="button"
+                                        className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                        onClick={() => changeCadre(c.code)}
+                                      >
+                                        {sel ? 'Chaguliwa' : 'Chagua'}
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
                     )}
-                    {d.regionId !== '' && (
+                    {emptyErrs && !cadreCode && <p className={s.fieldMsg}>Chagua kada yako</p>}
+                  </>
+                )}
+              </>
+            )}
+
+            {/* ─────────── HATUA: KADA ─────────── */}
+            {cur === 'kada' && (
+              <>
+                {/* Summary strip */}
+                <table className={s.sum}>
+                  <tbody>
+                    <tr>
+                      <td className={s.sumK}>Idara</td>
+                      <td className={s.sumV}>{deptName}</td>
+                    </tr>
+                    {isHealth && (
+                      <tr>
+                        <td className={s.sumK}>Sekta</td>
+                        <td className={s.sumV}>{sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI'}</td>
+                      </tr>
+                    )}
+                    {isEducation && (
+                      <tr>
+                        <td className={s.sumK}>Ngazi</td>
+                        <td className={s.sumV}>{EDU_LEVELS.find(e => e.value === educationLevel)?.label ?? educationLevel}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+
+                {isEducation && isSekondari ? (
+                  /* Masomo ya Sekondari */
+                  <>
+                    <label className={s.label}>Masomo unayofundisha <span className={s.req}>*</span></label>
+                    <p className={s.fieldNote}>Chagua masomo 2</p>
+                    <div className={s.chipRow}>
+                      {subjects.map((subj) => {
+                        const sel = selectedSubjects.includes(subj.code);
+                        return (
+                          <button
+                            key={subj.code}
+                            type="button"
+                            className={`${s.chip}${sel ? ' ' + s.chipOn : ''}`}
+                            onClick={() => {
+                              if (sel) setSelectedSubjects(selectedSubjects.filter(x => x !== subj.code));
+                              else if (selectedSubjects.length < 2) setSelectedSubjects([...selectedSubjects, subj.code]);
+                            }}
+                          >
+                            {subj.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {emptyErrs && selectedSubjects.length < 2 && <p className={s.fieldMsg}>Chagua masomo mawili</p>}
+                  </>
+                ) : (
+                  /* Kada ya idara nyingine */
+                  <>
+                    <label className={s.label}>Kada Yako <span className={s.req}>*</span></label>
+                    {loadingCadres ? (
+                      <div className={s.loadRow}><span className={s.spin} /> Inapakia kada...</div>
+                    ) : cadres.length === 0 ? (
+                      <p className={s.fieldNote}>Idara hii haijawekwa kada bado — unaweza kuendelea.</p>
+                    ) : (
+                      <div className={s.vtWrap}>
+                        <div className={s.vtScroll}>
+                          <table className={s.vt}>
+                            <thead>
+                              <tr>
+                                <th className={s.vtNum}>Na.</th>
+                                <th>Kada</th>
+                                <th className={s.vtAct}>Chagua</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {cadres.map((c, idx) => {
+                                const sel = cadreCode === c.code;
+                                return (
+                                  <tr key={c.code} className={sel ? s.vtSel : ''}>
+                                    <td className={s.vtNum}>{idx + 1}</td>
+                                    <td>{prettyCadreName(c.display_name)}<small>{c.code}</small></td>
+                                    <td className={s.vtAct}>
+                                      <button
+                                        type="button"
+                                        className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                        onClick={() => changeCadre(c.code)}
+                                      >
+                                        {sel ? 'Chaguliwa' : 'Chagua'}
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                    {emptyErrs && cadres.length > 0 && !cadreCode && <p className={s.fieldMsg}>Chagua kada yako</p>}
+                  </>
+                )}
+              </>
+            )}
+
+            {/* ─────────── HATUA: FANI (ElimuJuu) ─────────── */}
+            {cur === 'fani' && (
+              <>
+                <label className={s.label}>Fani / Utaalamu Wako <span className={s.req}>*</span></label>
+                <div className={`${s.inp}${emptyErrs && fani.trim().length < 2 ? ' ' + s.inpErr : ''}`}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                  <input
+                    value={fani}
+                    onChange={(e) => setFani(e.target.value)}
+                    placeholder="Mfano: Uhandisi wa Kompyuta, Madawa, Historia..."
+                    autoComplete="off"
+                  />
+                </div>
+                {emptyErrs && fani.trim().length < 2 && <p className={s.fieldMsg}>Andika fani yako</p>}
+              </>
+            )}
+
+            {/* ─────────── HATUA: ELIMU (ElimuJuu / LabTech) ─────────── */}
+            {cur === 'elimu' && (
+              <>
+                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead>
+                      <tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr>
+                    </thead>
+                    <tbody>
+                      {getElimuOpts(effectiveCat, isLabTech).map((opt, idx) => {
+                        const sel = educationLevelFull === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => setEducationLevelFull(sel ? '' : opt.value)}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !educationLevelFull && <p className={s.fieldMsg}>Chagua kiwango cha elimu</p>}
+              </>
+            )}
+
+            {/* ─────────── HATUA: NGAZI + CHEO (ElimuJuu) ─────────── */}
+            {cur === 'ngazi_cheo' && (
+              <>
+                <label className={s.label}>Cheo Chako <span className={s.req}>*</span></label>
+                {isNACTVET ? (
+                  NACTVET_CHEO_GROUPS.map((grp) => (
+                    <div key={grp.label}>
+                      <p className={s.secHead}>{grp.label}</p>
+                      <div className={s.chipRow}>
+                        {grp.items.map((item) => {
+                          const sel = cheo === item.value;
+                          return (
+                            <button key={item.value} type="button"
+                              className={`${s.chip}${sel ? ' ' + s.chipOn : ''}`}
+                              onClick={() => { const nxt = sel ? '' : item.value; setCheo(nxt); setSalaryGrade(nxt ? nactvetAutoNgazi(nxt) : ''); }}>
+                              {item.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className={s.chipRow}>
+                    {getCheoOpts(effectiveCat).map((opt) => {
+                      const sel = cheo === opt.value;
+                      return (
+                        <button key={opt.value} type="button"
+                          className={`${s.chip}${sel ? ' ' + s.chipOn : ''}`}
+                          onClick={() => setCheo(sel ? '' : opt.value)}>
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {emptyErrs && !cheo && <p className={s.fieldMsg}>Chagua cheo chako</p>}
+
+                <label className={s.label} style={{marginTop: 16}}>Ngazi ya Mshahara <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead>
+                      <tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr>
+                    </thead>
+                    <tbody>
+                      {getGradeOpts(effectiveCat).map((opt, idx) => {
+                        const sel = salaryGrade === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => setSalaryGrade(sel ? '' : opt.value)}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !salaryGrade && <p className={s.fieldMsg}>Chagua ngazi yako</p>}
+              </>
+            )}
+
+            {/* ─────────── HATUA: NGAZI (LabTech) ─────────── */}
+            {cur === 'ngazi' && (
+              <>
+                <label className={s.label}>Ngazi ya Mshahara (TGS) <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead>
+                      <tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr>
+                    </thead>
+                    <tbody>
+                      {getLabTechTgsGrades(educationLevelFull).map((opt, idx) => {
+                        const sel = salaryGrade === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => setSalaryGrade(sel ? '' : opt.value)}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !salaryGrade && <p className={s.fieldMsg}>Chagua ngazi yako</p>}
+              </>
+            )}
+
+            {/* ─────────── HATUA: ELIMU + NGAZI (jumla) ─────────── */}
+            {cur === 'elimu_ngazi' && (
+              <>
+                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {GENERAL_ELIMU_OPTS.map((opt, idx) => {
+                        const sel = educationLevelFull === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => { setEducationLevelFull(sel ? '' : opt.value); if (!sel) setSalaryGrade(''); }}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !educationLevelFull && <p className={s.fieldMsg}>Chagua kiwango cha elimu</p>}
+
+                <label className={s.label} style={{marginTop: 16}}>Ngazi ya Mshahara <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {(isHealth ? TGHS_GRADES : TGS_GRADES).map((opt, idx) => {
+                        const sel = salaryGrade === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => setSalaryGrade(sel ? '' : opt.value)}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !salaryGrade && <p className={s.fieldMsg}>Chagua ngazi yako</p>}
+              </>
+            )}
+
+            {/* edu_elimu */}
+            {cur === 'edu_elimu' && (
+              <>
+                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {GENERAL_ELIMU_OPTS.map((opt, idx) => {
+                        const sel = educationLevelFull === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => { setEducationLevelFull(sel ? '' : opt.value); if (!sel) setSalaryGrade(''); }}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !educationLevelFull && <p className={s.fieldMsg}>Chagua kiwango cha elimu</p>}
+              </>
+            )}
+
+            {/* edu_ngazi */}
+            {cur === 'edu_ngazi' && (
+              <>
+                <label className={s.label}>Ngazi ya Mshahara (TGTS) <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {sliceTGTSOpts(educationLevelFull).map((opt, idx) => {
+                        const sel = salaryGrade === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => setSalaryGrade(sel ? '' : opt.value)}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !salaryGrade && <p className={s.fieldMsg}>Chagua ngazi yako</p>}
+              </>
+            )}
+
+            {/* afya_elimu */}
+            {cur === 'afya_elimu' && (
+              <>
+                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {HEALTH_ELIMU_OPTS.map((opt, idx) => {
+                        const sel = educationLevelFull === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => { setEducationLevelFull(sel ? '' : opt.value); if (!sel) setSalaryGrade(''); }}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !educationLevelFull && <p className={s.fieldMsg}>Chagua kiwango cha elimu</p>}
+              </>
+            )}
+
+            {/* afya_ngazi */}
+            {cur === 'afya_ngazi' && (
+              <>
+                <label className={s.label}>Ngazi ya Mshahara (TGHS) <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {TGHS_GRADES.map((opt, idx) => {
+                        const sel = salaryGrade === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => setSalaryGrade(sel ? '' : opt.value)}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !salaryGrade && <p className={s.fieldMsg}>Chagua ngazi yako</p>}
+              </>
+            )}
+
+            {/* umma_elimu */}
+            {cur === 'umma_elimu' && (
+              <>
+                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {GENERAL_ELIMU_OPTS.map((opt, idx) => {
+                        const sel = educationLevelFull === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => { setEducationLevelFull(sel ? '' : opt.value); if (!sel) setSalaryGrade(''); }}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !educationLevelFull && <p className={s.fieldMsg}>Chagua kiwango cha elimu</p>}
+              </>
+            )}
+
+            {/* umma_ngazi */}
+            {cur === 'umma_ngazi' && (
+              <>
+                <label className={s.label}>Ngazi ya Mshahara (TGS) <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {getUmmaTgsGrades(cadreCode, educationLevelFull).map((opt, idx) => {
+                        const sel = salaryGrade === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => setSalaryGrade(sel ? '' : opt.value)}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !salaryGrade && <p className={s.fieldMsg}>Chagua ngazi yako</p>}
+              </>
+            )}
+
+            {/* kilimo_elimu */}
+            {cur === 'kilimo_elimu' && (
+              <>
+                <label className={s.label}>Kiwango cha Elimu <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Kiwango</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {getKilimoElimuOpts(cadreCode).map((opt, idx) => {
+                        const sel = educationLevelFull === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => { setEducationLevelFull(sel ? '' : opt.value); if (!sel) setSalaryGrade(''); }}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !educationLevelFull && <p className={s.fieldMsg}>Chagua kiwango cha elimu</p>}
+              </>
+            )}
+
+            {/* kilimo_ngazi */}
+            {cur === 'kilimo_ngazi' && (
+              <>
+                <label className={s.label}>Ngazi ya Mshahara (TGS) <span className={s.req}>*</span></label>
+                <div className={s.vtWrap}>
+                  <table className={s.vt}>
+                    <thead><tr><th className={s.vtNum}>Na.</th><th>Ngazi</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                    <tbody>
+                      {getKilimoTgsGrades(educationLevelFull).map((opt, idx) => {
+                        const sel = salaryGrade === opt.value;
+                        return (
+                          <tr key={opt.value} className={sel ? s.vtSel : ''}>
+                            <td className={s.vtNum}>{idx + 1}</td>
+                            <td>{opt.label}</td>
+                            <td className={s.vtAct}>
+                              <button type="button" className={`${s.cb}${sel ? ' ' + s.cbOn : ''}`}
+                                onClick={() => setSalaryGrade(sel ? '' : opt.value)}>
+                                {sel ? 'Chaguliwa' : 'Chagua'}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {emptyErrs && !salaryGrade && <p className={s.fieldMsg}>Chagua ngazi yako</p>}
+              </>
+            )}
+
+            {/* ─────────── HATUA: KITUO CHA SASA ─────────── */}
+            {cur === 'kituo' && (
+              <>
+                {/* Summary */}
+                <table className={s.sum}>
+                  <tbody>
+                    <tr>
+                      <td className={s.sumK}>Idara</td>
+                      <td className={s.sumV}>{deptName}</td>
+                    </tr>
+                    {cadreCode && (
+                      <tr>
+                        <td className={s.sumK}>Kada</td>
+                        <td className={s.sumV}>{prettyCadreName(cadres.find(c => c.code === cadreCode)?.display_name ?? cadreCode)}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+
+                {/* ElimuJuu path: mkoa → chuo */}
+                {isElimuJuu ? (
+                  <>
+                    {/* Mkoa filter search + table */}
+                    <label className={s.label}>Mkoa Wako <span className={s.req}>*</span></label>
+                    {curRegion ? (
+                      <table className={s.sum}>
+                        <tbody>
+                          <tr>
+                            <td className={s.sumK}>Mkoa</td>
+                            <td className={s.sumV}>
+                              {regions.find(r => r.id === Number(curRegion))?.name ?? ''}
+                              <button type="button" className={s.badilisha} onClick={() => { setCurRegion(''); setInstitutionId(''); }}> Badilisha</button>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    ) : (
                       <>
-                        <Label icon="graduation" err={attempted && d.facilityIds.length === 0 ? 'Chagua chuo' : null}>
-                          {isTCU ? 'Chuo unachotaka kwenda' : isNACTVET ? 'Chuo cha Ufundi' : 'Kituo cha VETA'}
-                        </Label>
-                        {d.facilityIds[0] ? (
-                          <Chosen icon="graduation" text={getInstitutionLabel(d.facilityIds[0], effectiveCat)} onChange={() => updateDest(i, { facilityIds: [] })} />
+                        <div className={s.searchBox}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                          <input placeholder="Tafuta mkoa..." value={mkSearch} onChange={e => setMkSearch(e.target.value)} />
+                        </div>
+                        <div className={s.vtWrap}>
+                          <div className={s.vtScroll}>
+                            <table className={s.vt}>
+                              <thead><tr><th className={s.vtNum}>Na.</th><th>Mkoa</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                              <tbody>
+                                {regionOptions.filter(r => r.label.toLowerCase().includes(mkSearch.toLowerCase())).map((r, idx) => (
+                                  <tr key={r.value}>
+                                    <td className={s.vtNum}>{idx + 1}</td>
+                                    <td>{r.label}</td>
+                                    <td className={s.vtAct}>
+                                      <button type="button" className={s.cb} onClick={() => setCurRegion(Number(r.value))}>Chagua</button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {curRegion !== '' && (
+                      <>
+                        <label className={s.label}>
+                          {isTCU ? 'Chuo Chako cha Sasa' : isNACTVET ? 'Chuo cha Ufundi Chako' : 'Kituo cha VETA Chako'}
+                          <span className={s.req}> *</span>
+                        </label>
+                        {institutionId ? (
+                          <table className={s.sum}>
+                            <tbody>
+                              <tr>
+                                <td className={s.sumK}>Chuo</td>
+                                <td className={s.sumV}>
+                                  {getInstitutionLabel(institutionId, effectiveCat)}
+                                  <button type="button" className={s.badilisha} onClick={() => setInstitutionId('')}> Badilisha</button>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
                         ) : (
-                          <SquareChips
-                            options={getInstOpts(effectiveCat, regionName(d.regionId))}
-                            value={[]}
-                            onToggle={(v) => updateDest(i, { facilityIds: [v] })}
-                          />
+                          <div className={s.vtWrap}>
+                            <div className={s.vtScroll}>
+                              <table className={s.vt}>
+                                <thead><tr><th className={s.vtNum}>Na.</th><th>Chuo</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                                <tbody>
+                                  {getInstOpts(effectiveCat, regions.find(r => r.id === Number(curRegion))?.name ?? '').map((opt, idx) => (
+                                    <tr key={opt.value}>
+                                      <td className={s.vtNum}>{idx + 1}</td>
+                                      <td>{opt.label}</td>
+                                      <td className={s.vtAct}>
+                                        <button type="button" className={s.cb} onClick={() => setInstitutionId(opt.value)}>Chagua</button>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        )}
+                        {emptyErrs && !institutionId && <p className={s.fieldMsg}>Chagua chuo chako</p>}
+                      </>
+                    )}
+                    {emptyErrs && !curRegion && <p className={s.fieldMsg}>Chagua mkoa wako</p>}
+                  </>
+                ) : isWizara ? (
+                  /* Wizara path: mkoa → hospitali table */
+                  <>
+                    <label className={s.label}>Mkoa Wako <span className={s.req}>*</span></label>
+                    {curRegion ? (
+                      <table className={s.sum}>
+                        <tbody>
+                          <tr>
+                            <td className={s.sumK}>Mkoa</td>
+                            <td className={s.sumV}>
+                              {regions.find(r => r.id === Number(curRegion))?.name ?? ''}
+                              <button type="button" className={s.badilisha} onClick={() => { setCurRegion(''); setCurFacility(''); }}> Badilisha</button>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    ) : (
+                      <>
+                        <div className={s.searchBox}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                          <input placeholder="Tafuta mkoa..." value={mkSearch} onChange={e => setMkSearch(e.target.value)} />
+                        </div>
+                        <div className={s.vtWrap}>
+                          <div className={s.vtScroll}>
+                            <table className={s.vt}>
+                              <thead><tr><th className={s.vtNum}>Na.</th><th>Mkoa</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                              <tbody>
+                                {regionOptions.filter(r => r.label.toLowerCase().includes(mkSearch.toLowerCase())).map((r, idx) => (
+                                  <tr key={r.value}>
+                                    <td className={s.vtNum}>{idx + 1}</td>
+                                    <td>{r.label}</td>
+                                    <td className={s.vtAct}>
+                                      <button type="button" className={s.cb} onClick={() => { setCurRegion(Number(r.value)); setMkSearch(''); }}>Chagua</button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    {curRegion !== '' && (
+                      <>
+                        <label className={s.label}>Hospitali ya Rufaa <span className={s.req}>*</span></label>
+                        {curFacility ? (
+                          <table className={s.sum}>
+                            <tbody>
+                              <tr>
+                                <td className={s.sumK}>Hospitali</td>
+                                <td className={s.sumV}>
+                                  {curFacilities.find(f => facId(f) === curFacility)?.name ?? curFacility}
+                                  <button type="button" className={s.badilisha} onClick={() => setCurFacility('')}> Badilisha</button>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        ) : (
+                          <>
+                            {loadingFacilities ? (
+                              <div className={s.loadRow}><span className={s.spin} /> Inapakia hospitali...</div>
+                            ) : (
+                              <>
+                                <div className={s.searchBox}>
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                                  <input placeholder="Tafuta hospitali..." value={hospSearch} onChange={e => setHospSearch(e.target.value)} />
+                                </div>
+                                <div className={s.vtWrap}>
+                                  <div className={s.vtScroll}>
+                                    <table className={s.vt}>
+                                      <thead><tr><th className={s.vtNum}>Na.</th><th>Hospitali</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                                      <tbody>
+                                        {curFacilities.filter(f => f.name.toLowerCase().includes(hospSearch.toLowerCase())).map((f, idx) => (
+                                          <tr key={facId(f)}>
+                                            <td className={s.vtNum}>{idx + 1}</td>
+                                            <td>{f.name}<small>{f.district}</small></td>
+                                            <td className={s.vtAct}>
+                                              <button type="button" className={s.cb}
+                                                onClick={() => { setCurFacility(facId(f)); setRegModal({ kind: 'kituoConfirm', name: f.name }); }}>
+                                                Chagua
+                                              </button>
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </div>
+                              </>
+                            )}
+                          </>
+                        )}
+                        {emptyErrs && !curFacility && <p className={s.fieldMsg}>Chagua hospitali yako</p>}
+                      </>
+                    )}
+                    {emptyErrs && !curRegion && <p className={s.fieldMsg}>Chagua mkoa wako</p>}
+                  </>
+                ) : (
+                  /* TAMISEMI / Education / other: mkoa → wilaya */
+                  <>
+                    <label className={s.label}>Mkoa Wako <span className={s.req}>*</span></label>
+                    {curRegion ? (
+                      <table className={s.sum}>
+                        <tbody>
+                          <tr>
+                            <td className={s.sumK}>Mkoa</td>
+                            <td className={s.sumV}>
+                              {regions.find(r => r.id === Number(curRegion))?.name ?? ''}
+                              <button type="button" className={s.badilisha} onClick={() => { setCurRegion(''); setCurDistrict(''); setCurFacility(''); }}> Badilisha</button>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    ) : (
+                      <>
+                        <div className={s.searchBox}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                          <input placeholder="Tafuta mkoa..." value={mkSearch} onChange={e => setMkSearch(e.target.value)} />
+                        </div>
+                        <div className={s.vtWrap}>
+                          <div className={s.vtScroll}>
+                            <table className={s.vt}>
+                              <thead><tr><th className={s.vtNum}>Na.</th><th>Mkoa</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                              <tbody>
+                                {regionOptions.filter(r => r.label.toLowerCase().includes(mkSearch.toLowerCase())).map((r, idx) => (
+                                  <tr key={r.value}>
+                                    <td className={s.vtNum}>{idx + 1}</td>
+                                    <td>{r.label}</td>
+                                    <td className={s.vtAct}>
+                                      <button type="button" className={s.cb} onClick={() => { setCurRegion(Number(r.value)); setMkSearch(''); }}>Chagua</button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </>
+                    )}
+                    {emptyErrs && !curRegion && <p className={s.fieldMsg}>Chagua mkoa wako</p>}
+
+                    {curRegion !== '' && (
+                      <>
+                        <label className={s.label}>Wilaya Yako <span className={s.req}>*</span></label>
+                        {curDistrict ? (
+                          <table className={s.sum}>
+                            <tbody>
+                              <tr>
+                                <td className={s.sumK}>Wilaya</td>
+                                <td className={s.sumV}>
+                                  {curDistricts.find(d => d.id === Number(curDistrict))?.name ?? ''}
+                                  <button type="button" className={s.badilisha} onClick={() => { setCurDistrict(''); setCurFacility(''); }}> Badilisha</button>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        ) : (
+                          <div className={s.vtWrap}>
+                            <div className={s.vtScroll}>
+                              <table className={s.vt}>
+                                <thead><tr><th className={s.vtNum}>Na.</th><th>Wilaya</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                                <tbody>
+                                  {curDistricts.map((d, idx) => (
+                                    <tr key={d.id}>
+                                      <td className={s.vtNum}>{idx + 1}</td>
+                                      <td>{d.name}</td>
+                                      <td className={s.vtAct}>
+                                        <button type="button" className={s.cb} onClick={() => setCurDistrict(d.id)}>Chagua</button>
+                                      </td>
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        )}
+                        {emptyErrs && !curDistrict && <p className={s.fieldMsg}>Chagua wilaya yako</p>}
+                      </>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+
+            {/* ─────────── HATUA: LENGO ─────────── */}
+            {(cur === 'lengo' || cur === 'kilimo_lengo') && (
+              <>
+                {/* Existing destinations list */}
+                {dests.filter(d => d.regionId).length > 0 && (
+                  <div className={s.destList}>
+                    {dests.map((d, i) => {
+                      if (!d.regionId) return null;
+                      const rName = regions.find(r => r.id === Number(d.regionId))?.name ?? '';
+                      const facs = destFacilities[
+                        isWizara || d.anyDistrict || d.districtIds.length !== 1 ? `r:${d.regionId}` : `d:${d.districtIds[0]}`
+                      ] || [];
+                      const chosenFacs = facs.filter(f => d.facilityIds.includes(facId(f))).map(f => f.name);
+                      const dists = (destDistricts[Number(d.regionId)] || [])
+                        .filter(x => d.districtIds.includes(x.id)).map(x => x.name);
+                      const sub = isWizara
+                        ? chosenFacs.join(', ')
+                        : d.anyDistrict ? 'Wilaya yoyote'
+                        : dists.join(', ');
+                      return (
+                        <div key={i} className={s.destItem}>
+                          <span className={s.destItemNum}>{i + 1}</span>
+                          <div className={s.destItemBody}>
+                            <div className={s.destItemName}>{rName}</div>
+                            {sub && <div className={s.destItemSub}>{sub}</div>}
+                          </div>
+                          <button type="button" className={`${s.cb} ${s.cbRed}`}
+                            onClick={() => {
+                              const kept = dests.filter((_, idx) => idx !== i);
+                              setDests(kept.length ? kept : [emptyDest()]);
+                            }}>
+                            Ondoa
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Add new destination */}
+                {(dests.length < 5 || dests.some(d => !d.regionId)) && (
+                  <div style={{marginBottom: 14}}>
+                    <p className={s.secHead}>
+                      {dests.filter(d => d.regionId).length === 0 ? 'Chagua mkoa wa kwanza' : '+ Ongeza Mkoa Mwingine'}
+                    </p>
+
+                    {/* Mkoa selection */}
+                    {!newLengoRegion ? (
+                      <>
+                        <label className={s.label}>Mkoa</label>
+                        <div className={s.searchBox}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                          <input placeholder="Tafuta mkoa..." value={mkSearch} onChange={e => setMkSearch(e.target.value)} />
+                        </div>
+                        <div className={s.vtWrap}>
+                          <div className={s.vtScroll}>
+                            <table className={s.vt}>
+                              <thead><tr><th className={s.vtNum}>Na.</th><th>Mkoa</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                              <tbody>
+                                {regionOptions
+                                  .filter(r => !dests.some(d => String(d.regionId) === r.value))
+                                  .filter(r => r.label.toLowerCase().includes(mkSearch.toLowerCase()))
+                                  .map((r, idx) => (
+                                  <tr key={r.value}>
+                                    <td className={s.vtNum}>{idx + 1}</td>
+                                    <td>{r.label}</td>
+                                    <td className={s.vtAct}>
+                                      <button type="button" className={s.cb}
+                                        onClick={() => { setNewLengoRegion(Number(r.value)); setMkSearch(''); }}>
+                                        Chagua
+                                      </button>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <table className={s.sum}>
+                          <tbody>
+                            <tr>
+                              <td className={s.sumK}>Mkoa</td>
+                              <td className={s.sumV}>
+                                {regions.find(r => r.id === Number(newLengoRegion))?.name ?? ''}
+                                <button type="button" className={s.badilisha} onClick={() => { setNewLengoRegion(''); setNewLengoHospSearch(''); }}> Badilisha</button>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+
+                        {/* Wizara: hospitali table */}
+                        {isWizara && (
+                          <>
+                            <label className={s.label}>Chagua Hospitali za Lengo</label>
+                            <div className={s.searchBox}>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                              <input placeholder="Tafuta hospitali..." value={newLengoHospSearch} onChange={e => setNewLengoHospSearch(e.target.value)} />
+                            </div>
+                            <div className={s.vtWrap}>
+                              <div className={s.vtScroll}>
+                                <table className={s.vt}>
+                                  <thead><tr><th className={s.vtNum}>Na.</th><th>Hospitali</th><th className={s.vtAct}>Chagua</th></tr></thead>
+                                  <tbody>
+                                    {newLengoHospitals
+                                      .filter(f => f.name.toLowerCase().includes(newLengoHospSearch.toLowerCase()))
+                                      .map((f, idx) => (
+                                      <tr key={facId(f)}>
+                                        <td className={s.vtNum}>{idx + 1}</td>
+                                        <td>{f.name}<small>{(f as any).district}</small></td>
+                                        <td className={s.vtAct}>
+                                          <button type="button" className={s.cb}
+                                            onClick={() => {
+                                              const rid = Number(newLengoRegion);
+                                              const existing = dests.find(d => Number(d.regionId) === rid);
+                                              if (existing) {
+                                                const id = facId(f);
+                                                if (!existing.facilityIds.includes(id)) {
+                                                  setDests(dests.map(d =>
+                                                    Number(d.regionId) === rid
+                                                      ? { ...d, facilityIds: [...d.facilityIds, id] }
+                                                      : d
+                                                  ));
+                                                }
+                                              } else {
+                                                setDests([...dests.filter(d => d.regionId), { regionId: rid, anyDistrict: false, districtIds: [], facilityIds: [facId(f)] }]);
+                                              }
+                                              setRegModal({ kind: 'lengoAdded', name: f.name });
+                                              setNewLengoRegion('');
+                                              setNewLengoHospSearch('');
+                                            }}>
+                                            Chagua
+                                          </button>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          </>
+                        )}
+
+                        {/* Non-wizara: wilaya chips */}
+                        {!isWizara && (
+                          <>
+                            <label className={s.label}>Halmashauri</label>
+                            <div className={s.chipRow}>
+                              {(destDistricts[Number(newLengoRegion)] || getDistrictsByRegion(Number(newLengoRegion)) as District[]).map((d) => (
+                                <button key={d.id} type="button" className={s.chip}
+                                  onClick={() => {
+                                    const rid = Number(newLengoRegion);
+                                    const existing = dests.findIndex(x => Number(x.regionId) === rid);
+                                    if (existing >= 0) {
+                                      setDests(dests.map((x, i) => i === existing
+                                        ? { ...x, districtIds: [...x.districtIds, d.id], anyDistrict: false }
+                                        : x
+                                      ));
+                                    } else {
+                                      setDests([...dests.filter(x => x.regionId), { regionId: rid, anyDistrict: false, districtIds: [d.id], facilityIds: [] }]);
+                                    }
+                                    setRegModal({ kind: 'lengoAdded', name: d.name });
+                                    setNewLengoRegion('');
+                                  }}>
+                                  {d.name}
+                                </button>
+                              ))}
+                              <button type="button" className={s.chip}
+                                onClick={() => {
+                                  const rid = Number(newLengoRegion);
+                                  setDests([...dests.filter(x => x.regionId), { regionId: rid, anyDistrict: true, districtIds: [], facilityIds: [] }]);
+                                  setRegModal({ kind: 'lengoAdded', name: regions.find(r => r.id === rid)?.name ?? '' });
+                                  setNewLengoRegion('');
+                                }}>
+                                Wilaya Yoyote
+                              </button>
+                            </div>
+                          </>
                         )}
                       </>
                     )}
+
+                    {dests.filter(d => d.regionId).length > 0 && !newLengoRegion && (
+                      <button type="button" className={s.addMore}
+                        onClick={() => setNewLengoRegion('')}>
+                        + Ongeza Mkoa Mwingine
+                      </button>
+                    )}
                   </div>
-                ))}
-                {dests.length < 5 && dests.every(destComplete) && (
-                  <button type="button" className={s.add} onClick={() => setDests([...dests, emptyDest()])}>
-                    + Ongeza Chuo Kingine
-                  </button>
-                )}
-                <Label icon="calendar" err={attempted && !years ? 'Chagua miaka ya kazi' : null}>
-                  Umefanya kazi kwa miaka mingapi?
-                </Label>
-                <YearsBand options={YEARS} value={years} onChange={setYears} />
-              </>
-            ) : (
-              <>
-            {editIdx !== null && dests[editIdx] ? (
-              <div className={s.target}>
-                <div className={s.targetHead}>
-                  <span className={s.num}>{editIdx + 1}</span>
-                  <b>Mkoa wa {ORD[editIdx] ?? editIdx + 1}</b>
-                </div>
-
-                <Progress
-                  items={[
-                    { l: 'Mkoa', i: 'mapFold' },
-                    ...(needDistrict ? [{ l: 'Wilaya', i: 'mapPin' }] : []),
-                    ...(third ? [{ l: third.chip === 'Hospitali ya Rufaa' ? 'Hospitali' : third.chip, i: third.icon }] : []),
-                  ]}
-                  at={!dests[editIdx].regionId ? 0 : dests[editIdx].facilityIds.length > 0 && third ? 2 : 1}
-                />
-
-                <Label icon="mapFold" err={attempted && !dests[editIdx].regionId ? 'Chagua mkoa unaotaka kwenda' : null}>
-                  Mkoa
-                </Label>
-                {!dests[editIdx].regionId ? (
-                  <RegionGrid
-                    options={regionOptions}
-                    value={null}
-                    hidden={dests.filter((_, i) => i !== editIdx).map((d) => String(d.regionId))}
-                    onPick={(v) => {
-                      /* Mkoa peke yake unatosha: wilaya inakuwa "Wilaya yoyote" na inajifunga */
-                      updateDest(editIdx, {
-                        regionId: Number(v),
-                        districtIds: [],
-                        anyDistrict: !isWizara,
-                        facilityIds: [],
-                      });
-                      /* Wilaya zinafunguka wazi, "Wilaya yoyote" ikiwa imewaka tayari */
-                      setDistOpen(true);
-                      setThirdOpen(false);
-                      setCurThirdOpen(false);
-                    }}
-                  />
-                ) : (
-                  <Chosen
-                    icon="mapFold"
-                    text={regionName(dests[editIdx].regionId)}
-                    onChange={() => {
-                      updateDest(editIdx, { regionId: '', districtIds: [], anyDistrict: false, facilityIds: [] });
-                      setDistOpen(true);
-                      setThirdOpen(false);
-                      setCurThirdOpen(false);
-                    }}
-                  />
                 )}
 
-                {needDistrict && dests[editIdx].regionId !== '' && (
-                  <>
-                    <Label
-                      icon="mapPin"
-                      note="moja au zaidi"
-                      err={
-                        attempted && !dests[editIdx].anyDistrict && dests[editIdx].districtIds.length === 0
-                          ? 'Chagua wilaya ya mkoa huu'
-                          : null
-                      }
+                {emptyErrs && dests.filter(d => d.regionId).length === 0 && (
+                  <p className={s.fieldMsg}>Chagua mkoa angalau mmoja</p>
+                )}
+
+                {/* Years segmented control */}
+                <label className={s.label}>Umefanya kazi kwa miaka mingapi? <span className={s.req}>*</span></label>
+                <div className={s.seg}>
+                  {YEARS.map((y) => (
+                    <button
+                      key={y.value}
+                      type="button"
+                      className={`${s.segItem}${years === y.value ? ' ' + s.segOn : ''}`}
+                      onClick={() => setYears(years === y.value ? null : y.value)}
                     >
-                      Wilaya za lengo
-                    </Label>
-                    {(dests[editIdx].anyDistrict || dests[editIdx].districtIds.length > 0) && !distOpen ? (
-                      <Chosen
-                        icon="mapPin"
-                        text={dests[editIdx].anyDistrict ? 'Wilaya yoyote' : edDistNames.join(', ')}
-                        onChange={() => setDistOpen(true)}
-                      />
-                    ) : (
-                      <>
-                        <ListHead k={`WILAYA · ${regionName(dests[editIdx].regionId)}`} n={edDistricts.length} />
-                        <SquareChips
-                          options={edDistricts.map((d) => ({ value: String(d.id), label: d.name }))}
-                          value={dests[editIdx].anyDistrict ? [] : dests[editIdx].districtIds.map(String)}
-                          onToggle={(v) => {
-                            /* Wilaya nyingi: orodha inabaki wazi hadi atakapoenda ngazi ya tatu */
-                            toggleDestDistrict(editIdx, Number(v));
-                            setThirdOpen(false);
-                          }}
-                          anyLabel="Wilaya yoyote"
-                          anyOn={dests[editIdx].anyDistrict}
-                          onAny={() => {
-                            if (dests[editIdx].anyDistrict) return;
-                            updateDest(editIdx, { anyDistrict: true, districtIds: [], facilityIds: [] });
-                          }}
-                        />
-                      </>
-                    )}
-                  </>
-                )}
-
-                {third && dests[editIdx].regionId !== '' && (isWizara || dests[editIdx].districtIds.length > 0) && (
-                  <>
-                    {/* Kichwa kinaonekana orodha ikiwa wazi au kitu kimechaguliwa; kitufe cha + hakina kichwa */}
-                    {(isWizara || thirdOpen || dests[editIdx].facilityIds.length > 0) && (
-                      <Label
-                        icon={third.icon}
-                        note={isWizara ? 'moja au zaidi' : 'hiari'}
-                        err={
-                          isWizara && attempted && dests[editIdx].facilityIds.length === 0
-                            ? 'Chagua hospitali ya mkoa huu'
-                            : null
-                        }
-                      >
-                        {edThirdTitle}
-                      </Label>
-                    )}
-                    {dests[editIdx].facilityIds.length > 0 && !thirdOpen ? (
-                      <Chosen icon={third.icon} text={edFacNames.join(', ')} onChange={() => setThirdOpen(true)} />
-                    ) : isWizara || thirdOpen ? (
-                      <ThirdList
-                        head={`${isWizara ? 'HOSPITALI' : third.chip === 'Shule' ? 'SHULE' : 'VITUO'} · ${
-                          isWizara ? regionName(dests[editIdx].regionId) : edDistNames.join(', ')
-                        }`}
-                        options={thirdOptions(edFacs)}
-                        value={dests[editIdx].facilityIds}
-                        onToggle={(v) => {
-                          toggleDestFacility(editIdx, v);
-                          setThirdOpen(false);
-                        }}
-                        placeholder={third.tafuta}
-                        multi={isWizara}
-                        onClose={isWizara ? undefined : () => setThirdOpen(false)}
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        className={s.addOpt}
-                        onClick={() => {
-                          /* Kuingia shule za lengo: wilaya zilizochaguliwa zinafungwa kuwa kadi */
-                          setDistOpen(false);
-                          setThirdOpen(true);
-                        }}
-                      >
-                        + Chagua {third.chip === 'Shule' ? 'shule' : 'vituo'} za lengo (hiari)
-                      </button>
-                    )}
-                  </>
-                )}
-              </div>
-            ) : null}
-
-            {editIdx === null && (
-              <div className={s.tg}>
-                {dests.map((d, i) => {
-                  /* Mstari unaonekana tu pale mkoa umechaguliwa kweli */
-                  if (!d.regionId) return null;
-                  const facs = destFacilities[
-                    isWizara || d.anyDistrict || d.districtIds.length !== 1 ? `r:${d.regionId}` : `d:${d.districtIds[0]}`
-                  ] || [];
-                  const chosenFacs = facs.filter((f) => d.facilityIds.includes(facId(f))).map((f) => f.name);
-                  const dists = (destDistricts[Number(d.regionId)] || [])
-                    .filter((x) => d.districtIds.includes(x.id))
-                    .map((x) => x.name);
-                  const sub = isWizara
-                    ? chosenFacs.length > 2
-                      ? `${chosenFacs.slice(0, 1).join(', ')} +${chosenFacs.length - 1}`
-                      : chosenFacs.join(', ')
-                    : d.anyDistrict
-                      ? 'Wilaya yoyote'
-                      : dists.length > 2
-                        ? `${dists.slice(0, 2).join(', ')} +${dists.length - 2}`
-                        : dists.join(', ');
-                  return (
-                    <div key={i} className={s.tgCard}>
-                      <span className={s.tgNum}>{i + 1}</span>
-                      <span className={s.tgIc}><Icon name="mapFold" size={16} strokeWidth={1.9} /></span>
-                      <div className={s.tgBody}>
-                        <p className={s.tgName}>{regionName(d.regionId)}</p>
-                        <p className={s.tgSub}>{sub || '—'}</p>
-                      </div>
-                      <button
-                        type="button"
-                        className={s.tgEdit}
-                        onClick={() => {
-                          /* Wilaya zikiwa tayari kuchaguliwa zinafungwa kuwa kadi */
-                          setDistOpen(d.districtIds.length === 0 && !d.anyDistrict);
-                          setThirdOpen(true);
-                          setEditIdx(i);
-                        }}
-                      >
-                        Badilisha
-                      </button>
-                      <button
-                        type="button"
-                        className={s.tgDel}
-                        aria-label="Futa mkoa"
-                        onClick={() => {
-                          const kept = dests.filter((_, idx) => idx !== i);
-                          if (kept.length === 0) {
-                            /* Amefuta wote: anaanza upya na gridi ya mikoa wazi */
-                            setDests([emptyDest()]);
-                            setEditIdx(0);
-                            setDistOpen(true);
-                            setThirdOpen(false);
-                            return;
-                          }
-                          /* Wa pili anapanda kuwa wa kwanza */
-                          setDests(kept);
-                          setEditIdx((e) => (e === null ? null : e > i ? e - 1 : e));
-                        }}
-                      >
-                        <Icon name="xSquare" size={16} strokeWidth={2} />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
+                      {y.value === '3' ? 'Miaka 3 au zaidi' : y.label}
+                    </button>
+                  ))}
+                </div>
+                {emptyErrs && !years && <p className={s.fieldMsg}>Chagua miaka ya kazi</p>}
+              </>
             )}
 
-            {dests.length < 5 && (editIdx === null || dests[editIdx].regionId !== '') && (
+            {/* ─────────── NAV ROW ─────────── */}
+            <div className={s.navRow}>
+              {step === 1 ? (
+                <span className={s.haveAcc}>
+                  Una akaunti?{' '}
+                  <Link href="/login" className={s.haveAccLink}>Ingia</Link>
+                </span>
+              ) : (
+                <button type="button" className={s.btnBack} onClick={back} disabled={sending}>
+                  ‹ Nyuma
+                </button>
+              )}
+
               <button
                 type="button"
-                className={s.add}
-                onClick={() => {
-                  const current = editIdx !== null ? dests[editIdx] : null;
-                  const kept = dests.filter((d, i) => i !== editIdx && destComplete(d));
-                  const carried = current && current.regionId !== '' ? [current] : [];
-                  const nextArr = [...kept, ...carried, emptyDest()];
-                  setDests(nextArr);
-                  setEditIdx(nextArr.length - 1);
-                  setDistOpen(true);
-                  setThirdOpen(false);
-                }}
+                className={`${s.btnNext}${!canNext ? ' ' + s.btnNextDis : ''}`}
+                disabled={sending}
+                onClick={next}
               >
-                + Ongeza Mkoa Mwingine
+                {sending ? 'Inatuma...' : last ? 'Najisajili' : 'Endelea ›'}
               </button>
-            )}
+            </div>
 
-            {last && (
-            <Label icon="calendar" err={attempted && !years ? 'Chagua miaka ya kazi' : null}>
-              Umefanya kazi kwa miaka mingapi?
-            </Label>
-            )}
-            {last && (
-            <YearsBand
-              options={YEARS}
-              value={years}
-              onChange={(v) => {
-                setYears(v);
-                /* Akichagua miaka kabla ya kumaliza mkoa: hakuna kinachofungwa */
-                if (editIdx !== null && dests[editIdx] && destComplete(dests[editIdx])) closeEditor();
-              }}
-            />
-            )}
-              </>
-            )}
-          </>
-        )}
+          </div>{/* end .content */}
+        </div>{/* end .card */}
+      </div>{/* end .wrap */}
 
-        <div className={s.actions}>
-          {step === 1 ? (
-            <p className={s.haveAcc}>
-              Una akaunti tayari? <Link href="/login">Ingia hapa</Link>
-            </p>
-          ) : (
-            <button type="button" className={s.btnOutline} onClick={back} disabled={sending}>
-              <Icon name="chevronLeft" size={14} strokeWidth={2.6} /> Rudi
-            </button>
-          )}
-
-          <button
-            type="button"
-            className={cx(s.btn, last && s.btnFinal, !canNext && s.btnOff)}
-            disabled={sending}
-            onClick={next}
-          >
-            {!last ? (
+      {/* ─────────── MODALS ─────────── */}
+      {regModal && (
+        <div className={s.overlay} onClick={() => setRegModal(null)}>
+          <div className={s.modal} onClick={e => e.stopPropagation()}>
+            {regModal.kind === 'phoneInvalid' && (
               <>
-                Endelea <Icon name="chevronRight" size={14} strokeWidth={2.6} />
+                <div className={`${s.ck} ${s.ckRed}`}>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e53e3e" strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </div>
+                <p className={s.modTitle}>Namba Si Sahihi</p>
+                <p className={s.modBody}>Namba ya simu uliyoandika si sahihi. Andika namba yenye tarakimu 10 (mfano: 0712345678).</p>
+                <div className={s.modBtns}>
+                  <button type="button" className={`${s.modBtn} ${s.modBtnBlue}`} onClick={() => setRegModal(null)}>Sawa, Nirekebishe</button>
+                </div>
               </>
-            ) : (
-              <>{sending ? 'Inatuma...' : 'Najisajili'}</>
             )}
-          </button>
+            {regModal.kind === 'phoneTaken' && (
+              <>
+                <div className={`${s.ck} ${s.ckBlue}`}>
+                  <em className={s.ckLetter}>i</em>
+                </div>
+                <p className={s.modTitle}>Namba Imetumiwa</p>
+                <p className={s.modBody}>Namba hii imetumiwa tayari na mtumiaji mwingine. Je, una akaunti? Jaribu kuingia.</p>
+                <div className={s.modBtns}>
+                  <Link href="/login" className={`${s.modBtn} ${s.modBtnBlue}`}>Ingia</Link>
+                  <button type="button" className={`${s.modBtn} ${s.modBtnOut}`} onClick={() => setRegModal(null)}>Badilisha Namba</button>
+                </div>
+              </>
+            )}
+            {regModal.kind === 'kituoConfirm' && (
+              <>
+                <div className={`${s.ck} ${s.ckGreen}`}>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#38a169" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <p className={s.modTitle}>Kituo Kimechaguliwa</p>
+                <p className={s.modBody}><strong>{regModal.name}</strong> imechaguliwa kama kituo chako cha sasa.</p>
+                <div className={s.modBtns}>
+                  <button type="button" className={`${s.modBtn} ${s.modBtnBlue}`} onClick={() => setRegModal(null)}>Sawa</button>
+                </div>
+              </>
+            )}
+            {regModal.kind === 'lengoAdded' && (
+              <>
+                <div className={`${s.ck} ${s.ckGreen}`}>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#38a169" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                </div>
+                <p className={s.modTitle}>Lengo Limeongezwa</p>
+                <p className={s.modBody}><strong>{regModal.name}</strong> imeongezwa kwenye orodha ya maeneo unayotaka kwenda.</p>
+                <div className={s.modBtns}>
+                  <button type="button" className={`${s.modBtn} ${s.modBtnBlue}`} onClick={() => setRegModal(null)}>Sawa</button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </PublicLayout>
   );
 }

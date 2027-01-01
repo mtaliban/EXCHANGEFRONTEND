@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import clsx from 'clsx';
@@ -11,9 +12,42 @@ import { useLive } from '@/lib/liveSocket';
 import { getInitial } from '@/lib/initials';
 import { ConfirmHost } from '@/components/confirm';
 import {
-  BarChart3, Bell, CheckCircle2, Crown, Database, GitMerge, HandCoins, Heart, LayoutDashboard,
-  LogOut, Megaphone as MegaphoneIcon, ClipboardList, MessageSquareText, Phone, Settings, User, Users, Wallet, Zap,
+  BarChart3, Bell, BookOpen, CheckCircle2, Crown, Database, GitMerge, GraduationCap, HandCoins,
+  Heart, LayoutDashboard, LogOut, MapPin, Megaphone as MegaphoneIcon, ClipboardList,
+  MessageSquareText, Phone, Settings, Target, User, Users, Wallet, Zap,
 } from 'lucide-react';
+
+const APP_LINKS_USER = (t: (k: string, f?: string) => string) => [
+  { href: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+  { href: '/changia', label: t('nav.donate'), icon: HandCoins },
+  { href: '/maoni', label: t('nav.feedback'), icon: MessageSquareText },
+  { href: '/wasifu', label: t('nav.profile'), icon: User },
+];
+
+const USER_SIDEBAR_LINKS = [
+  { href: '/wasifu#utambulisho', label: 'Utambulisho', icon: User },
+  { href: '/wasifu#idara', label: 'Idara', icon: ClipboardList },
+  { href: '/wasifu#kada', label: 'Kada', icon: BookOpen },
+  { href: '/wasifu#elimu', label: 'Elimu', icon: GraduationCap },
+  { href: '/wasifu#ngazi', label: 'Ngazi ya Mshahara', icon: BarChart3 },
+  { href: '/wasifu#kituo', label: 'Kituo cha Sasa', icon: MapPin },
+  { href: '/wasifu#lengo', label: 'Unakotaka Kwenda', icon: Target },
+];
+
+const APP_LINKS_ADMIN = (t: (k: string, f?: string) => string) => [
+  { href: '/admin', label: t('nav.admin'), icon: BarChart3 },
+  { href: '/admin/users', label: t('nav.users'), icon: Users },
+  { href: '/admin/matches', label: t('nav.matches', 'Waliopata Wenzao'), icon: GitMerge },
+  { href: '/admin/real-matches', label: t('nav.real_matches', 'Match za Kweli'), icon: Heart },
+  { href: '/waliopata', label: 'Waliopata', icon: CheckCircle2 },
+  { href: '/admin/data', label: t('nav.data'), icon: Database },
+  { href: '/admin/announcements', label: t('nav.announcements'), icon: MegaphoneIcon },
+  { href: '/admin/payments', label: t('nav.payments'), icon: Wallet },
+  { href: '/admin/contacts', label: t('nav.contacts', 'Waliopigiana'), icon: Phone },
+  { href: '/admin/feedback', label: t('nav.feedback'), icon: ClipboardList },
+  { href: '/admin/settings', label: t('nav.settings', 'Mipangilio'), icon: Settings },
+  { href: '/wasifu', label: t('nav.profile'), icon: User },
+];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -24,89 +58,127 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const clearRoute = useUnreadStore((s) => s.clear);
 
   const isAdmin = (user as any)?.is_admin;
+  const links = isAdmin ? APP_LINKS_ADMIN(t) : APP_LINKS_USER(t);
+  const initial = getInitial(user?.full_name);
 
-  // Clear badge ya route unayofungua
   useEffect(() => {
     if (pathname && routeCounts[pathname] > 0) clearRoute(pathname);
   }, [pathname, routeCounts, clearRoute]);
 
-  const links = isAdmin
-    ? [
-        { href: '/admin', label: t('nav.admin'), icon: BarChart3 },
-        { href: '/admin/users', label: t('nav.users'), icon: Users },
-        { href: '/admin/matches', label: t('nav.matches', 'Waliopata Wenzao'), icon: GitMerge },
-        { href: '/admin/real-matches', label: t('nav.real_matches', 'Match za Kweli'), icon: Heart },
-        { href: '/waliopata', label: 'Waliopata', icon: CheckCircle2 },
-        { href: '/admin/data', label: t('nav.data'), icon: Database },
-        { href: '/admin/announcements', label: t('nav.announcements'), icon: MegaphoneIcon },
-        { href: '/admin/payments', label: t('nav.payments'), icon: Wallet },
-        { href: '/admin/contacts', label: t('nav.contacts', 'Waliopigiana'), icon: Phone },
-        { href: '/admin/feedback', label: t('nav.feedback'), icon: ClipboardList },
-        { href: '/admin/settings', label: t('nav.settings', 'Mipangilio'), icon: Settings },
-        { href: '/wasifu', label: t('nav.profile'), icon: User },
-      ]
-    : [
-        { href: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-        { href: '/changia', label: t('nav.donate'), icon: HandCoins },
-        { href: '/maoni', label: t('nav.feedback'), icon: MessageSquareText },
-        { href: '/wasifu', label: t('nav.profile'), icon: User },
-      ];
+  useEffect(() => {
+    useUnreadStore.getState().refresh();
+    const interval = setInterval(() => useUnreadStore.getState().refresh(), 30_000);
+    return () => clearInterval(interval);
+  }, []);
 
   function doLogout() {
     logout();
     router.replace('/login');
   }
 
-  // Load unread count mara ya kwanza + poll kila 30s (ili badges zipatikane
-  // hata mtu akiwa offline na kurejea online)
-  useEffect(() => {
-    useUnreadStore.getState().refresh();
-    const interval = setInterval(() => {
-      useUnreadStore.getState().refresh();
-    }, 30_000);
-    return () => clearInterval(interval);
-  }, []);
-
   return (
-    <div className="min-h-screen bg-white dark:bg-brand-grey-50">
-      {/* ═══ MOBILE TOP BAR (md:hidden) — FIXED, haipandi yote ═══ */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-white dark:bg-brand-grey-950 border-b border-brand-grey-100 dark:border-brand-grey-700"
-        style={{ WebkitTransform: 'translate3d(0,0,0)', transform: 'translate3d(0,0,0)', WebkitBackfaceVisibility: 'hidden', backfaceVisibility: 'hidden' }}>
+    <div className="min-h-screen" style={{ background: '#f5f6f8' }}>
+
+      {/* ═══ DESKTOP HEADER: Banner + Nav (hidden on mobile) ═══ */}
+      <div className="hidden md:block sticky top-0 z-40">
+        {/* Banner */}
+        <div style={{ height: 82, background: '#fff', borderBottom: '1px solid #e2e8f0', position: 'relative', overflow: 'hidden' }}>
+          <div style={{ height: '100%', display: 'flex', alignItems: 'center', padding: '0 20px', gap: 10, maxWidth: 1300, margin: '0 auto' }}>
+            <Image src="/logo.png" alt="Logo" width={62} height={62}
+              style={{ borderRadius: '50%', border: '1px solid #e2e8f0', objectFit: 'contain', background: '#fff', flexShrink: 0 }} />
+            <span style={{ fontFamily: "'Brush Script MT','Segoe Script',cursive", fontStyle: 'italic', color: '#0d4a8b', fontSize: 26, whiteSpace: 'nowrap' }}>
+              Kubadilishana Portal
+            </span>
+          </div>
+          <div style={{ position: 'absolute', left: 0, right: 0, top: 14, textAlign: 'center', color: '#0d4a8b', fontWeight: 800, fontSize: 14, lineHeight: 1.35, letterSpacing: '.3px', pointerEvents: 'none' }}>
+            KUBADILISHANA PORTAL<br />MFUMO WA KUBADILISHANA VITUO VYA KAZI<br />KWA WATUMISHI WA UMMA
+          </div>
+        </div>
+
+        {/* Nav bar — centered links + avatar */}
+        <div style={{ background: '#fff', height: 52, display: 'flex', alignItems: 'center', boxShadow: '0 1px 3px rgba(0,0,0,.08)', position: 'relative', paddingLeft: 230 }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-around', paddingLeft: 20, paddingRight: 60 }}>
+            {links.slice(0, isAdmin ? links.length : 4).map((l) => {
+              const active = pathname === l.href || (l.href !== '/admin' && pathname?.startsWith(l.href));
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 7, padding: '7px 14px', borderRadius: 4,
+                    color: active ? '#fff' : '#0d4a8b', background: active ? '#0d4a8b' : 'transparent',
+                    fontSize: 13, fontWeight: 500, letterSpacing: '.2px', textDecoration: 'none',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <l.icon size={15} strokeWidth={2} style={{ flexShrink: 0 }} />
+                  {l.label}
+                </Link>
+              );
+            })}
+          </div>
+          {/* Avatar */}
+          <div style={{ position: 'absolute', right: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <WsStatus />
+            <LangToggle />
+            <div
+              style={{ width: 38, height: 38, borderRadius: '50%', background: '#fff', border: '2px solid #0d4a8b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0d4a8b', fontWeight: 700, fontSize: 13, flexShrink: 0 }}
+              title={user?.full_name}
+            >
+              {initial}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ═══ MOBILE TOP BAR (md:hidden) ═══ */}
+      <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-[#e2e8f0] shadow-sm"
+        style={{ WebkitTransform: 'translate3d(0,0,0)', transform: 'translate3d(0,0,0)' }}>
         <div className="flex items-center gap-2.5 px-4 h-[53px]">
           <MobileTopBar links={links} user={user} onLogout={doLogout} />
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row">
-        {/* ═══ DESKTOP SIDEBAR (hidden kwenye simu) ═══ */}
-        <aside className="hidden md:block md:w-64 md:min-h-screen md:sticky md:top-0 bg-white border-r border-brand-grey-100">
-          <div className="p-4 border-b border-brand-grey-100">
-            {/* Toolbar: WS status + language switcher (badilisha lugha) */}
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <WsStatus />
-              <LangToggle />
-            </div>
-          </div>
+      {/* ═══ MAIN CONTENT AREA ═══ */}
+      <div style={{ display: 'flex', maxWidth: 1300, margin: '0 auto' }}>
 
-          <nav className="p-2 flex md:flex-col overflow-x-auto md:overflow-visible">
-            {links.map((l) => {
-              const active = pathname === l.href || (l.href !== '/admin' && pathname?.startsWith(l.href));
+        {/* ═══ DESKTOP LEFT SIDEBAR ═══ */}
+        <aside className="hidden md:block flex-none" style={{ width: 230, minHeight: 'calc(100vh - 134px)', background: '#fff', borderRight: '1px solid #e2e8f0', paddingBottom: 24 }}>
+          {/* Avatar area */}
+          <div style={{ height: 190, background: '#e2e5ea', border: '1px solid #c8cdd4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 48, fontWeight: 700, color: '#0d4a8b', margin: '12px 12px 0' }}>
+            {initial}
+          </div>
+          {/* User name + cadre */}
+          <div style={{ padding: '10px 16px 0', fontWeight: 600, color: '#1a202c', fontSize: 14 }}>
+            {user?.full_name}
+          </div>
+          {!isAdmin && (
+            <div style={{ padding: '2px 16px 0', fontSize: 12, color: '#718096' }}>
+              {(user as any)?.cadre_display || ''}
+            </div>
+          )}
+
+          {/* Profile nav links */}
+          <nav style={{ padding: '12px 8px 0' }}>
+            {(isAdmin ? links : USER_SIDEBAR_LINKS).map((l) => {
+              const active = isAdmin
+                ? (pathname === l.href || (l.href !== '/admin' && pathname?.startsWith(l.href)))
+                : pathname?.startsWith('/wasifu');
               const badge = routeCounts[l.href] || 0;
               return (
                 <Link
                   key={l.href}
                   href={l.href}
-                  className={clsx(
-                    'flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ease-out active:scale-[0.97]',
-                    active
-                      ? 'text-brand-blue'
-                      : 'text-brand-grey-700 dark:text-brand-grey-300 hover:bg-brand-grey-50 dark:hover:bg-brand-grey-200/60'
-                  )}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 4,
+                    color: active ? '#0d4a8b' : '#2d3748', fontWeight: active ? 500 : 400, fontSize: 14,
+                    textDecoration: 'none', background: active ? '#e6e9ee' : 'transparent',
+                  }}
                 >
-                  <l.icon size={18} strokeWidth={2.2} className="flex-shrink-0" />
-                  <span>{l.label}</span>
+                  <l.icon size={18} strokeWidth={1.7} style={{ flexShrink: 0, color: active ? '#0d4a8b' : '#4a5568' }} />
+                  <span style={{ flex: 1 }}>{l.label}</span>
                   {badge > 0 && (
-                    <span className="ml-auto w-5 h-5 rounded-full bg-brand-red text-white text-[10px] font-bold flex items-center justify-center">
+                    <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#c53030', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {badge > 9 ? '9+' : badge}
                     </span>
                   )}
@@ -115,45 +187,31 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="p-3 border-t mt-auto border-brand-grey-100">
-            {user && (
-              <>
-                <div className="text-sm font-semibold truncate text-brand-grey-900 dark:text-white">
-                  {user.full_name}
-                </div>
-                <div className="text-xs truncate text-brand-grey-500 dark:text-brand-grey-400">
-                  {user.phone_primary}
-                </div>
-                {!isAdmin && user.cadre_display && (
-                  <div className="text-xs text-brand-blue mt-1 truncate">{user.cadre_display}</div>
-                )}
-                <button
-                  onClick={doLogout}
-                  className="mt-3 w-full flex items-center justify-center gap-2 text-xs border rounded-lg px-2 py-1.5 border-brand-red text-brand-red hover:bg-brand-red hover:text-white transition"
-                  title={t('nav.logout')}
-                >
-                  <LogOut size={14} />
-                  {t('nav.logout')}
-                </button>
-              </>
-            )}
-          </div>
+          {/* Separator + Toka */}
+          <div style={{ borderTop: '1px solid #e2e8f0', margin: '8px 8px 0' }} />
+          <button
+            onClick={doLogout}
+            style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px', color: '#c53030', fontSize: 14, background: 'none', border: 'none', cursor: 'pointer', width: '100%', fontFamily: 'inherit' }}
+          >
+            <LogOut size={18} strokeWidth={1.7} style={{ flexShrink: 0 }} />
+            {t('nav.logout')}
+          </button>
         </aside>
 
+        {/* ═══ MAIN CONTENT ═══ */}
         <main className="flex-1 min-w-0 pt-[59px] md:pt-0 pb-20 md:pb-0 page-enter">
           {children}
         </main>
       </div>
 
-      {/* ═══ MOBILE BOTTOM NAV (md:hidden) — kama app ya simu ═══ */}
+      {/* ═══ MOBILE BOTTOM NAV ═══ */}
       <MobileBottomNav pathname={pathname} isAdmin={isAdmin} />
-      {/* Confirm dialog ya KISOMI (badala ya confirm() ya kizamani) */}
       <ConfirmHost />
     </div>
   );
 }
 
-/** Jina la ukurasa linaloonekana pembeni ya ☰ */
+/** Page titles for mobile top bar */
 const TITLES: Record<string, string> = {
   '/dashboard': 'Dashibodi',
   '/waliopata': 'Waliopata Mwenzi',
@@ -163,7 +221,6 @@ const TITLES: Record<string, string> = {
   '/wasifu/hariri': 'Hariri Wasifu',
 };
 
-/** MOBILE TOP BAR — ☰ (kushoto) + jina la ukurasa + avatar na SW/EN (kulia) */
 function MobileTopBar({ links, user, onLogout }: {
   links: { href: string; label: string; icon: any }[];
   user: any;
@@ -178,7 +235,6 @@ function MobileTopBar({ links, user, onLogout }: {
   const close = () => setOpen(null);
   const toggle = (o: 'menu' | 'account') => setOpen((x) => (x === o ? null : o));
 
-  // Funga kwa Esc
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null); };
@@ -188,60 +244,52 @@ function MobileTopBar({ links, user, onLogout }: {
 
   const title =
     TITLES[pathname ?? ''] ??
-    links.find((l) => l.href === pathname)?.label ??
-    '';
+    links.find((l) => l.href === pathname)?.label ?? '';
 
   return (
     <>
-      {/* ☰ / ✕ */}
       <button
         onClick={() => toggle('menu')}
         aria-label="Menyu"
         aria-expanded={open === 'menu'}
-        className={clsx(
-          'flex items-center justify-center w-9 h-9 rounded-[9px] border flex-shrink-0 transition-colors',
-          open === 'menu'
-            ? 'bg-brand-grey-100 border-brand-grey-200'
-            : 'bg-white border-brand-grey-200'
-        )}
+        style={{ width: 36, height: 36, borderRadius: 4, border: '1px solid #d9dde3', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
       >
-        <span className="relative block w-[18px] h-[14px]">
-          <i className={clsx('absolute left-0 h-[2px] rounded-[2px] bg-brand-grey-700 transition-all duration-300 ease-out',
-            open === 'menu' ? 'top-[6px] w-[18px] rotate-45' : 'top-0 w-[18px]')} />
-          <i className={clsx('absolute left-0 h-[2px] rounded-[2px] bg-brand-grey-700 transition-all duration-200',
-            open === 'menu' ? 'top-[6px] w-0 opacity-0' : 'top-[6px] w-[12px]')} />
-          <i className={clsx('absolute left-0 h-[2px] rounded-[2px] bg-brand-grey-700 transition-all duration-300 ease-out',
-            open === 'menu' ? 'top-[6px] w-[18px] -rotate-45' : 'top-[12px] w-[18px]')} />
-        </span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2d3748" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          {open === 'menu' ? (
+            <><path d="M18 6 6 18" /><path d="M6 6l12 12" /></>
+          ) : (
+            <><path d="M3 6h18M3 12h18M3 18h18" /></>
+          )}
+        </svg>
       </button>
 
-      <span className="text-[15px] font-bold text-brand-grey-900 truncate min-w-0">{title}</span>
+      <span className="text-[15px] font-bold text-[#1a202c] truncate min-w-0 ml-2">{title}</span>
       <div className="flex-1" />
 
-      {/* Avatar */}
+      <LangToggle />
+
       <button
         onClick={() => toggle('account')}
         aria-label="Akaunti"
         aria-expanded={open === 'account'}
-        className={clsx(
-          'w-8 h-8 rounded-full bg-brand-blue-50 border border-brand-blue-200 flex items-center justify-center text-[13px] font-bold text-brand-blue-700 flex-shrink-0 transition-shadow',
-          open === 'account' && 'ring-[3px] ring-brand-blue-200'
-        )}
+        style={{ width: 36, height: 36, borderRadius: '50%', background: '#fff', border: '2px solid #0d4a8b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0d4a8b', fontWeight: 700, fontSize: 13, flexShrink: 0 }}
       >
         {initial}
       </button>
 
-      <LangToggle />
-
-      {/* Menyu ya ☰ — inagusa ukingo wa kushoto */}
+      {/* Mobile slide-out menu */}
       <nav
         aria-hidden={open !== 'menu'}
-        className={clsx(
-          'fixed left-0 top-[59px] z-[100] w-[270px] max-w-[86vw] bg-white border border-brand-grey-200 border-l-0 rounded-br-[14px] p-1.5 shadow-[0_16px_40px_rgba(17,24,39,0.16)] transition-all duration-[260ms] ease-out',
-          open === 'menu'
-            ? 'opacity-100 translate-y-0 visible'
-            : 'opacity-0 -translate-y-2.5 invisible pointer-events-none'
-        )}
+        style={{
+          position: 'fixed', left: 0, top: 59, zIndex: 100, width: 270, maxWidth: '86vw',
+          background: '#fff', border: '1px solid #e2e8f0', borderLeft: 0, borderRadius: '0 0 14px 0',
+          padding: 6, boxShadow: '0 16px 40px rgba(17,24,39,.16)',
+          transition: 'opacity .26s, transform .26s',
+          opacity: open === 'menu' ? 1 : 0,
+          transform: open === 'menu' ? 'none' : 'translateY(-10px)',
+          pointerEvents: open === 'menu' ? 'auto' : 'none',
+          visibility: open === 'menu' ? 'visible' : 'hidden',
+        }}
       >
         {links.map((l) => {
           const active = pathname === l.href || (l.href !== '/admin' && pathname?.startsWith(l.href));
@@ -252,20 +300,14 @@ function MobileTopBar({ links, user, onLogout }: {
               href={l.href}
               onClick={close}
               tabIndex={open === 'menu' ? 0 : -1}
-              className={clsx(
-                'flex items-center gap-3 h-[46px] px-2.5 rounded-[9px] text-sm font-medium transition-colors',
-                active ? 'text-brand-blue font-semibold' : 'text-brand-grey-700 active:bg-brand-grey-50'
-              )}
+              style={{ display: 'flex', alignItems: 'center', gap: 12, height: 46, padding: '0 10px', borderRadius: 9, fontSize: 14, fontWeight: active ? 600 : 500, color: active ? '#0d4a8b' : '#2d3748', textDecoration: 'none' }}
             >
-              <span className={clsx(
-                'w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0',
-                active ? 'bg-brand-blue text-white' : 'bg-brand-grey-100 text-brand-grey-700'
-              )}>
+              <span style={{ width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? '#0d4a8b' : '#f1f3f6', color: active ? '#fff' : '#4a5568', flexShrink: 0 }}>
                 <l.icon size={18} strokeWidth={2} />
               </span>
-              <span className="truncate">{l.label}</span>
+              <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.label}</span>
               {badge > 0 && (
-                <span className="ml-auto w-5 h-5 rounded-full bg-brand-red text-white text-[10px] font-bold flex items-center justify-center">
+                <span style={{ width: 20, height: 20, borderRadius: '50%', background: '#c53030', color: '#fff', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {badge > 9 ? '9+' : badge}
                 </span>
               )}
@@ -274,65 +316,54 @@ function MobileTopBar({ links, user, onLogout }: {
         })}
       </nav>
 
-      {/* Menyu ya akaunti — inagusa ukingo wa kulia */}
+      {/* Account menu */}
       <div
         aria-hidden={open !== 'account'}
-        className={clsx(
-          'fixed right-0 top-[59px] z-[100] w-40 bg-white border border-brand-grey-200 border-r-0 rounded-bl-[14px] p-1 shadow-[0_16px_40px_rgba(17,24,39,0.16)] transition-all duration-[260ms] ease-out',
-          open === 'account'
-            ? 'opacity-100 translate-y-0 visible'
-            : 'opacity-0 -translate-y-2.5 invisible pointer-events-none'
-        )}
+        style={{
+          position: 'fixed', right: 0, top: 59, zIndex: 100, width: 160,
+          background: '#fff', border: '1px solid #e2e8f0', borderRight: 0, borderRadius: '0 0 0 14px',
+          padding: 4, boxShadow: '0 16px 40px rgba(17,24,39,.16)',
+          transition: 'opacity .26s, transform .26s',
+          opacity: open === 'account' ? 1 : 0,
+          transform: open === 'account' ? 'none' : 'translateY(-10px)',
+          pointerEvents: open === 'account' ? 'auto' : 'none',
+          visibility: open === 'account' ? 'visible' : 'hidden',
+        }}
       >
-        <Link
-          href="/wasifu"
-          onClick={close}
-          tabIndex={open === 'account' ? 0 : -1}
-          className="flex items-center gap-2.5 h-[42px] px-2 rounded-[9px] text-sm font-medium text-brand-grey-700 active:bg-brand-grey-50"
-        >
-          <span className="w-[30px] h-[30px] rounded-lg bg-brand-grey-100 text-brand-grey-700 flex items-center justify-center flex-shrink-0">
-            <User size={18} strokeWidth={2} />
-          </span>
+        <Link href="/wasifu" onClick={close} tabIndex={open === 'account' ? 0 : -1}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42, padding: '0 8px', borderRadius: 9, fontSize: 14, color: '#2d3748', textDecoration: 'none' }}>
+          <User size={18} strokeWidth={2} />
           {t('nav.profile')}
         </Link>
-        <button
-          onClick={() => { close(); onLogout(); }}
-          tabIndex={open === 'account' ? 0 : -1}
-          className="w-full flex items-center gap-2.5 h-[42px] px-2 rounded-[9px] text-sm font-medium text-brand-red"
-        >
-          <span className="w-[30px] h-[30px] rounded-lg bg-red-50 text-brand-red flex items-center justify-center flex-shrink-0">
-            <LogOut size={18} strokeWidth={2} />
-          </span>
+        <button onClick={() => { close(); onLogout(); }} tabIndex={open === 'account' ? 0 : -1}
+          style={{ display: 'flex', alignItems: 'center', gap: 10, height: 42, padding: '0 8px', borderRadius: 9, fontSize: 14, color: '#c53030', background: 'none', border: 'none', cursor: 'pointer', width: '100%', fontFamily: 'inherit' }}>
+          <LogOut size={18} strokeWidth={2} />
           {t('nav.logout')}
         </button>
       </div>
 
-      {/* Giza hafifu nyuma ya menyu */}
-      <div
-        onClick={close}
-        className={clsx(
-          'fixed inset-x-0 top-[59px] bottom-0 z-[99] bg-[rgba(17,24,39,0.28)] transition-opacity duration-200',
-          open ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        )}
+      {/* Overlay */}
+      <div onClick={close}
+        style={{
+          position: 'fixed', inset: 0, top: 59, zIndex: 99, background: 'rgba(17,24,39,.28)',
+          transition: 'opacity .2s',
+          opacity: open ? 1 : 0,
+          pointerEvents: open ? 'auto' : 'none',
+        }}
       />
     </>
   );
 }
 
-/** Bottom navigation — mobile app style: icons + labels, safe-area aware. */
-function MobileBottomNav({ pathname, isAdmin }: {
-  pathname: string | null;
-  isAdmin?: boolean;
-}) {
+function MobileBottomNav({ pathname, isAdmin }: { pathname: string | null; isAdmin?: boolean }) {
   const t = useT();
   const routeCounts = useUnreadStore((s) => s.counts);
   const clearRoute = useUnreadStore((s) => s.clear);
 
-  // Clear badge ya route unayofungua
   useEffect(() => {
     if (pathname && routeCounts[pathname] > 0) clearRoute(pathname);
   }, [pathname, routeCounts, clearRoute]);
-  // Admin: links muhimu zaidi kwa simu (max 5) — zaidi ziko drawer
+
   const mobileLinks = isAdmin
     ? [
         { href: '/admin', label: t('nav.admin'), icon: BarChart3 },
@@ -350,11 +381,11 @@ function MobileBottomNav({ pathname, isAdmin }: {
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-brand-grey-950 border-t border-brand-grey-100 dark:border-brand-grey-700 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom)', WebkitTransform: 'translate3d(0,0,0)', transform: 'translate3d(0,0,0)', WebkitBackfaceVisibility: 'hidden', backfaceVisibility: 'hidden' }}
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#e2e8f0] shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)', WebkitTransform: 'translate3d(0,0,0)', transform: 'translate3d(0,0,0)' }}
       aria-label="Mobile navigation"
     >
-          <div className="flex items-stretch justify-around">
+      <div className="flex items-stretch justify-around">
         {mobileLinks.map((l) => {
           const active = pathname === l.href || (l.href !== '/admin' && pathname?.startsWith(l.href));
           return (
@@ -362,22 +393,20 @@ function MobileBottomNav({ pathname, isAdmin }: {
               key={l.href}
               href={l.href}
               className={clsx(
-                'flex-1 flex flex-col items-center justify-center gap-0 py-1 min-h-[52px] px-0 transition-all duration-200 ease-out active:scale-95 min-w-0 rounded-lg',
-                active
-                  ? 'text-brand-blue'
-                  : 'text-brand-grey-500 dark:text-brand-grey-400'
+                'flex-1 flex flex-col items-center justify-center gap-0 py-1 min-h-[52px] transition-all duration-200 active:scale-95',
+                active ? 'text-[#0d4a8b]' : 'text-[#718096]'
               )}
             >
-              <div className="relative transition-transform duration-200 ease-out">
-                <l.icon size={20} strokeWidth={active ? 2.4 : 2} className="flex-shrink-0 transition-all duration-200" />
+              <div className="relative">
+                <l.icon size={20} strokeWidth={active ? 2.4 : 2} />
                 {(routeCounts[l.href] || 0) > 0 && (
-                  <span className="absolute -top-1 -right-1.5 w-4 h-4 rounded-full bg-brand-red text-white text-[8px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1.5 w-4 h-4 rounded-full bg-[#c53030] text-white text-[8px] font-bold flex items-center justify-center">
                     {routeCounts[l.href] > 9 ? '9+' : routeCounts[l.href]}
                   </span>
                 )}
               </div>
-              <span className={clsx('text-[9px] font-semibold leading-tight text-center truncate w-full max-w-full px-0.5 mt-0.5 transition-colors duration-200', active && 'font-bold')}>{l.label}</span>
-              {active && <span className="w-1 h-1 rounded-full bg-brand-blue mt-0.5" />}
+              <span className={clsx('text-[9px] font-semibold leading-tight text-center truncate w-full max-w-full px-0.5 mt-0.5', active && 'font-bold')}>{l.label}</span>
+              {active && <span className="w-1 h-1 rounded-full bg-[#0d4a8b] mt-0.5" />}
             </Link>
           );
         })}
@@ -386,55 +415,37 @@ function MobileBottomNav({ pathname, isAdmin }: {
   );
 }
 
-
-
-/** Always-visible real-time (WebSocket) status pill — kila page. */
 function WsStatus() {
   const connected = useLive((s) => s.connected);
   return (
     <span
       className={clsx(
         'flex items-center gap-1.5 text-[10px] font-bold px-2 py-1 rounded-full border transition',
-        connected
-          ? 'bg-green-100 border-green-300 text-green-700'
-          : 'bg-brand-grey-100 border-brand-grey-200 text-brand-grey-500'
+        connected ? 'bg-green-100 border-green-300 text-green-700' : 'bg-gray-100 border-gray-200 text-gray-500'
       )}
-      title={connected
-        ? 'WebSocket LIVE — chat, matangazo na arifa ni real-time'
-        : 'WebSocket haijaunganishwa — kagua muunganisho'}
+      title={connected ? 'WebSocket LIVE' : 'WebSocket haijaunganishwa'}
     >
       <span className={clsx('w-1.5 h-1.5 rounded-full', connected ? 'bg-green-500 animate-pulse' : 'bg-current')} />
-      {connected ? 'LIVE' : 'OFFLINE'}
+      {connected ? 'LIVE' : 'OFF'}
     </span>
   );
 }
 
-/** Language switcher — ndogo: SW / EN tu bila flags, isijifiche jina */
 function LangToggle() {
   const currentLang = useI18n((s) => s.lang);
   const setLang = useI18n((s) => s.setLang);
   return (
-    <div className="flex items-center rounded-lg border border-brand-blue/20 flex-shrink-0" title="Badilisha lugha">
+    <div className="flex items-center rounded border border-[#cbd5e0] overflow-hidden flex-shrink-0">
       <button
         onClick={() => setLang('sw')}
         aria-pressed={currentLang === 'sw'}
-        className={`px-2 py-1 rounded-l-lg text-[10px] font-bold transition ${
-          currentLang === 'sw' ? 'bg-brand-blue text-white' : 'text-brand-blue hover:bg-brand-blue-50'
-        }`}
-      >
-        SW
-      </button>
+        style={{ width: 32, height: 28, border: 0, background: currentLang === 'sw' ? '#0d4a8b' : '#fff', color: currentLang === 'sw' ? '#fff' : '#0d4a8b', fontSize: 10, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+      >SW</button>
       <button
         onClick={() => setLang('en')}
         aria-pressed={currentLang === 'en'}
-        className={`px-2 py-1 rounded-r-lg text-[10px] font-bold transition ${
-          currentLang === 'en' ? 'bg-brand-blue text-white' : 'text-brand-blue hover:bg-brand-blue-50'
-        }`}
-      >
-        EN
-      </button>
+        style={{ width: 32, height: 28, border: 0, background: currentLang === 'en' ? '#0d4a8b' : '#fff', color: currentLang === 'en' ? '#fff' : '#0d4a8b', fontSize: 10, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}
+      >EN</button>
     </div>
   );
 }
-
-

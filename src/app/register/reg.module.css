@@ -1,0 +1,173 @@
+/* Register Wizard — New Design (Chagua/Chaguliwa table UI) */
+
+.wrap { background: #f5f6f8; padding: 22px 24px 40px; }
+@media (max-width: 767px) { .wrap { padding: 14px 12px 30px; } }
+
+/* ─── Wizard card ─── */
+.card {
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.07);
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ─── LEFT SIDEBAR (desktop only) ─── */
+.sidebar {
+  width: 230px;
+  flex: none;
+  background: #fafbfc;
+  border-right: 1px solid #e2e8f0;
+  padding: 20px 12px;
+  display: none;
+}
+@media (min-width: 768px) { .sidebar { display: block; } }
+
+.sideLogoWrap { text-align: center; margin-bottom: 12px; }
+.sideTitle { font-size: 16px; font-weight: 700; color: #1a202c; text-align: center; margin: 0 0 2px; }
+.sideSub { font-size: 12px; color: #718096; text-align: center; margin: 0 0 14px; }
+
+/* Vertical step list */
+.vst { display: flex; flex-direction: column; gap: 2px; }
+.vstItem { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 4px; color: #2d3748; font-size: 13.5px; }
+.vstNum { width: 28px; height: 28px; border: 1.5px solid #4a5568; color: #2d3748; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; flex: none; }
+.vstDone .vstNum { border-color: #0d4a8b; color: #0d4a8b; }
+.vstOn { color: #0d4a8b; font-weight: 700; background: #eef3fa; }
+.vstOn .vstNum { border: 2px solid #0d4a8b; color: #0d4a8b; }
+
+/* ─── MOBILE STEP BOXES ─── */
+.stp { display: flex; align-items: flex-start; justify-content: space-between; margin: 0 -4px 12px; }
+@media (min-width: 768px) { .stp { display: none; } }
+.stpItem { text-align: center; font-size: 10px; color: #a0aec0; flex: 1; padding: 0 2px; }
+.stpNum { display: flex; width: 26px; height: 26px; margin: 0 auto 4px; border: 1.5px solid #cbd5e0; border-radius: 4px; align-items: center; justify-content: center; font-size: 12px; color: #a0aec0; }
+.stpDone { color: #2d3748; }
+.stpDone .stpNum { border-color: #4a5568; color: #2d3748; }
+.stpOn { color: #0d4a8b; font-weight: 700; }
+.stpOn .stpNum { border-color: #0d4a8b; color: #0d4a8b; border-width: 2px; }
+
+/* ─── RIGHT CONTENT ─── */
+.content { flex: 1; padding: 22px 26px; min-width: 0; }
+@media (max-width: 767px) { .content { padding: 16px 14px; } }
+
+/* Step header */
+.stepHdr { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 16px; flex-wrap: wrap; gap: 4px; }
+.stepTitle { font-size: 19px; font-weight: 600; color: #1a202c; margin: 0; }
+@media (max-width: 767px) { .stepTitle { font-size: 15px; } }
+.stepCount { font-size: 13px; color: #718096; flex: none; }
+
+/* Section heading */
+.secHead { font-weight: 600; font-size: 14px; color: #1a202c; margin: 14px 0 8px; }
+
+/* ─── LABEL ─── */
+.label { display: block; margin: 14px 0 6px; font-size: 13px; color: #2d3748; }
+.req { color: #e53e3e; }
+
+/* ─── INPUT ─── */
+.inp { height: 38px; border: 1px solid #cbd5e0; border-radius: 4px; display: flex; align-items: center; gap: 10px; padding: 0 12px; color: #a0aec0; font-size: 13px; background: #fff; transition: border-color .15s; width: 100%; box-sizing: border-box; }
+.inp:focus-within { border-color: #0d4a8b; color: #1a202c; }
+.inpErr, .inpErr:focus-within { border-color: #e53e3e; }
+.inpDs { background: #edf2f7; }
+.inpOk { border-color: #9ae6b4; }
+.inp input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: #1a202c; }
+.inp input::placeholder { color: #a0aec0; }
+.fieldMsg { margin: 5px 0 0; font-size: 12px; font-weight: 500; color: #e53e3e; }
+.fieldNote { margin: 4px 0 0; font-size: 12px; color: #718096; }
+
+/* ─── SELECTION TABLE ─── */
+.vtWrap { border: 1px solid #dfe3e8; border-radius: 4px; overflow: hidden; margin-bottom: 12px; }
+.vtScroll { max-height: 320px; overflow-y: auto; }
+.vt { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.vt th { background: #f1f3f6; font-weight: 600; font-size: 12.5px; padding: 10px 12px; border-bottom: 1px solid #dfe3e8; text-align: left; }
+.vt td { padding: 10px 12px; border-bottom: 1px solid #dfe3e8; vertical-align: middle; }
+.vt tr:last-child td { border-bottom: none; }
+.vtNum { width: 48px; text-align: center; color: #4a5568; }
+.vtAct { width: 120px; text-align: center; }
+.vtAct100 { width: 100px; text-align: center; }
+.vtSel td { color: #0d4a8b; font-weight: 700; }
+.vt small { font-size: 11.5px; color: #718096; font-weight: 400; display: block; margin-top: 2px; }
+
+/* ─── SEARCH ─── */
+.searchBox { height: 38px; border: 1px solid #cbd5e0; border-radius: 4px; display: flex; align-items: center; gap: 8px; padding: 0 12px; color: #a0aec0; font-size: 13px; background: #fff; margin-bottom: 10px; box-sizing: border-box; }
+.searchBox:focus-within { border-color: #0d4a8b; }
+.searchBox input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: inherit; font-size: 13px; color: #1a202c; }
+.searchBox input::placeholder { color: #a0aec0; }
+
+/* ─── SUMMARY STRIP ─── */
+.sum { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 14px; border-radius: 4px; overflow: hidden; border: 1px solid #dfe3e8; }
+.sum td { padding: 9px 12px; border-bottom: 1px solid #dfe3e8; }
+.sum tr:last-child td { border-bottom: none; }
+.sumK { background: #f7f8fa; color: #4a5568; width: 34%; }
+.sumV { font-weight: 600; color: #1a202c; }
+.badilisha { border: none; background: none; color: #0d4a8b; font-weight: 600; font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+.badilisha:hover { text-decoration: underline; }
+
+/* ─── CHAGUA/CHAGULIWA BUTTON ─── */
+.cb { display: inline-block; min-width: 90px; padding: 5px 10px; border: 1px solid #cbd5e0; border-radius: 4px; color: #0d4a8b; font-weight: 600; font-size: 12.5px; text-align: center; background: #fff; cursor: pointer; font: inherit; }
+.cb:hover { background: #ebf4ff; }
+.cbOn { border: 1.5px solid #0d4a8b; }
+.cbRed { color: #c53030; border-color: #feb2b2; }
+.cbRed:hover { background: #fff5f5; }
+
+/* ─── ADD MORE ─── */
+.addMore { border: 1.5px dashed #cbd5e0; border-radius: 4px; text-align: center; padding: 10px; margin-top: 10px; color: #0d4a8b; font-weight: 600; background: #fff; cursor: pointer; width: 100%; font: inherit; font-size: 13.5px; display: block; }
+.addMore:hover { background: #ebf4ff; }
+
+/* ─── SEGMENTED CONTROL ─── */
+.seg { display: flex; border: 1px solid #cbd5e0; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+.segItem { flex: 1; text-align: center; padding: 7px 10px; font-size: 12.5px; border: none; border-right: 1px solid #cbd5e0; color: #2d3748; background: #fff; cursor: pointer; font: inherit; }
+.segItem:last-child { border-right: none; }
+.segOn { color: #0d4a8b; font-weight: 700; box-shadow: inset 0 0 0 1.5px #0d4a8b; }
+
+/* ─── NAV ROW ─── */
+.navRow { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid #edf0f3; }
+.btnBack { color: #0d4a8b; font-weight: 600; font-size: 14px; background: none; border: none; cursor: pointer; font: inherit; padding: 0; }
+.btnBack:hover { text-decoration: underline; }
+.btnNext { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 20px; border-radius: 4px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 0; background: #0d4a8b; color: #fff; transition: background .15s; }
+.btnNext:hover:not(:disabled) { background: #0a3566; }
+.btnNextDis { background: #8aa6c4; }
+.haveAcc { font-size: 13px; color: #4a5568; }
+.haveAccLink { color: #0d4a8b; font-weight: 600; text-decoration: none; }
+.haveAccLink:hover { text-decoration: underline; }
+
+/* ─── ERROR BANNER ─── */
+.errBanner { background: #fff5f5; border: 1px solid #feb2b2; border-radius: 4px; padding: 10px 12px; font-size: 13px; color: #c53030; margin-bottom: 14px; }
+
+/* ─── MODAL ─── */
+.overlay { position: fixed; inset: 0; background: rgba(26,32,44,.45); display: flex; align-items: center; justify-content: center; z-index: 999; }
+.modal { background: #fff; border-radius: 6px; padding: 22px 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); width: 84%; max-width: 400px; }
+.ck { width: 60px; height: 60px; border-radius: 50%; border: 3px solid; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
+.ckRed { border-color: #f5a3a3; background: #fff5f5; }
+.ckBlue { border-color: #90b4e8; background: #ebf4ff; }
+.ckGreen { border-color: #9ae6b4; background: #f0fff4; }
+.ckOrange { border-color: #fbd38d; background: #fffaf0; }
+.ckLetter { font-size: 28px; font-weight: 800; font-style: normal; line-height: 1; }
+.modTitle { font-size: 17px; font-weight: 700; color: #1a202c; margin-bottom: 8px; }
+.modBody { font-size: 13.5px; color: #4a5568; line-height: 1.5; margin-bottom: 16px; }
+.modBtns { display: flex; gap: 10px; justify-content: center; }
+.modBtn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 20px; border-radius: 4px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1.5px solid #0d4a8b; }
+.modBtnBlue { background: #0d4a8b; color: #fff; }
+.modBtnBlue:hover { background: #0a3566; }
+.modBtnOut { background: #fff; color: #0d4a8b; }
+.modBtnOut:hover { background: #ebf4ff; }
+
+/* ─── LOADING ─── */
+.spin { width: 16px; height: 16px; border: 2px solid #cbd5e0; border-top-color: #0d4a8b; border-radius: 50%; animation: kvspin .8s linear infinite; display: inline-block; vertical-align: middle; }
+@keyframes kvspin { to { transform: rotate(360deg); } }
+.loadRow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #718096; padding: 14px 12px; }
+
+/* ─── DESTINATION LIST ─── */
+.destList { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.destItem { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #dfe3e8; border-radius: 4px; font-size: 13.5px; }
+.destItemNum { width: 24px; height: 24px; border-radius: 50%; background: #0d4a8b; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+.destItemBody { flex: 1; min-width: 0; }
+.destItemName { font-weight: 600; color: #1a202c; }
+.destItemSub { font-size: 11.5px; color: #718096; margin-top: 1px; }
+
+/* ─── SUBJECT CHIPS ─── */
+.chipRow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { padding: 4px 10px; border-radius: 4px; border: 1px solid #cbd5e0; font-size: 12.5px; background: #fff; color: #0d4a8b; font-weight: 600; cursor: pointer; font: inherit; }
+.chipOn { background: #0d4a8b; color: #fff; border-color: #0d4a8b; }
+.chip:hover { background: #ebf4ff; }
+.chipOn:hover { background: #0a3566; }
