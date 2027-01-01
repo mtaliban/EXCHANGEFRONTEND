@@ -193,6 +193,13 @@
 .burgerX i:nth-child(2) { opacity: 0; width: 0; }
 .burgerX i:nth-child(3) { top: 6px; transform: rotate(-45deg); }
 
+/* Desktop: hide mobile-only elements (must come AFTER base definitions above) */
+@media (min-width: 768px) {
+  .menuBtn { display: none !important; }
+  .lang { display: none !important; }
+  .spacer { display: none !important; }
+}
+
 /* Mobile popup menu */
 .pop {
   position: fixed;
