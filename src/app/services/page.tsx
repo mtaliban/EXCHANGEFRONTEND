@@ -7,7 +7,7 @@ import { usePublicLang } from "@/components/public/PublicLang";
 import s from "@/components/public/public.module.css";
 
 const IDARA = [
-  { icon: "steth", sw: "Watumishi wa Afya", en: "Health Workers", swD: "Wizara ya Afya na TAMISEMI", enD: "Ministry of Health & TAMISEMI" },
+  { icon: "steth", sw: "Watumishi wa Afya", en: "Health Workers", swD: "Wizara ya Afya na TAMISEMI — madaktari, wauguzi, wataalamu wa maabara na kada nyingine za afya.", enD: "Ministry of Health & TAMISEMI — doctors, nurses, laboratory specialists and other health cadres." },
   { icon: "cap", sw: "Walimu", en: "Teachers", swD: "Walimu wa shule za msingi, sekondari na Lab Technician wa shule.", enD: "Primary, secondary school teachers and school lab technicians." },
   { icon: "building", sw: "Watumishi wa Umma", en: "Public Servants", swD: "VEO, WEO, MEO, HRO, AO na kada nyingine za utumishi wa umma.", enD: "VEO, WEO, MEO, HRO, AO and other public service cadres." },
   { icon: "wheat", sw: "Kilimo, Mifugo na Uvuvi", en: "Agriculture, Livestock & Fisheries", swD: "Maafisa kilimo, mifugo, uvuvi, ushirika na wataalamu wengine.", enD: "Agriculture, livestock, fisheries and cooperative officers." },
@@ -17,7 +17,7 @@ const IDARA = [
 ];
 
 const HUDUMA_OFFER = [
-  { icon: "swap", sw: "Kutafuta Mwenza", en: "Find a Partner", swD: "Tafuta mtu wa kubadilishana naye kituo cha kazi kwa urahisi na haraka.", enD: "Find someone to swap work stations with — easily and quickly." },
+  { icon: "swap", sw: "Kutafuta Mwenza", en: "Find a Partner", swD: "Mfumo unakuletea watumishi wenye kada sawa nawe wanaotaka kuja kituoni kwako.", enD: "The system brings you employees with the same cadre who want to come to your station." },
   { icon: "msg", sw: "Chat & Simu", en: "Chat & Calls", swD: "Ongea moja kwa moja kupitia chat au simu bila kutoa namba yako ya simu.", enD: "Talk directly through chat or calls without giving out your phone number." },
   { icon: "bell", sw: "Taarifa za Haraka", en: "Instant Notifications", swD: "Pokea arifa muhimu kuhusu maombi, ujumbe, na masasisho muhimu mara moja.", enD: "Get important alerts about requests, messages and updates the moment they happen." },
   { icon: "shieldOk", sw: "Uthibitisho", en: "Verification", swD: "Tunathibitisha watumiaji ili uwe na uhakika unazungumza na mtu halisi na waaminifu.", enD: "We verify users so you can be sure you are talking to a real and trustworthy person." },
@@ -35,10 +35,11 @@ const TXT = {
     crumb: "Nyumbani",
     crumbPage: "Huduma Zetu",
     h1: "Kile Tunachotoa",
-    lead: "Tunatoa huduma za kuaminika zinazokuunganisha na watu sahihi — iwe ni watumishi wa afya, walimu, au mtu wa kubadilishana naye kituo. Lengo letu ni kukufanya ujisikie salama, uunganishwe kwa urahisi, na upate msaada unapohitaji.",
+    lead: "Tunatoa huduma za kuaminika zinazokuunganisha na watumishi wenzako sahihi wa kubadilishana nao kituo cha kazi — iwe ni watumishi wa afya, walimu, watumishi wa umma, wafanyakazi wa kilimo au wakufunzi wa vyuo. Lengo letu ni kukufanya ujisikie salama, uunganishwe kwa urahisi, na upate msaada unapohitaji.",
     offerTitle: "Huduma Tunazotoa",
     how: "Jinsi Inavyofanya Kazi",
     endTitle: "Uko Tayari Kubadilisha Kituo?",
+    endSub: "Anza sasa na upate mtu sahihi kwa urahisi.",
     endBtn: "Jisajili Sasa",
   },
   en: {
@@ -46,10 +47,11 @@ const TXT = {
     crumb: "Home",
     crumbPage: "Our Services",
     h1: "What We Offer",
-    lead: "We provide reliable services that connect you with the right people — whether that is health workers, teachers or a partner to swap stations with. Our goal is to make you feel safe, get matched easily, and find help when you need it.",
+    lead: "We provide reliable services that connect you with the right fellow employees to swap stations with — whether that is health workers, teachers, public servants, agriculture workers or college instructors. Our goal is to make you feel safe, get matched easily, and find help when you need it.",
     offerTitle: "Services We Provide",
     how: "How It Works",
     endTitle: "Ready to Change Your Station?",
+    endSub: "Start now and find the right person easily.",
     endBtn: "Sign Up Now",
   },
 };
@@ -60,7 +62,6 @@ export default function HudumaPage() {
 
   return (
     <PublicLayout active="/services">
-      {/* Page title bar */}
       <div className={s.ptitle}>
         <div className={`${s.wrap} ${s.ptitleIn}`}>
           <span className={s.ptitleL}>{t.pageTitle}</span>
@@ -70,52 +71,38 @@ export default function HudumaPage() {
         </div>
       </div>
 
-      {/* Kile tunachotoa — idara 7 */}
-      <section className={s.sectionTight}>
-        <div className={s.wrap}>
-          <h2 className={s.secH}>{t.h1}</h2>
-          <div className={s.ul} />
-          <p style={{ margin: "0 0 16px", fontSize: 14.5, lineHeight: 1.6, color: "#4a5568" }}>{t.lead}</p>
-          <div className={s.deptBg} style={{ marginTop: 0 }}>
-            <div className={s.deptGrid}>
-              {IDARA.map((d) => (
-                <div key={d.sw} className={s.deptCard}>
-                  <span className={s.deptIc}>
-                    <AppIcon name={d.icon} size={22} />
-                  </span>
-                  <div className={s.deptInfo}>
-                    <b>{lang === "en" ? d.en : d.sw}</b>
-                    <span>{lang === "en" ? d.enD : d.swD}</span>
-                  </div>
-                </div>
-              ))}
+      <div className={s.pgWrap}>
+        {/* Kile Tunachotoa — idara 7 */}
+        <h2 className={s.secH}>{t.h1}</h2>
+        <div className={s.ul} />
+        <p style={{ fontSize: 14, color: "#4a5568", lineHeight: 1.65, marginBottom: 16 }}>{t.lead}</p>
+        <div className={`${s.olGrid} ${s.olGrid4}`}>
+          {IDARA.map((d) => (
+            <div key={d.sw} className={s.olCell}>
+              <AppIcon name={d.icon} size={24} />
+              <b>{lang === "en" ? d.en : d.sw}</b>
+              <p>{lang === "en" ? d.enD : d.swD}</p>
             </div>
-          </div>
+          ))}
         </div>
-      </section>
 
-      {/* Huduma tunazotoa — 4 cards */}
-      <section className={s.section}>
-        <div className={s.wrap}>
+        {/* Huduma Tunazotoa — 4 items */}
+        <div className={s.mt28}>
           <h2 className={s.secH}>{t.offerTitle}</h2>
           <div className={s.ul} />
-          <div className={s.svcOfferGrid}>
+          <div className={`${s.olGrid} ${s.olGrid4}`}>
             {HUDUMA_OFFER.map((h) => (
-              <div key={h.sw} className={s.svcOfferCard}>
-                <span className={s.icCircle}>
-                  <AppIcon name={h.icon} size={24} />
-                </span>
+              <div key={h.sw} className={s.olCell}>
+                <AppIcon name={h.icon} size={24} />
                 <b>{lang === "en" ? h.en : h.sw}</b>
                 <p>{lang === "en" ? h.enD : h.swD}</p>
               </div>
             ))}
           </div>
         </div>
-      </section>
 
-      {/* Jinsi inavyofanya kazi — 3 steps */}
-      <section className={s.section}>
-        <div className={s.wrap}>
+        {/* Jinsi Inavyofanya Kazi — 3 hatua */}
+        <div className={s.mt28}>
           <h2 className={s.secH}>{t.how}</h2>
           <div className={s.ul} />
           <div className={s.tipGrid3}>
@@ -129,16 +116,19 @@ export default function HudumaPage() {
               </div>
             ))}
           </div>
-
-          {/* CTA bordered box */}
-          <div className={s.ctaBorder}>
-            <b>{t.endTitle}</b>
-            <Link href="/register" className={s.btnBig} style={{ height: 38, fontSize: 14 }}>
-              {t.endBtn} <AppIcon name="arrowR" size={16} sw={2} />
-            </Link>
-          </div>
         </div>
-      </section>
+
+        {/* CTA */}
+        <div className={s.ctaBorder}>
+          <div>
+            <b>{t.endTitle}</b>
+            <p>{t.endSub}</p>
+          </div>
+          <Link href="/register" className={s.btnBig} style={{ height: 38, fontSize: 14 }}>
+            {t.endBtn}
+          </Link>
+        </div>
+      </div>
     </PublicLayout>
   );
 }

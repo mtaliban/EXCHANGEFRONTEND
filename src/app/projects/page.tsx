@@ -6,14 +6,7 @@ import PublicLayout from "@/components/public/PublicLayout";
 import { usePublicLang } from "@/components/public/PublicLang";
 import s from "@/components/public/public.module.css";
 
-// Takwimu za TLM Tanzania
-const TAKWIMU = [
-  { icon: "book", n: "27", l: "Schemes" },
-  { icon: "file", n: "1.8K", l: "Lesson Plans" },
-  { icon: "users", n: "737", l: "Teachers" },
-  { icon: "clip", n: "12", l: "Logbook Entries" },
-  { icon: "notebook", n: "108", l: "Lesson Notes" },
-];
+const TLM_URL = "https://home-haji-downloads-fieldmanagementdockerysy-production.up.railway.app/curriculum/";
 
 const SHUGHULI = {
   sw: [
@@ -30,42 +23,46 @@ const SHUGHULI = {
   ],
 };
 
-const TLM_URL = "https://home-haji-downloads-fieldmanagementdockerysy-production.up.railway.app/curriculum/";
+const STATS = [
+  ["Schemes", "27"],
+  ["Lesson Plans", "1,800"],
+  ["Teachers", "737"],
+  ["Logbook Entries", "12"],
+  ["Lesson Notes", "108"],
+];
 
 const TXT = {
   sw: {
     pageTitle: "MIRADI YETU",
     crumb: "Nyumbani",
     crumbPage: "Miradi Yetu",
-    eyebrow: "Miradi Yetu",
     h1: "Ramani ya Mfumo",
     title: "TLM Tanzania — Jukwaa la Walimu",
     status: "Inaendelea",
-    p1:
-      "Karibu TLM Tanzania! Ndani ya TLM Tanzania kuna walimu waajiriwa kutoka maeneo mbalimbali ya Tanzania, pamoja na wanafunzi wa vyuo, wahitimu, waombaji wa kazi na wadau wengine wa elimu.",
+    p1: "Karibu TLM Tanzania! Ndani ya TLM Tanzania kuna walimu waajiriwa kutoka maeneo mbalimbali ya Tanzania, pamoja na wanafunzi wa vyuo, wahitimu, waombaji wa kazi na wadau wengine wa elimu.",
     p2: "Hii ni nafasi ya kujifunza, kusaidiana na kubadilishana uzoefu. Usisite:",
-    p3:
-      "TLM Tanzania si chaneli ya mtu mmoja, bali ni jukwaa la wote. Mawazo yako yanaweza kuwasaidia maelfu ya walimu, wanafunzi na wadau wa elimu nchini.",
+    p3: "TLM Tanzania si chaneli ya mtu mmoja, bali ni jukwaa la wote. Mawazo yako yanaweza kuwasaidia maelfu ya walimu, wanafunzi na wadau wa elimu nchini.",
     p4: "Karibu tushirikiane kujenga jamii yenye maarifa, ubunifu na mshikamano.",
-    statsHead: "Takwimu za TLM Tanzania",
-    btn: "Ingia TLM Tanzania",
+    statsHead: "TAKWIMU ZA TLM TANZANIA",
+    thKipengele: "Kipengele",
+    thIdadi: "Idadi",
+    btn: "Ingia TLM Tanzania →",
   },
   en: {
     pageTitle: "OUR PROJECTS",
     crumb: "Home",
     crumbPage: "Our Projects",
-    eyebrow: "Our Projects",
     h1: "System Roadmap",
     title: "TLM Tanzania — Teachers' Platform",
     status: "In progress",
-    p1:
-      "Welcome to TLM Tanzania! TLM Tanzania brings together employed teachers from different parts of Tanzania, along with college students, graduates, job applicants and other education stakeholders.",
+    p1: "Welcome to TLM Tanzania! TLM Tanzania brings together employed teachers from different parts of Tanzania, along with college students, graduates, job applicants and other education stakeholders.",
     p2: "This is a space to learn, help one another and share experience. Do not hesitate to:",
-    p3:
-      "TLM Tanzania is not one person's channel — it is a platform for everyone. Your ideas can help thousands of teachers, students and education stakeholders across the country.",
+    p3: "TLM Tanzania is not one person's channel — it is a platform for everyone. Your ideas can help thousands of teachers, students and education stakeholders across the country.",
     p4: "Join us in building a community built on knowledge, creativity and solidarity.",
-    statsHead: "TLM Tanzania Statistics",
-    btn: "Enter TLM Tanzania",
+    statsHead: "TLM TANZANIA STATISTICS",
+    thKipengele: "Item",
+    thIdadi: "Count",
+    btn: "Enter TLM Tanzania →",
   },
 };
 
@@ -84,54 +81,64 @@ export default function MiradiPage() {
         </div>
       </div>
 
-      <section className={s.sectionTight}>
-        <div className={s.wrap}>
-          <article className={s.project}>
-            <div className={s.projHead}>
-              <span className={s.icBox}>
-                <AppIcon name="cap" size={22} />
-              </span>
-              <div>
-                <h2 className={s.projTitle}>{t.title}</h2>
-                <span className={s.status}>
-                  <i /> {t.status}
-                </span>
-              </div>
-            </div>
+      <div className={s.pgWrap}>
+        <h2 className={s.secH}>{t.h1}</h2>
+        <div className={s.ul} />
 
-            <div className={s.projBody}>
+        <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 4, overflow: "hidden" }}>
+          {/* Card header */}
+          <div style={{ padding: "16px 20px", borderBottom: "1px solid #e2e8f0", display: "flex", gap: 12, alignItems: "center" }}>
+            <span style={{ color: "#0d4a8b" }}>
+              <AppIcon name="book" size={26} />
+            </span>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 18, color: "#1a202c" }}>{t.title}</div>
+              <div style={{ fontSize: 12, color: "#2f855a", fontWeight: 600 }}>● {t.status}</div>
+            </div>
+          </div>
+
+          {/* Card body — 2 column */}
+          <div className={s.projFlex2}>
+            <div className={s.projTxtCol}>
               <p>{t.p1}</p>
               <p>{t.p2}</p>
-
-              <ul className={s.bullets}>
-                {SHUGHULI[lang].map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
+              <ul>
+                {SHUGHULI[lang].map((x) => <li key={x}>{x}</li>)}
               </ul>
-
               <p>{t.p3}</p>
               <p>{t.p4}</p>
             </div>
-
-            <p className={s.statsHead}>{t.statsHead}</p>
-
-            <div className={s.projStats}>
-              {TAKWIMU.map((x) => (
-                <div key={x.l}>
-                  <AppIcon name={x.icon} size={18} />
-                  <b>{x.n}</b>
-                  <span>{x.l}</span>
-                </div>
-              ))}
+            <div className={s.projStatCol}>
+              <div className={s.projStatTitle}>{t.statsHead}</div>
+              <table className={s.vtTbl}>
+                <thead>
+                  <tr>
+                    <th>{t.thKipengele}</th>
+                    <th>{t.thIdadi}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {STATS.map(([k, v]) => (
+                    <tr key={k}>
+                      <td>{k}</td>
+                      <td>{v}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <a
+                href={TLM_URL}
+                target="_blank"
+                rel="noreferrer"
+                className={s.btnCallOut}
+                style={{ marginTop: 14, width: "100%", height: 38, fontSize: 13 }}
+              >
+                {t.btn}
+              </a>
             </div>
-
-            <a href={TLM_URL} target="_blank" rel="noreferrer" className={s.btnBig} style={{ marginTop: 18 }}>
-              {t.btn}
-              <AppIcon name="arrowR" size={16} sw={2} />
-            </a>
-          </article>
+          </div>
         </div>
-      </section>
+      </div>
     </PublicLayout>
   );
 }

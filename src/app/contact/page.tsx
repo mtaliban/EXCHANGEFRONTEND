@@ -12,7 +12,6 @@ const TXT = {
     pageTitle: "WASILIANA NASI",
     crumb: "Nyumbani",
     crumbPage: "Wasiliana Nasi",
-    eyebrow: "Wasiliana Nasi",
     h1: "Tuko Karibu Nawe",
     phone: "Simu",
     call: "Piga simu",
@@ -26,7 +25,6 @@ const TXT = {
     pageTitle: "CONTACT US",
     crumb: "Home",
     crumbPage: "Contact Us",
-    eyebrow: "Contact Us",
     h1: "We Are Close to You",
     phone: "Phone",
     call: "Call now",
@@ -43,10 +41,10 @@ export default function WasilianaPage() {
   const t = TXT[lang];
 
   const NJIA = [
-    { icon: "phone", t: t.phone, v: CONTACT.simuLabel, href: `tel:${CONTACT.simu}`, btn: t.call },
-    { icon: "msg", t: t.whatsapp, v: CONTACT.whatsappLabel, href: `https://wa.me/${CONTACT.whatsapp}`, btn: t.msg, ext: true },
-    { icon: "mail", t: t.email, v: CONTACT.email, href: `mailto:${CONTACT.email}`, btn: t.mail },
-    { icon: "pin", t: t.office, v: CONTACT.ofisi },
+    { icon: "phone", label: t.phone, value: CONTACT.simuLabel, href: `tel:${CONTACT.simu}`, btn: t.call },
+    { icon: "msg", label: t.whatsapp, value: CONTACT.whatsappLabel, href: `https://wa.me/${CONTACT.whatsapp}`, btn: t.msg, ext: true },
+    { icon: "mail", label: t.email, value: CONTACT.email, href: `mailto:${CONTACT.email}`, btn: t.mail },
+    { icon: "pin", label: t.office, value: CONTACT.ofisi },
   ];
 
   return (
@@ -60,30 +58,33 @@ export default function WasilianaPage() {
         </div>
       </div>
 
-      <section className={s.sectionTight}>
-        <div className={`${s.wrap} ${s.contactGrid}`}>
+      <div className={s.pgWrap}>
+        <h2 className={s.secH}>{t.h1}</h2>
+        <div className={s.ul} />
+
+        <div className={s.ctcGrid}>
           {NJIA.map((n) => (
-            <div key={n.icon} className={s.contactCard}>
-              <span className={s.icBoxLg}>
+            <div key={n.icon} className={s.ctcCrd}>
+              <div className={s.ctcIc}>
                 <AppIcon name={n.icon} size={24} />
-              </span>
-              <b>{n.t}</b>
-              <span className={`${s.contactVal} ${n.href ? "" : s.contactPlain}`}>
-                {n.v}
-              </span>
+              </div>
+              <div style={{ fontWeight: 600, color: "#1a202c", fontSize: 15 }}>{n.label}</div>
+              <div className={s.ctcVal}>{n.value}</div>
               {n.href && (
                 <a
                   href={n.href}
-                  className={s.btnOut}
+                  className={s.btnCallOut}
+                  style={{ marginTop: 12, padding: "0 18px" }}
                   {...(n.ext ? { target: "_blank", rel: "noreferrer" } : {})}
                 >
+                  <AppIcon name={n.icon} size={14} />
                   {n.btn}
                 </a>
               )}
             </div>
           ))}
         </div>
-      </section>
+      </div>
     </PublicLayout>
   );
 }
