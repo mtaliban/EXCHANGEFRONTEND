@@ -12,16 +12,47 @@ import { useLive } from '@/lib/liveSocket';
 import { getInitial } from '@/lib/initials';
 import { ConfirmHost } from '@/components/confirm';
 import {
-  BarChart3, Bell, BookOpen, CheckCircle2, Crown, Database, GitMerge, GraduationCap, HandCoins,
-  Heart, LayoutDashboard, LogOut, MapPin, Megaphone as MegaphoneIcon, ClipboardList,
-  MessageSquareText, Phone, Settings, Target, User, Users, Wallet, Zap,
+  BarChart3, Bell, BookOpen, CheckCircle2, Crown, Database, GitMerge, GraduationCap,
+  Heart, LogOut, MapPin, Megaphone as MegaphoneIcon, ClipboardList,
+  Phone, Settings, Target, User, Users, Wallet, Zap,
 } from 'lucide-react';
 
+// Bottom nav icons matching design spec exactly (SVG paths from design files)
+function NavIcDashibodi({ size = 20 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+      <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+    </svg>
+  );
+}
+function NavIcChangia({ size = 20 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>
+    </svg>
+  );
+}
+function NavIcMaoni({ size = 20 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12a8 8 0 0 1-11.8 7L3 21l2-6A8 8 0 1 1 21 12z"/>
+    </svg>
+  );
+}
+function NavIcWasifu({ size = 20 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>
+    </svg>
+  );
+}
+
 const APP_LINKS_USER = (t: (k: string, f?: string) => string) => [
-  { href: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-  { href: '/changia', label: t('nav.donate'), icon: HandCoins },
-  { href: '/maoni', label: t('nav.feedback'), icon: MessageSquareText },
-  { href: '/wasifu', label: t('nav.profile'), icon: User },
+  { href: '/dashboard', label: t('nav.dashboard'), icon: NavIcDashibodi },
+  { href: '/changia', label: t('nav.donate'), icon: NavIcChangia },
+  { href: '/maoni', label: t('nav.feedback'), icon: NavIcMaoni },
+  { href: '/wasifu', label: t('nav.profile'), icon: NavIcWasifu },
 ];
 
 const USER_SIDEBAR_LINKS = [
@@ -373,10 +404,10 @@ function MobileBottomNav({ pathname, isAdmin }: { pathname: string | null; isAdm
         { href: '/admin/feedback', label: t('nav.feedback_short', 'Maoni'), icon: ClipboardList },
       ]
     : [
-        { href: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-        { href: '/changia', label: t('nav.donate'), icon: HandCoins },
-        { href: '/maoni', label: t('nav.feedback_short', 'Maoni'), icon: MessageSquareText },
-        { href: '/wasifu', label: t('nav.profile'), icon: User },
+        { href: '/dashboard', label: t('nav.dashboard'), icon: NavIcDashibodi },
+        { href: '/changia', label: t('nav.donate'), icon: NavIcChangia },
+        { href: '/maoni', label: t('nav.feedback_short', 'Maoni'), icon: NavIcMaoni },
+        { href: '/wasifu', label: t('nav.profile'), icon: NavIcWasifu },
       ];
 
   return (

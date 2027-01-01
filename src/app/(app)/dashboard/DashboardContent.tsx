@@ -51,6 +51,7 @@ export default function DashboardContent() {
   const [regionSel, setRegionSel] = useState('');
   const [subSel, setSubSel] = useState('');
   const [subOpts, setSubOpts] = useState<{ value: string; label: string }[]>([]);
+  const [cadreFilter, setCadreFilter] = useState('');
   const [board, setBoard] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<PayModal | null>(null);
@@ -190,6 +191,22 @@ useEffect(() => {
     }).sort((a, b) => (b.m?.pct ?? -1) - (a.m?.pct ?? -1));
   }, [board, liveOnline, user, myRegionName, mySubjects, myStation, dests, niAfya, niUmma, niKilimo, niElimuJuu]);
 
+  const cadreOpts = useMemo(() => {
+    const seen = new Set<string>();
+    const opts: { code: string; label: string }[] = [];
+    ((board?.candidates as any[]) || []).forEach((c: any) => {
+      if (c.cadre_code && !seen.has(c.cadre_code)) {
+        seen.add(c.cadre_code);
+        opts.push({ code: c.cadre_code, label: c.cadre_display || c.cadre_code });
+      }
+    });
+    return opts.sort((a, b) => a.label.localeCompare(b.label));
+  }, [board]);
+
+  const filteredRows = useMemo(() =>
+    cadreFilter ? rows.filter(({ c }) => c.cadre_code === cadreFilter) : rows,
+  [rows, cadreFilter]);
+
   const total = board?.total ?? rows.length;
   const requirePayment = !!(user as any)?.require_payment_for_contact;
   const contactEnabled = !!(user as any)?.contact_enabled;
@@ -281,24 +298,37 @@ useEffect(() => {
       {/* Filters */}
       <div className={s.filterRow}>
         <div className={s.filterItem}>
+          <span className={s.filterLbl}>Mkoa wanakotoka</span>
           <select
             className={s.select}
             value={regionSel}
             onChange={e => { setRegionSel(e.target.value); setSubSel(''); }}
           >
-            <option value="">Mkoa wanakotoka: Mikoa yote</option>
+            <option value="">Mikoa yote</option>
             {regions.map(r => <option key={r.id} value={String(r.id)}>{r.name}</option>)}
           </select>
         </div>
         <div className={s.filterItem}>
+          <span className={s.filterLbl}>{isWizara ? 'Hospitali wanakotoka' : 'Wilaya wanakotoka'}</span>
           <select
             className={`${s.select}${!regionSel ? ' ' + s.selectDs : ''}`}
             value={subSel}
             onChange={e => setSubSel(e.target.value)}
             disabled={!regionSel}
           >
-            <option value="">{isWizara ? 'Hospitali: Zote' : 'Wilaya: Zote'}</option>
+            <option value="">{!regionSel ? 'Chagua mkoa kwanza' : isWizara ? 'Hospitali: Zote' : 'Wilaya: Zote'}</option>
             {subOpts.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </div>
+        <div className={s.filterItem}>
+          <span className={s.filterLbl}>Cheo</span>
+          <select
+            className={s.select}
+            value={cadreFilter}
+            onChange={e => setCadreFilter(e.target.value)}
+          >
+            <option value="">Vyote</option>
+            {cadreOpts.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}
           </select>
         </div>
       </div>
@@ -306,13 +336,13 @@ useEffect(() => {
       {/* Match cards */}
       {loading ? (
         <div className={s.loadRow}><span className={s.spin} /> Inapakia...</div>
-      ) : rows.length === 0 ? (
+      ) : filteredRows.length === 0 ? (
         <div className={`${s.card} ${s.empty}`}>
           <p className={s.emptyTitle}>Hakuna wanaotaka kuja kwako</p>
           <p className={s.emptyBody}>Jaribu kubadilisha vichujio au subiri watu wengine wajisajili.</p>
         </div>
       ) : (
-        rows.map(({ c, m }) => {
+        filteredRows.map(({ c, m }) => {
           const initials = getInitial(c.full_name);
           const pct = m?.pct ?? 0;
           const pctHigh = pct >= 90;
