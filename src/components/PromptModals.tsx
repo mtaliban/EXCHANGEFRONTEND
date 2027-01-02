@@ -152,7 +152,7 @@ export function HasMatchPromptModal({ onDone }: HasMatchPromptModalProps) {
 
   if (saved) {
     return (
-      <div className={s.overlay}>
+      <div className={s.overlay} style={{ padding: 0 }}>
         <div className={s.pop} style={{ width: '78%', maxWidth: 'none' }}>
           <div style={{ width: 60, height: 60, borderRadius: '50%', border: '3px solid #90b4e8', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 10px' }}>
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3b6fc0" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>
@@ -175,7 +175,7 @@ export function HasMatchPromptModal({ onDone }: HasMatchPromptModalProps) {
   }
 
   return (
-    <div className={s.overlay}>
+    <div className={s.overlay} style={{ padding: 0 }}>
       <div className={s.pop} style={{ width: '88%', maxWidth: 'none', padding: '24px 20px', boxShadow: '0 1px 4px rgba(0,0,0,.07)' }}>
         <div style={{ width: 76, height: 76, borderRadius: '50%', border: '3px solid #90b4e8', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px', color: '#3b6fc0', fontWeight: 800, fontSize: 34, fontFamily: 'Georgia, serif' }}>i</div>
         <p className={s.popTitle} style={{ fontSize: 19 }}>Je, umepata mtu wa kubadilishana naye?</p>
