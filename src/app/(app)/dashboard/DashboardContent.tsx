@@ -619,6 +619,9 @@ useEffect(() => {
           const pctMed = pct >= 50 && pct < 90;
           const years = c.years_of_service ? String(c.years_of_service) : null;
           const regAt = c.created_at || c.registered_at;
+          // created_at inaweza kuwa na sekunde ndogo 6 (microseconds) — punguza hadi 3
+          const regIso = regAt ? String(regAt).replace(/(\.\d{3})\d+/, '$1') : '';
+          const regMs = regIso ? new Date(regIso).getTime() : NaN;
           const cdests = (c.desired_destinations || []) as any[];
           const myDest = cdests.find((d: any) => d.region_name === myRegionName)
             || cdests[0];
@@ -716,11 +719,11 @@ useEffect(() => {
                     ))}
                   </div>
                 </div>
-                {regAt && (
+                {Number.isFinite(regMs) && (
                   <div className={s.factBox}>
                     <div className={s.lb2} style={{ marginBottom: 4 }}>AMEJISAJILI</div>
-                    <span style={{ fontWeight: 600, fontSize: 13.5, color: '#1a202c', display: 'block' }}>{timeAgo(regAt, 'sw')}</span>
-                    <span style={{ fontSize: 12, color: '#0d4a8b' }}>{fmtRegDate(regAt)}</span>
+                    <span style={{ fontWeight: 600, fontSize: 13.5, color: '#1a202c', display: 'block' }}>{timeAgo(regMs, 'sw')}</span>
+                    <span style={{ fontSize: 12, color: '#0d4a8b' }}>{fmtRegDate(regIso)}</span>
                   </div>
                 )}
               </div>
