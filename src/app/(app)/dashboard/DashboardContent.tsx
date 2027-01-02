@@ -18,7 +18,6 @@ import {
 } from '@/lib/match';
 import { timeAgo } from '@/lib/timeAgo';
 import { getInitial } from '@/lib/initials';
-import { CONTACT } from '@/lib/contact';
 import { useSautiMechi } from '@/lib/useSautiMechi';
 import s from '../user.module.css';
 
@@ -892,32 +891,18 @@ useEffect(() => {
 
       {/* Modals */}
       {modal && (
-        <div className={s.overlay} onClick={() => setModal(null)}>
-          <div className={s.pop} onClick={e => e.stopPropagation()}>
+        <div className={s.overlay} style={{ padding: 0 }} onClick={() => setModal(null)}>
+          <div className={s.pop} style={{ padding: '24px 20px', boxShadow: '0 1px 4px rgba(0,0,0,.07)' }} onClick={e => e.stopPropagation()}>
             {modal.kind === 'changia' && (
               <>
-                <div style={{ width: 84, height: 84, margin: '0 auto', borderRadius: '50%', border: '4px solid #9CC3F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span style={{ fontFamily: 'Georgia,serif', fontSize: 50, fontWeight: 700, color: '#5A9BE6', lineHeight: 1 }}>i</span>
-                </div>
-                <p className={s.popTitle}>Changia upate namba</p>
-                <p className={s.popBody}>
-                  Ili <strong>{modal.verb}</strong> <strong>{modal.name}</strong>, changia TZS 2,500 kwa namba hii:
+                <div style={{ width: 78, height: 78, margin: '0 auto 12px', borderRadius: '50%', border: '3px solid #90b4e8', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#3b6fc0', fontWeight: 800, fontSize: 36, fontFamily: 'Georgia,serif', lineHeight: 1 }}>i</div>
+                <p className={s.popTitle} style={{ fontSize: 19 }}>Changia upate namba</p>
+                <p className={s.popBody} style={{ fontSize: 14, margin: '8px 0 18px' }}>
+                  Ili {modal.verb} <strong>{modal.name}</strong> na wengine wote, changia TZS 2,500 kwa namba hii. Unachangia <strong>mara moja tu</strong>.
                 </p>
-                <table style={{ width: '100%', borderCollapse: 'collapse', margin: '14px 0', fontSize: 14, textAlign: 'left' }}>
-                  <tbody>
-                    <tr>
-                      <td style={{ border: '1px solid #dfe3e8', padding: '9px 10px', background: '#f7f8fa', color: '#718096', width: 84 }}>Namba</td>
-                      <td style={{ border: '1px solid #dfe3e8', padding: '9px 10px', fontWeight: 800, fontSize: 16, color: '#1a202c' }}>{CONTACT.simuLabel}</td>
-                    </tr>
-                    <tr>
-                      <td style={{ border: '1px solid #dfe3e8', padding: '9px 10px', background: '#f7f8fa', color: '#718096' }}>Jina</td>
-                      <td style={{ border: '1px solid #dfe3e8', padding: '9px 10px', fontWeight: 700, color: '#1a202c' }}>Hamisi Selemani Hamisi</td>
-                    </tr>
-                  </tbody>
-                </table>
                 <div className={s.popBtns}>
-                  <button type="button" className={`${s.popBtn} ${s.popBtnOut}`} onClick={() => setModal(null)}>Ghairi</button>
-                  <Link href="/changia" className={`${s.popBtn} ${s.popBtnBlue}`} onClick={() => setModal(null)}>Changia</Link>
+                  <button type="button" className={`${s.popBtn} ${s.popBtnOut}`} style={{ height: 38 }} onClick={() => setModal(null)}>Ghairi</button>
+                  <Link href="/changia" className={`${s.popBtn} ${s.popBtnBlue}`} style={{ height: 38 }} onClick={() => setModal(null)}>Changia</Link>
                 </div>
               </>
             )}

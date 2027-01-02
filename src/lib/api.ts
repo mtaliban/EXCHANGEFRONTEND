@@ -799,7 +799,7 @@ export const submitDonation = (body: DonationSubmit) =>
 export const getDonationStatus = (order_id: string) =>
   client.get(`${API}/payments/status/${order_id}`).then((r) => r.data);
 export const myDonations = () =>
-  client.get(`${API}/payments/my-history`).then((r) => r.data);
+  client.get(`${API}/payments/my-history`, { bypassCache: true } as any).then((r) => r.data);
 // bypass wakati status imechaguliwa — dropdown ibadilike mara moja (fresh data).
 export const adminAllDonations = (status?: string, bypass = false) =>
   client.get(`${API}/payments/admin/all`, { params: status ? { status } : {}, bypassCache: bypass } as any).then((r) => r.data);
