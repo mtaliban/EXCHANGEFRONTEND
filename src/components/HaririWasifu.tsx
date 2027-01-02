@@ -304,7 +304,10 @@ export default function HaririWasifu() {
     : "";
   const deptFull = category === 'health' && !isWizara
     ? 'Afya — TAMISEMI'
-    : deptDetail ? `${dept} — ${deptDetail}` : dept;
+    : isElimuJuu
+      ? `Elimu ya Juu — ${dept}`
+      : deptDetail ? `${dept} — ${deptDetail}` : dept;
+  const isTcu = category === 'tcu';
 
   /* ── Pakia wasifu ── */
   useEffect(() => {
@@ -607,7 +610,16 @@ export default function HaririWasifu() {
           <div className={cx(w.inp, w.ds)}>{deptFull}</div>
           <p className={w.hint}>Idara haiwezi kubadilishwa.</p>
 
-          {category !== 'education' && (
+          {isElimuJuu && (
+            <>
+              <p className={w.fieldLabel}>Fani <span className={w.req}>*</span></p>
+              <label className={w.inp}>
+                <input value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi wa Kompyuta" autoComplete="off" required />
+              </label>
+            </>
+          )}
+
+          {category !== 'education' && !isElimuJuu && (
             <>
               <p className={w.fieldLabel}>Kada <span className={w.req}>*</span></p>
               <SheetSelect
@@ -676,9 +688,9 @@ export default function HaririWasifu() {
           )}
           {isElimuJuu && (
             <>
-              <p className={w.fieldLabel}>Jina la Chuo</p>
+              <p className={w.fieldLabel}>Chuo <span className={w.req}>*</span></p>
               <SheetSelect
-                icon="school" title="Jina la Chuo" colLabel="Chuo" countLabel="vyuo"
+                icon="school" title="Chuo" colLabel="Chuo" countLabel="vyuo"
                 value={institutionName || null}
                 allLabel="Chagua chuo"
                 clearLabel="Hakuna"
@@ -802,17 +814,21 @@ export default function HaririWasifu() {
             onChange={(v) => setEducationLevel(v || '')}
           />
 
-          <p className={w.fieldLabel}>Ngazi ya mshahara <span className={w.req}>*</span></p>
-          {isElimuJuu && isFixedGrade ? (
-            <div className={cx(w.inp, w.ds)}>{salaryGrade || "—"}</div>
-          ) : (
-            <SheetSelect
-              icon="kit" title="Ngazi ya mshahara" colLabel="Ngazi" countLabel="ngazi"
-              value={salaryGrade || null}
-              allLabel="Chagua ngazi"
-              options={gradeList}
-              onChange={(v) => setSalaryGrade(v || '')}
-            />
+          {(!isTcu || cheoOther) && (
+            <>
+              <p className={w.fieldLabel}>Ngazi ya mshahara <span className={w.req}>*</span></p>
+              {isElimuJuu && isFixedGrade ? (
+                <div className={cx(w.inp, w.ds)}>{salaryGrade || "—"}</div>
+              ) : (
+                <SheetSelect
+                  icon="kit" title="Ngazi ya mshahara" colLabel="Ngazi" countLabel="ngazi"
+                  value={salaryGrade || null}
+                  allLabel="Chagua ngazi"
+                  options={gradeList}
+                  onChange={(v) => setSalaryGrade(v || '')}
+                />
+              )}
+            </>
           )}
 
           <p className={w.fieldLabel}>Miaka ya kazi <span className={w.req}>*</span></p>
@@ -831,20 +847,25 @@ export default function HaririWasifu() {
 
           {isElimuJuu && (
             <>
-              <p className={w.fieldLabel}>Cheo</p>
+              <p className={w.fieldLabel}>Cheo <span className={w.req}>*</span></p>
               <SheetSelect
                 icon="kit" title="Cheo" colLabel="Cheo" countLabel="vyeo"
                 value={cheoOther ? '__other__' : (cheo || null)}
                 allLabel="Chagua cheo"
                 options={[
-                  ...(category === 'tcu'
-                    ? TCU_VYEO.map((v) => ({ value: v, label: v }))
+                  ...(isTcu
+                    ? TCU_VYEO.map((v, i) => ({ value: v, label: `${v} · PUTS ${i + 1}` }))
                     : cadres.map((c) => ({ value: c.display_name, label: c.display_name }))),
                   { value: '__other__', label: 'Kingine (andika)' },
                 ]}
                 onChange={(v) => {
                   if (v === '__other__') { setCheoOther(true); setCheo(''); }
-                  else { setCheoOther(false); setCheo(v || ''); }
+                  else {
+                    setCheoOther(false);
+                    setCheo(v || '');
+                    const idx = isTcu ? TCU_VYEO.indexOf(v || '') : -1;
+                    if (idx >= 0) setSalaryGrade(`PUTS ${idx + 1}`);
+                  }
                 }}
               />
               {cheoOther && (
@@ -852,15 +873,6 @@ export default function HaririWasifu() {
                   <input value={cheo} onChange={(e) => setCheo(e.target.value)} placeholder="Andika cheo chako" autoComplete="off" />
                 </label>
               )}
-            </>
-          )}
-
-          {isElimuJuu && (
-            <>
-              <p className={w.fieldLabel}>Fani / Utaalamu <em>(hiari)</em></p>
-              <label className={w.inp}>
-                <input value={fani} onChange={(e) => setFani(e.target.value)} placeholder="Mfano: Uhandisi wa Kompyuta" autoComplete="off" />
-              </label>
             </>
           )}
 

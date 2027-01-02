@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import {
-  getBoard, getMe, getRegions, getSubjects, logContact, bustGetCache,
+  getBoard, getMe, getMyProfile, getRegions, getSubjects, logContact, bustGetCache,
   isDefaultName, type Region,
 } from '@/lib/api';
 import { getWizaraHospitalsByRegion } from '@/lib/wizara-hospitals';
@@ -118,6 +118,12 @@ function idaraKadi(c: any): string {
   return getIdara(c).replace(/ \(Shule\)$/, '');
 }
 
+/* Elimu ya Juu: Cheo · Ngazi (mf. "Lecturer · PUTS 3") */
+function fmtCheo(c: any): string {
+  const s = [c?.cheo, c?.salary_grade].filter(Boolean).join(' · ');
+  return s || fmtKada(c?.cadre_display, c?.cadre_code);
+}
+
 /* "Clinical Officer (CO)" + code → "Clinical Officer · CO" (kama mockup) */
 function fmtKada(display?: string, code?: string): string {
   const d = (display || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
@@ -161,6 +167,7 @@ export default function DashboardContent() {
   const [cadreFilter, setCadreFilter] = useState('');
   const [subjectFilter, setSubjectFilter] = useState<'' | 'somo1' | 'masomo2'>('');
   const [board, setBoard] = useState<any>(null);
+  const [profile, setProfile] = useState<any>(null);
   const [subjectNames, setSubjectNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<PayModal | null>(null);
@@ -234,6 +241,7 @@ export default function DashboardContent() {
 
   useEffect(() => {
     getMe(true).then((me: any) => useAuth.getState().setUser(me)).catch(() => {});
+    getMyProfile(true).then(setProfile).catch(() => {});
   }, []);
 
 useEffect(() => {
@@ -324,28 +332,30 @@ useEffect(() => {
                 ? mechiElimuJuu({
                     mkoa: mimi.mkoa,
                     facilityId: myStation.facility_id || undefined,
-                    cheo: (user as any)?.cheo || undefined,
-                    education_level: (user as any)?.education_level || undefined,
-                    years_of_service: (user as any)?.years_of_service ?? undefined,
+                    cheo: profile?.cheo || (user as any)?.cheo || undefined,
+                    education_level: profile?.education_level || (user as any)?.education_level || undefined,
+                    years_of_service: profile?.years_of_service ?? (user as any)?.years_of_service ?? undefined,
                     malengo: dests.map(d => ({ region_name: d?.region_name, facility_id: d?.facility_id || undefined })),
                   }, { ...mtu, cheo: c.cheo })
                 : mechi(mimi, mtu)
         : null;
       return { c, m };
     }).sort((a, b) => (b.m?.pct ?? -1) - (a.m?.pct ?? -1));
-  }, [board, liveOnline, user, myRegionName, mySubjects, myStation, dests, niAfya, niUmma, niKilimo, niElimuJuu]);
+  }, [board, liveOnline, user, profile, myRegionName, mySubjects, myStation, dests, niAfya, niUmma, niKilimo, niElimuJuu]);
 
   const cadreOpts = useMemo(() => {
     const seen = new Set<string>();
     const opts: { code: string; label: string }[] = [];
     ((board?.candidates as any[]) || []).forEach((c: any) => {
-      if (c.cadre_code && !seen.has(c.cadre_code)) {
-        seen.add(c.cadre_code);
-        opts.push({ code: c.cadre_code, label: c.cadre_display || c.cadre_code });
+      const code = isElimuJuu ? c.cheo : c.cadre_code;
+      const label = isElimuJuu ? c.cheo : (c.cadre_display || c.cadre_code);
+      if (code && !seen.has(code)) {
+        seen.add(code);
+        opts.push({ code, label });
       }
     });
     return opts.sort((a, b) => a.label.localeCompare(b.label));
-  }, [board]);
+  }, [board, isElimuJuu]);
 
   const sheetItems = useMemo(() => {
     if (sheetIdx === 0) return [
@@ -363,7 +373,7 @@ useEffect(() => {
   }, [sheetIdx, regions, subOpts, cadreOpts, isWizara]);
 
   const filteredRows = useMemo(() => {
-    let r = cadreFilter ? rows.filter(({ c }) => c.cadre_code === cadreFilter) : rows;
+    let r = cadreFilter ? rows.filter(({ c }) => (isElimuJuu ? c.cheo : c.cadre_code) === cadreFilter) : rows;
     if (niSekondari) {
       if (subjectFilter === 'somo1' && mySubjects[0])
         r = r.filter(({ c }) => (c.subjects || []).includes(mySubjects[0]));
@@ -371,7 +381,7 @@ useEffect(() => {
         r = r.filter(({ c }) => (c.subjects || []).includes(mySubjects[1]));
     }
     return r;
-  }, [rows, cadreFilter, niSekondari, subjectFilter, mySubjects]);
+  }, [rows, cadreFilter, niSekondari, subjectFilter, mySubjects, isElimuJuu]);
 
   // Reset to page 1 whenever filters change
   useEffect(() => { setCurrentPage(1); }, [filteredRows]);
@@ -429,9 +439,14 @@ useEffect(() => {
   const malipoHali = (user as any)?.is_verified ? 'amelipa' : 'haujalipa';
   const idaraYangu = isHealth && !isWizara
     ? 'Afya — TAMISEMI'
-    : user?.category === 'education'
-      ? `Elimu — ${getIdara(user as any)}`
-      : (getIdara(user as any) || '—');
+    : isElimuJuu
+      ? `Elimu ya Juu — ${getIdara(user as any)}`
+      : user?.category === 'education'
+        ? `Elimu — ${getIdara(user as any)}`
+        : (getIdara(user as any) || '—');
+  const myFani = profile?.fani || (user as any)?.fani || '';
+  const myCheo = profile?.cheo || (user as any)?.cheo || '';
+  const myGrade = profile?.salary_grade || (user as any)?.salary_grade || '';
   const kadaYangu = fmtKada((user as any)?.cadre_display, user?.cadre_code);
 
   const subLabel2 = isWizara ? 'Hospitali wanakotoka' : isElimuJuu ? (user?.category === 'veta' ? 'Chuo cha VETA wanakotoka' : 'Chuo wanakotoka') : 'Wilaya wanakotoka';
@@ -475,7 +490,9 @@ useEffect(() => {
       <p className={s.greetRole}>
         {user?.category === 'education'
           ? niLabTech ? 'Lab Technician — Shule' : `Mwalimu — ${getIdara(user as any)}`
-          : kadaYangu}
+          : isElimuJuu
+            ? (myCheo ? [myCheo, myGrade].filter(Boolean).join(' · ') : kadaYangu)
+            : kadaYangu}
       </p>
 
       {/* Summary strip */}
@@ -486,10 +503,10 @@ useEffect(() => {
               <td>Idara</td>
               <td>{idaraYangu}</td>
             </tr>
-            {isElimuJuu && (user as any)?.fani && (
+            {isElimuJuu && myFani && (
               <tr>
                 <td>Fani</td>
-                <td>{(user as any).fani}</td>
+                <td>{myFani}</td>
               </tr>
             )}
             {user?.category === 'education' && mySubjects.length > 0 && (
@@ -668,7 +685,9 @@ useEffect(() => {
                     ) : (
                       <>
                         <span className={s.matchSubBlue}>{getIdara(c)}</span>
-                        {(c.cadre_display || c.cadre_code) ? <span style={{ color: '#4a5568' }}>{` • ${fmtKada(c.cadre_display, c.cadre_code)}`}</span> : ''}
+                        {['tcu', 'nactvet', 'veta'].includes(c.category || '')
+                          ? (c.cheo || c.salary_grade) && <span style={{ color: '#4a5568' }}>{` • ${fmtCheo(c)}`}</span>
+                          : (c.cadre_display || c.cadre_code) ? <span style={{ color: '#4a5568' }}>{` • ${fmtKada(c.cadre_display, c.cadre_code)}`}</span> : ''}
                       </>
                     )}
                   </div>

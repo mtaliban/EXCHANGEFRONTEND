@@ -43,26 +43,27 @@ function getIdara(p: Profile): string {
     if (/pekee/i.test(kd)) return 'Elimu — Shule ya Pekee';
     return 'Elimu';
   }
-  if (cat === 'tcu') return 'TCU';
-  if (cat === 'nactvet') return 'NACTVET';
-  if (cat === 'veta') return 'VETA';
+  if (cat === 'tcu') return 'Elimu ya Juu — TCU';
+  if (cat === 'nactvet') return 'Elimu ya Juu — NACTVET';
+  if (cat === 'veta') return 'Elimu ya Juu — VETA';
   if (/kilimo|agric|livestock|mifugo|uvuvi/i.test(cat)) return 'Kilimo';
   if (/umma|utawala|public_service/i.test(cat)) return 'Watumishi wa Umma';
   return cat || '—';
 }
 
-function fmtStation(st: any, isWizara: boolean): { mkoa: string; kituo: string } {
+function fmtStation(st: any, isWizara: boolean, isElimuJuu = false, institutionName = ''): { mkoa: string; kituo: string } {
   if (!st) return { mkoa: '—', kituo: '—' };
   const mkoa = st.region_name || '—';
-  const kituo = isWizara
-    ? st.facility_name || '—'
+  const kituo = isWizara || isElimuJuu
+    ? st.facility_name || (isElimuJuu ? institutionName : '') || '—'
     : st.district_name || '—';
   return { mkoa, kituo };
 }
 
-function fmtLengo(d: any, isWizara: boolean): string {
+function fmtLengo(d: any, isWizara: boolean, isElimuJuu = false): string {
   if (!d) return '—';
   if (isWizara) return [d.region_name, d.facility_name].filter(Boolean).join(' — ');
+  if (isElimuJuu) return [d.region_name, d.facility_name || d.institution_name].filter(Boolean).join(' — ');
   return [d.region_name, d.district_name || (d.district_id ? '' : 'Wilaya yoyote')].filter(Boolean).join(' — ');
 }
 
@@ -109,8 +110,9 @@ export default function WasifuContent() {
   if (!profile) return null;
 
   const isWizara = profile.category === 'health' && profile.employment_sector === 'wizara_afya';
-  const kitauLabel = isWizara ? 'Hospitali' : 'Wilaya';
-  const station = fmtStation(profile.current_station, isWizara);
+  const isElimuJuu = ['tcu', 'nactvet', 'veta'].includes(profile.category || '');
+  const kitauLabel = isWizara ? 'Hospitali' : isElimuJuu ? 'Chuo' : 'Wilaya';
+  const station = fmtStation(profile.current_station, isWizara, isElimuJuu, profile.institution_name || '');
   const dests: any[] = profile.desired_destinations || [];
   const hasMatch = profile.has_match === 'amepata';
   const hasPaid = !!profile.is_verified;
@@ -134,7 +136,10 @@ export default function WasifuContent() {
               <tr><td>WhatsApp</td><td>{fmtPhone(profile.phone_alt || profile.phone_whatsapp)}</td></tr>
             )}
             <tr><td>Idara</td><td>{getIdara(profile)}</td></tr>
-            {profile.category !== 'education' && (profile.cadre_display || profile.cadre_code) && (
+            {isElimuJuu && profile.fani && (
+              <tr><td>Fani</td><td>{profile.fani}</td></tr>
+            )}
+            {!isElimuJuu && profile.category !== 'education' && (profile.cadre_display || profile.cadre_code) && (
               <tr><td>Kada</td><td>{fmtKada(profile.cadre_display, profile.cadre_code)}</td></tr>
             )}
             {subjText && (
@@ -152,7 +157,11 @@ export default function WasifuContent() {
             {profile.education_level && (
               <tr><td>Elimu</td><td>{fmtEdu(profile.education_level)}</td></tr>
             )}
-            {profile.salary_grade && (
+            {isElimuJuu ? (
+              (profile.cheo || profile.salary_grade) && (
+                <tr><td id="ngazi">Cheo</td><td>{[profile.cheo, profile.salary_grade].filter(Boolean).join(' · ')}</td></tr>
+              )
+            ) : profile.salary_grade && (
               <tr><td id="ngazi">Ngazi</td><td>{profile.salary_grade}</td></tr>
             )}
             {profile.years_of_service && (
@@ -201,7 +210,7 @@ export default function WasifuContent() {
               dests.map((d, i) => (
                 <tr key={i}>
                   <td>Chaguo {i + 1}</td>
-                  <td>{fmtLengo(d, isWizara)}</td>
+                  <td>{fmtLengo(d, isWizara, isElimuJuu)}</td>
                 </tr>
               ))
             )}
