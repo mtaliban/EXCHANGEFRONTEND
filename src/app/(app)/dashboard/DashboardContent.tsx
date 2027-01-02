@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import {
-  getBoard, getMe, getRegions, logContact, bustGetCache,
+  getBoard, getMe, getRegions, getSubjects, logContact, bustGetCache,
   isDefaultName, type Region,
 } from '@/lib/api';
 import { getWizaraHospitalsByRegion } from '@/lib/wizara-hospitals';
@@ -146,6 +146,7 @@ export default function DashboardContent() {
   const [cadreFilter, setCadreFilter] = useState('');
   const [subjectFilter, setSubjectFilter] = useState<'' | 'somo1' | 'masomo2'>('');
   const [board, setBoard] = useState<any>(null);
+  const [subjectNames, setSubjectNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<PayModal | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -167,6 +168,15 @@ export default function DashboardContent() {
   useEffect(() => {
     getRegions(true).then(setRegions).catch(() => {});
   }, [dv]);
+
+  // Majina kamili ya masomo (code → jina) kwa waalimu wa sekondari
+  useEffect(() => {
+    if (user?.category !== 'education') return;
+    getSubjects('Secondary').then((list) => {
+      setSubjectNames(Object.fromEntries(list.map((x) => [x.code, x.name])));
+    }).catch(() => {});
+  }, [user?.category]);
+  const subjLabel = (code: string) => subjectNames[code] || code;
 
   // Sub-location options (hospitali, chuo, or wilaya) when mkoa selected
   useEffect(() => {
@@ -459,7 +469,7 @@ useEffect(() => {
             {user?.category === 'education' && mySubjects.length > 0 && (
               <tr>
                 <td>Masomo</td>
-                <td>{mySubjects.join(', ')}</td>
+                <td>{mySubjects.map((c) => subjectNames[c] ? `${subjectNames[c]} (${c})` : c).join(', ')}</td>
               </tr>
             )}
             {!isElimuJuu && user?.category !== 'education' && user?.cadre_code && (
@@ -608,6 +618,7 @@ useEffect(() => {
           const pctHigh = pct >= 90;
           const pctMed = pct >= 50 && pct < 90;
           const years = c.years_of_service ? String(c.years_of_service) : null;
+          const regAt = c.created_at || c.registered_at;
           const cdests = (c.desired_destinations || []) as any[];
           const myDest = cdests.find((d: any) => d.region_name === myRegionName)
             || cdests[0];
@@ -687,7 +698,7 @@ useEffect(() => {
                   <div className={s.lb2} style={{ marginBottom: 8 }}>MASOMO</div>
                   <div style={{ display: 'flex', gap: 8 }}>
                     {(c.subjects as string[]).map((sub: string) => (
-                      <div key={sub} className={mySubjects.includes(sub) ? s.subjectOn : s.subjectOff}>{sub}</div>
+                      <div key={sub} className={mySubjects.includes(sub) ? s.subjectOn : s.subjectOff}>{subjLabel(sub)}</div>
                     ))}
                   </div>
                 </div>
@@ -705,11 +716,11 @@ useEffect(() => {
                     ))}
                   </div>
                 </div>
-                {c.registered_at && (
+                {regAt && (
                   <div className={s.factBox}>
                     <div className={s.lb2} style={{ marginBottom: 4 }}>AMEJISAJILI</div>
-                    <span style={{ fontWeight: 600, fontSize: 13.5, color: '#1a202c', display: 'block' }}>{timeAgo(c.registered_at, 'sw')}</span>
-                    <span style={{ fontSize: 12, color: '#0d4a8b' }}>{fmtRegDate(c.registered_at)}</span>
+                    <span style={{ fontWeight: 600, fontSize: 13.5, color: '#1a202c', display: 'block' }}>{timeAgo(regAt, 'sw')}</span>
+                    <span style={{ fontSize: 12, color: '#0d4a8b' }}>{fmtRegDate(regAt)}</span>
                   </div>
                 )}
               </div>
