@@ -854,7 +854,7 @@ export default function HaririWasifu() {
                 allLabel="Chagua cheo"
                 options={[
                   ...(isTcu
-                    ? TCU_VYEO.map((v, i) => ({ value: v, label: `${v} · PUTS ${i + 1}` }))
+                    ? TCU_VYEO.map((v, i) => ({ value: v, label: v === cheo && salaryGrade ? `${v} · ${salaryGrade}` : `${v} · PUTS ${i + 1}` }))
                     : cadres.map((c) => ({ value: c.display_name, label: c.display_name }))),
                   { value: '__other__', label: 'Kingine (andika)' },
                 ]}
