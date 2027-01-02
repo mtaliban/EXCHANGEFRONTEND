@@ -81,8 +81,8 @@
 
 /* Inline field error */
 .fieldMsg {
-  margin: 5px 0 0;
-  font-size: 12px;
+  margin: 4px 0 0;
+  font-size: 12.5px;
   font-weight: 500;
   color: #e53e3e;
 }
@@ -114,7 +114,8 @@
   color: #fff;
 }
 
-.btnNormal:hover { background: #0a3566; border-color: #0a3566; }
+.btnNormal:hover:not(:disabled) { background: #0a3566; border-color: #0a3566; }
+.btn:disabled { cursor: default; }
 
 /* Disabled / loading state — grayed out */
 .btnLoading {
@@ -134,8 +135,8 @@
 }
 
 .forgotLink {
-  color: #1E40AF;
-  font-weight: 600;
+  color: #0d4a8b;
+  font-weight: 400;
   text-decoration: none;
 }
 
@@ -277,9 +278,9 @@
   margin: 0 auto 12px;
 }
 
-.ckRed    { border-color: #feb2b2; background: #fff5f5; }
-.ckBlue   { border-color: #90b4e8; background: #ebf4ff; }
-.ckOrange { border-color: #fbd38d; background: #fffaf0; }
+.ckRed    { border-color: #f5a3a3; }
+.ckBlue   { border-color: #90b4e8; }
+.ckOrange { border-color: #f6ad55; }
 
 .ckLetter {
   font-size: 32px;
@@ -313,7 +314,7 @@
   align-items: center;
   justify-content: center;
   height: 36px;
-  padding: 0 24px;
+  padding: 0 22px;
   border-radius: 4px;
   font: inherit;
   font-size: 14px;
@@ -322,6 +323,8 @@
   text-decoration: none;
   border: 1.5px solid #1E40AF;
 }
+
+.popBtnWide { padding: 0 30px; }
 
 .popBtnBlue {
   background: #1E40AF;

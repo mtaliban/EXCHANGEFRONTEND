@@ -19,6 +19,17 @@ function isValidPhone(v: string) {
   return /^(\+?255|0)\d{9}$/.test(v.replace(/[\s-]/g, ''));
 }
 
+/* ---------- Phone display format (mockup: "0715 222 104") ---------- */
+function formatPhone(v: string) {
+  const d = v.replace(/\D/g, '');
+  if (!d) return v;
+  if (d.startsWith('255') && d.length === 12) {
+    return `+255 ${d.slice(3, 6)} ${d.slice(6, 9)} ${d.slice(9)}`;
+  }
+  if (d.length === 10) return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+  return v;
+}
+
 export default function LoginContent() {
   const router = useRouter();
   const setAuth = useAuth((st) => st.setAuth);
@@ -177,7 +188,7 @@ export default function LoginContent() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                   stroke="#4a5568" strokeWidth="1.7" strokeLinecap="round"
                   strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>
+                  <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>
                 </svg>
               )}
               <input
@@ -216,7 +227,7 @@ export default function LoginContent() {
                 <div className={s.btnWrap}>
                   <button
                     type="submit"
-                    className={`${s.btn} ${loading || !phone.trim() ? s.btnLoading : s.btnNormal}`}
+                    className={`${s.btn} ${!loading && !phone.trim() ? s.btnLoading : s.btnNormal}`}
                     disabled={loading}
                   >
                     {loading ? 'Inaingia…' : 'Ingia'}
@@ -242,16 +253,16 @@ export default function LoginContent() {
             {modal.kind === 'invalid' && (
               <>
                 <div className={`${s.ck} ${s.ckRed}`}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
-                    stroke="#e53e3e" strokeWidth="2.5" strokeLinecap="round"
-                    aria-hidden="true">
-                    <path d="M18 6 6 18M6 6l12 12"/>
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none"
+                    stroke="#e53e3e" strokeWidth="2.6" strokeLinecap="round"
+                    strokeLinejoin="round" aria-hidden="true">
+                    <path d="M7 7l10 10M17 7L7 17"/>
                   </svg>
                 </div>
                 <div className={s.popTitle}>Namba si sahihi</div>
                 <div className={s.popBody}>Tafadhali andika namba sahihi ya simu yenye tarakimu 10.</div>
                 <div className={s.popBtns}>
-                  <button className={`${s.popBtn} ${s.popBtnBlue}`} onClick={closeModal}>Sawa</button>
+                  <button className={`${s.popBtn} ${s.popBtnBlue} ${s.popBtnWide}`} onClick={closeModal}>Sawa</button>
                 </div>
               </>
             )}
@@ -260,12 +271,12 @@ export default function LoginContent() {
             {modal.kind === 'notfound' && (
               <>
                 <div className={`${s.ck} ${s.ckBlue}`}>
-                  <span className={s.ckLetter} style={{ color: '#0d4a8b' }}>i</span>
+                  <span className={s.ckLetter} style={{ color: '#3b6fc0' }}>i</span>
                 </div>
                 <div className={s.popTitle}>Akaunti haipo</div>
                 <div className={s.popBody}>
                   Hakuna akaunti iliyosajiliwa kwa namba{' '}
-                  <b>{modal.phone}</b>.
+                  {formatPhone(modal.phone ?? '')}.
                 </div>
                 <div className={s.popBtns}>
                   <button className={`${s.popBtn} ${s.popBtnOut}`} onClick={closeModal}>Ghairi</button>
