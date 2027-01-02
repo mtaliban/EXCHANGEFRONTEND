@@ -37,12 +37,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 /** Dropdown ya Hariri Wasifu — bottom sheet kama mockup 16 (Funga, Tafuta, jedwali Na./chaguo/Chagua) */
 function SheetSelect({
-  title, colLabel, countLabel, icon, value, allLabel, options, onChange, disabled, disabledText, clearLabel,
+  title, colLabel, countLabel, value, allLabel, options, onChange, disabled, disabledText, clearLabel,
 }: {
   title: string;
   colLabel: string;
   countLabel: string;
-  icon: string;
+  icon?: string;
   value: string | null;
   allLabel: string;
   options: Opt[];
@@ -72,9 +72,7 @@ function SheetSelect({
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <span className={w.inpIc}><AppIcon name={icon} size={14} /></span>
-        <span>{disabled ? disabledText : current?.label ?? allLabel}</span>
-        <AppIcon name="down" size={15} sw={2} />
+        <span className={w.inpTxt}>{disabled ? disabledText : current?.label ?? allLabel}</span>
       </button>
       {open && (
         <div className={`${w.ov} ${w.ovBottom}`} onClick={() => setOpen(false)}>
@@ -130,12 +128,103 @@ function SheetSelect({
   );
 }
 
-const shortCadre = (name: string) => {
-  if (/Msingi/i.test(name)) return "Msingi";
-  if (/Sekondari/i.test(name)) return "Sekondari";
-  if (/Pekee/i.test(name)) return "Pekee";
-  return name.replace(/^Mwalimu wa /i, "");
-};
+/** Dropdown ya Masomo — bottom sheet ya mockup 16, chagua mengi */
+function SheetMulti({
+  title, colLabel, countLabel, value, allLabel, options, onChange, disabled, disabledText,
+}: {
+  title: string;
+  colLabel: string;
+  countLabel: string;
+  value: string[];
+  allLabel: string;
+  options: Opt[];
+  onChange: (v: string[]) => void;
+  disabled?: boolean;
+  disabledText?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const shown = useMemo(
+    () => options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())),
+    [options, q]
+  );
+  const selected = options.filter((o) => value.includes(o.value)).map((o) => o.label);
+  const toggle = (code: string) =>
+    onChange(value.includes(code) ? value.filter((x) => x !== code) : [...value, code]);
+  return (
+    <>
+      <button
+        type="button"
+        className={cx(w.inp, w.inpBtn)}
+        disabled={disabled}
+        onClick={() => { setQ(""); setOpen(true); }}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+      >
+        <span className={w.inpTxt}>{disabled ? disabledText : selected.length ? selected.join(", ") : allLabel}</span>
+      </button>
+      {open && (
+        <div className={`${w.ov} ${w.ovBottom}`} onClick={() => setOpen(false)}>
+          <div className={w.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+            <div className={w.sheetHead}>
+              <div>
+                <div className={w.sheetTitle}>{title}</div>
+                <div className={w.sheetSub}>{shown.length} {countLabel}</div>
+              </div>
+              <button type="button" className={`${w.btnGhost} ${w.btnSm}`} onClick={() => setOpen(false)}>Funga</button>
+            </div>
+            <label className={w.sheetSearch}>
+              <AppIcon name="search" size={14} sw={2} />
+              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tafuta" />
+            </label>
+            <div className={w.sheetList}>
+              <table className={w.sheetTable}>
+                <thead>
+                  <tr>
+                    <th style={{ width: 48 }}>Na.</th>
+                    <th>{colLabel}</th>
+                    <th style={{ width: 120 }} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.length === 0 ? (
+                    <tr><td colSpan={3} style={{ textAlign: 'center', color: '#718096' }}>Hakuna {countLabel}</td></tr>
+                  ) : shown.map((o, i) => {
+                    const on = value.includes(o.value);
+                    return (
+                      <tr key={o.value} className={cx(on && w.sel)}>
+                        <td className={w.num}>{i + 1}</td>
+                        <td>{o.label}</td>
+                        <td className={w.act}>
+                          <button
+                            type="button"
+                            className={cx(w.pick, on && w.pickOn)}
+                            onClick={() => toggle(o.value)}
+                          >
+                            {on ? "Chaguliwa" : "Chagua"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* Simu: 0754 602 005 (mockup 15) */
+function fmtPhoneInput(v: string | undefined): string {
+  if (!v) return "";
+  let d = v.replace(/\D/g, "");
+  if (d.startsWith("255") && d.length === 12) d = "0" + d.slice(3);
+  if (d.length === 10) return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+  return v;
+}
 
 type Goal = { region_id: number; region_name: string; district_id: number | null; district_name: string | null; institution_name?: string | null; facility_id?: string | null; facility_name?: string | null };
 
@@ -213,8 +302,8 @@ export default function HaririWasifu() {
       .then((p: any) => {
         setProfile(p);
         setJina(p.full_name || "");
-        setSimu(p.phone_primary || "");
-        setSimu2(p.phone_alt || "");
+        setSimu(fmtPhoneInput(p.phone_primary));
+        setSimu2(fmtPhoneInput(p.phone_alt || ""));
         setCadreCode(p.cadre_code || "");
         setMasomo(p.subjects || []);
         const st = p.current_station || {};
@@ -331,9 +420,9 @@ export default function HaririWasifu() {
   }, [isElimuJuu, category, gradeOpts, salaryGrade]);
 
   const eduList = useMemo(() => [
-    ...(!isElimuJuu ? [{ value: 'certificate', label: 'Cheti (Certificate)' }, { value: 'diploma', label: 'Stashahada (Diploma)' }] : []),
-    { value: 'degree', label: 'Shahada (Degree)' },
-    { value: 'masters', label: 'Uzamili (Masters)' },
+    ...(!isElimuJuu ? [{ value: 'certificate', label: 'Cheti' }, { value: 'diploma', label: 'Stashahada' }] : []),
+    { value: 'degree', label: 'Shahada' },
+    { value: 'masters', label: 'Uzamili' },
     { value: 'phd', label: 'Uzamivu (PhD)' },
   ], [isElimuJuu]);
   const eduLabel = eduList.find((o) => o.value === educationLevel)?.label || "";
@@ -345,10 +434,6 @@ export default function HaririWasifu() {
     if (known.length > 0 && !known.includes(cheo)) setCheoOther(true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cadres]);
-
-  function toggleSubject(code: string) {
-    setMasomo((m) => (m.includes(code) ? m.filter((x) => x !== code) : [...m, code]));
-  }
 
   function addGoal() {
     if (!gRegion) return;
@@ -439,8 +524,8 @@ export default function HaririWasifu() {
 
       await updateProfile({
         full_name: jina.trim(),
-        phone_primary: simu.trim() || undefined,
-        phone_alt: simu2.trim() || null,
+        phone_primary: simu.replace(/\s/g, "").trim() || undefined,
+        phone_alt: simu2.replace(/\s/g, "").trim() || null,
         cadre_code: cadreCode || undefined,
         subjects: showSubjects ? masomo : [],
         current_station: currentStation,
@@ -500,13 +585,11 @@ export default function HaririWasifu() {
 
           <p className={w.fieldLabel}>Namba ya Simu <span className={w.req}>*</span></p>
           <label className={w.inp}>
-            <AppIcon name="phone" size={14} />
             <input type="tel" inputMode="tel" value={simu} onChange={(e) => setSimu(e.target.value)} required />
           </label>
 
           <p className={w.fieldLabel}>Namba ya WhatsApp <em>(hiari)</em></p>
           <label className={w.inp}>
-            <AppIcon name="phone" size={14} />
             <input type="tel" inputMode="tel" value={simu2} onChange={(e) => setSimu2(e.target.value)} placeholder="07XX XXX XXX" />
           </label>
 
@@ -514,49 +597,16 @@ export default function HaririWasifu() {
           <div className={cx(w.inp, w.ds)}>{deptFull}</div>
           <p className={w.hint}>Idara haiwezi kubadilishwa.</p>
 
-          {!isElimuJuu && (
-            <>
-              <p className={w.fieldLabel}>Kada <span className={w.req}>*</span></p>
-              {cadres.length > 0 && cadres.length <= 3 ? (
-                <div className={w.seg}>
-                  {cadres.map((c) => (
-                    <button
-                      type="button"
-                      key={c.code}
-                      className={cx(cadreCode === c.code && w.segOn)}
-                      onClick={() => { setCadreCode(c.code); setMasomo([]); }}
-                    >
-                      {shortCadre(c.display_name)}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <SheetSelect
-                  icon="kit" title="Kada" colLabel="Kada" countLabel="kada"
-                  value={cadreCode || null}
-                  allLabel="Chagua kada"
-                  options={cadres.map((c) => ({ value: c.code, label: c.display_name }))}
-                  onChange={(v) => { setCadreCode(v || ""); setMasomo([]); }}
-                />
-              )}
-            </>
-          )}
-
           {showSubjects && subjects.length > 0 && (
             <>
               <p className={w.fieldLabel}>Masomo <span className={w.req}>*</span></p>
-              <div className={w.chips}>
-                {subjects.map((sub) => (
-                  <button
-                    type="button"
-                    key={sub.code}
-                    className={cx(w.chip, masomo.includes(sub.code) && w.chipOn)}
-                    onClick={() => toggleSubject(sub.code)}
-                  >
-                    {sub.name} ({sub.code})
-                  </button>
-                ))}
-              </div>
+              <SheetMulti
+                title="Masomo" colLabel="Somo" countLabel="masomo"
+                value={masomo}
+                allLabel="Chagua masomo"
+                options={subjects.map((sub) => ({ value: sub.code, label: `${sub.name} (${sub.code})` }))}
+                onChange={setMasomo}
+              />
             </>
           )}
         </Section>
