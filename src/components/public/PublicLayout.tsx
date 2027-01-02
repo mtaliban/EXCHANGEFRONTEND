@@ -71,9 +71,9 @@ export default function PublicLayout({ active, children }: { active: string; chi
             priority
           />
           <span className={s.banName}>Kubadilishana Portal</span>
-        </div>
-        <div className={s.banTag}>
-          {t.tagline1}<br />{t.tagline2}<br />{t.tagline3}
+          <div className={s.banTag}>
+            {t.tagline1}<br />{t.tagline2}<br />{t.tagline3}
+          </div>
         </div>
       </div>
 

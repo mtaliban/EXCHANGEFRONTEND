@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { login, login2FA } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import AdminCode from '@/components/admin/AdminCode';
+import PublicLayout from '@/components/public/PublicLayout';
 import s from './login.module.css';
 
 /* ---------- Modal types ---------- */
@@ -140,36 +141,49 @@ export default function LoginContent() {
   const closeModal = () => setModal(null);
 
   return (
-    <div className={s.shell}>
+    <PublicLayout active="/login">
+      <div className={s.wrap}>
+        <div className={s.card}>
 
-      {/* ── Top nav ── */}
-      <div className={s.topNav}>
-        <span className={s.navMenu} aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
-            stroke="#2d3748" strokeWidth="1.7" strokeLinecap="round"
-            strokeLinejoin="round">
-            <path d="M3 6h18M3 12h18M3 18h18"/>
-          </svg>
-        </span>
-      </div>
+          {/* ── LEFT SIDEBAR (desktop) ── */}
+          <aside className={s.sidebar}>
+            <div className={s.sideLogoWrap}>
+              <Image
+                src="/images/LOGOL.png"
+                alt="Kubadilishana Portal"
+                width={110}
+                height={110}
+                priority
+              />
+            </div>
+            <p className={s.sideTitle}>Kubadilishana Vituo</p>
+            <p className={s.sideSub}>Ingia kwenye akaunti yako</p>
+          </aside>
 
-      {/* ── Login card ── */}
-      <div className={s.cardArea}>
-        <div className={s.loginCard}>
+          {/* ── RIGHT CONTENT ── */}
+          <div className={s.content}>
 
-          {/* Logo + title */}
-          <div className={s.logoWrap}>
-            <Image
-              src="/images/LOGOL.png"
-              alt="Kubadilishana Portal"
-              width={150}
-              height={150}
-              priority
-              className={s.logoImg}
-            />
-          </div>
-          <div className={s.heroTitle}>Ingia</div>
-          <div className={s.heroSub}>Weka namba yako ya simu kuingia</div>
+            {/* Mobile page header */}
+            <div className={s.mobileHdr}>
+              <div className={s.logoWrap}>
+                <Image
+                  src="/images/LOGOL.png"
+                  alt="Kubadilishana Portal"
+                  width={96}
+                  height={96}
+                  priority
+                  className={s.logoImg}
+                />
+              </div>
+            </div>
+
+            {/* Step header */}
+            <div className={s.stepHdr}>
+              <div>
+                <h2 className={s.stepTitle}>Ingia</h2>
+                <p className={s.stepSub}>Weka namba yako ya simu kuingia</p>
+              </div>
+            </div>
 
           {/* Form */}
           <form
@@ -247,12 +261,8 @@ export default function LoginContent() {
               </>
             )}
           </form>
+          </div>
         </div>
-      </div>
-
-      {/* ── Footer ── */}
-      <div className={s.footer}>
-        Copyright &copy; 2026 Kubadilishana Portal.<br />Haki zote zimehifadhiwa.
       </div>
 
       {/* ── Bottom sheet loading overlay ── */}
@@ -347,6 +357,6 @@ export default function LoginContent() {
         </div>
       )}
 
-    </div>
+    </PublicLayout>
   );
 }
