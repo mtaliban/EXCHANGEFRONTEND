@@ -4,10 +4,14 @@ import { useEffect, useState } from 'react';
 import { myFeedback, submitFeedback, extractErrorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { getInitial } from '@/lib/initials';
+import { parseServerDate } from '@/lib/dates';
+import { useLive } from '@/lib/liveSocket';
+import { useUnreadStore } from '@/lib/unreadStore';
 import s from '../user.module.css';
 
 type FeedbackItem = {
-  feedback_id: string;
+  id?: string;
+  feedback_id?: string;
   message: string;
   created_at: string;
   status: string;
@@ -16,17 +20,18 @@ type FeedbackItem = {
 };
 
 function fmtDateTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString('sw-TZ', {
-      day: 'numeric', month: 'short', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    });
-  } catch { return iso; }
+  const d = parseServerDate(iso);
+  if (!d) return iso;
+  return d.toLocaleString('sw-TZ', {
+    day: 'numeric', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit',
+  });
 }
 
 export default function MaoniContent() {
   const { user } = useAuth();
   const initials = getInitial(user?.full_name);
+  const { subscribe } = useLive();
 
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
@@ -36,10 +41,9 @@ export default function MaoniContent() {
   const [loadingHist, setLoadingHist] = useState(true);
 
   function loadHistory() {
-    setLoadingHist(true);
     myFeedback()
       .then((data: any) => {
-        const list = data?.feedback ?? data?.results ?? data;
+        const list = data?.items ?? data?.feedback ?? data?.results ?? data;
         setHistory(Array.isArray(list) ? list : []);
       })
       .catch(() => {})
@@ -47,6 +51,16 @@ export default function MaoniContent() {
   }
 
   useEffect(() => { loadHistory(); }, []);
+  useEffect(() => { useUnreadStore.getState().clear('/maoni'); }, []);
+
+  // Jibu la admin linafika papo hapo (WebSocket)
+  useEffect(() => {
+    const un = subscribe('notification', (p: any) => {
+      if (p?.type === 'feedback.replied') loadHistory();
+    });
+    return () => un();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subscribe]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -73,25 +87,24 @@ export default function MaoniContent() {
 
       {/* Write feedback card */}
       <div className={s.card}>
-        <div className={s.secHdr}>Andika maoni yako</div>
-        <form onSubmit={handleSubmit} style={{ padding: '12px 14px' }}>
-          <p style={{ margin: '0 0 10px', fontSize: 13.5, color: '#4a5568', lineHeight: 1.5 }}>
+        <form onSubmit={handleSubmit} style={{ padding: 18 }}>
+          <p style={{ margin: 0, fontSize: 14, color: '#4a5568', lineHeight: 1.5 }}>
             Una wazo, ushauri au tatizo? Tuandikie, tutakujibu.
           </p>
 
           {err && (
-            <div style={{ background: '#fff5f5', border: '1px solid #feb2b2', borderRadius: 4, padding: '8px 12px', fontSize: 13, color: '#c53030', marginBottom: 12 }}>
+            <div style={{ background: '#fff5f5', border: '1px solid #feb2b2', borderRadius: 4, padding: '8px 12px', fontSize: 13, color: '#c53030', marginTop: 12 }}>
               {err}
             </div>
           )}
           {sent && (
-            <div style={{ background: '#f0fff4', border: '1px solid #9ae6b4', borderRadius: 4, padding: '8px 12px', fontSize: 13, color: '#2f855a', marginBottom: 12 }}>
+            <div style={{ background: '#f0fff4', border: '1px solid #9ae6b4', borderRadius: 4, padding: '8px 12px', fontSize: 13, color: '#2f855a', marginTop: 12 }}>
               Maoni yako yametumwa. Tutakujibu hivi karibuni.
             </div>
           )}
 
-          <label className={s.label}>Ujumbe wako <span className={s.req}>*</span></label>
-          <div className={`${s.inp} ${s.textarea}`}>
+          <label className={s.label} style={{ margin: '14px 0 6px' }}>Ujumbe wako <span className={s.req}>*</span></label>
+          <div className={`${s.inp} ${s.textarea}`} style={{ height: 110 }}>
             <textarea
               value={message}
               onChange={e => setMessage(e.target.value)}
@@ -100,67 +113,67 @@ export default function MaoniContent() {
             />
           </div>
 
-          <div style={{ marginTop: 14, display: 'flex', justifyContent: 'flex-end' }}>
-            <button
-              type="submit"
-              className={`${s.btn}${canSubmit ? ' ' + s.btnFill : ' ' + s.btnDis}`}
-              disabled={!canSubmit}
-            >
-              {sending ? <><span className={s.spin} /> Inatuma...</> : 'Tuma'}
-            </button>
-          </div>
+          <button
+            type="submit"
+            className={`${s.btn}${canSubmit ? ' ' + s.btnFill : ' ' + s.btnDis}`}
+            disabled={!canSubmit}
+            style={{ display: 'flex', width: '100%', marginTop: 14 }}
+          >
+            {sending ? <><span className={s.spin} /> Inatuma...</> : 'Tuma'}
+          </button>
         </form>
       </div>
 
       {/* Feedback history */}
-      <div className={s.card}>
-        <div className={s.secHdr}>Maoni yangu</div>
-        <div style={{ padding: '4px 0' }}>
-          {loadingHist ? (
-            <div className={s.loadRow}><span className={s.spin} /> Inapakia...</div>
-          ) : history.length === 0 ? (
-            <div className={s.empty}>
-              <p className={s.emptyTitle}>Bado hakuna maoni</p>
-              <p className={s.emptyBody}>Maoni utakayotuma yataonekana hapa.</p>
-            </div>
-          ) : (
-            <div style={{ padding: '4px 12px 12px' }}>
-              {history.map(item => (
-                <div key={item.feedback_id} className={s.threadItem}>
-                  {/* Thread header */}
-                  <div className={s.threadHdr}>
-                    <span>{fmtDateTime(item.created_at)}</span>
-                    {item.admin_reply
-                      ? <span className={s.stGreen}>Admin amejibu</span>
-                      : <span className={s.stRed} style={{ color: '#c05621', borderColor: '#f6ad55', background: '#fffaf0' }}>Inasubiri jibu</span>}
-                  </div>
+      <div className={s.card} style={{ padding: 18, marginTop: 16 }}>
+        <div style={{ fontWeight: 600, fontSize: 15, color: '#1a202c', marginBottom: 10 }}>Maoni yangu</div>
+        {loadingHist ? (
+          <div className={s.loadRow}><span className={s.spin} /> Inapakia...</div>
+        ) : history.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '28px 10px', color: '#718096' }}>
+            <div style={{ fontWeight: 600, color: '#4a5568' }}>Bado hakuna maoni</div>
+            <div style={{ fontSize: 13, marginTop: 4 }}>Maoni utakayotuma yataonekana hapa.</div>
+          </div>
+        ) : (
+          history.map(item => (
+            <div key={item.id || item.feedback_id} className={s.threadItem}>
+              {/* Thread header */}
+              <div className={s.threadHdr}>
+                <span>{fmtDateTime(item.created_at)}</span>
+                {item.admin_reply
+                  ? <span className={s.stGreen}>Admin amejibu</span>
+                  : <span className={s.stRed}>Inasubiri jibu</span>}
+              </div>
 
-                  {/* User message */}
-                  <div className={s.msgRow}>
-                    <div className={s.msgAv}>{initials}</div>
-                    <div className={s.msgContent}>
-                      <div className={s.msgLabel}>Wewe:</div>
-                      {item.message}
-                    </div>
-                  </div>
-
-                  {/* Admin reply */}
-                  {item.admin_reply && (
-                    <div className={`${s.msgRow} ${s.adminReply}`}>
-                      <div className={`${s.msgAv} ${s.msgAvAdmin}`}>A</div>
-                      <div className={s.msgContent}>
-                        <div className={s.msgLabel}>
-                          Admin{item.admin_replied_at ? ` · amejibu ${fmtDateTime(item.admin_replied_at)}` : ''}:
-                        </div>
-                        {item.admin_reply}
-                      </div>
-                    </div>
-                  )}
+              {/* User message */}
+              <div className={s.msgRow}>
+                <div className={s.msgAv}>{initials}</div>
+                <div className={s.msgContent}>
+                  <div className={s.msgLabel}>Wewe</div>
+                  <div>{item.message}</div>
                 </div>
-              ))}
+              </div>
+
+              {/* Admin reply */}
+              {item.admin_reply && (
+                <div className={`${s.msgRow} ${s.adminReply}`}>
+                  <div className={`${s.msgAv} ${s.msgAvAdmin}`}>A</div>
+                  <div className={s.msgContent}>
+                    <div className={s.msgLabel}>
+                      Admin
+                      {item.admin_replied_at && (
+                        <span style={{ fontSize: 12, color: '#718096', fontWeight: 400 }}>
+                          {' '}· amejibu {fmtDateTime(item.admin_replied_at)}
+                        </span>
+                      )}
+                    </div>
+                    <div>{item.admin_reply}</div>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          ))
+        )}
       </div>
 
     </div>

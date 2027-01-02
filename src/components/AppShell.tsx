@@ -270,7 +270,7 @@ const TITLES: Record<string, string> = {
   '/dashboard': 'Dashibodi',
   '/waliopata': 'Waliopata Mwenzi',
   '/changia': 'Changia',
-  '/maoni': 'Maoni na Malalamiko',
+  '/maoni': 'Maoni',
   '/wasifu': 'Wasifu',
   '/wasifu/hariri': 'Wasifu',
 };
