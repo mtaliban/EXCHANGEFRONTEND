@@ -37,10 +37,10 @@ function getIdara(p: Profile): string {
   if (cat === 'health') return p.employment_sector === 'wizara_afya' ? 'Wizara ya Afya' : 'Afya — TAMISEMI';
   if (cat === 'education') {
     const kd = (p.cadre_display || p.cadre_code || '').toLowerCase();
+    if (/lab/i.test(kd)) return 'Elimu — Lab Technician (Shule)';
     if (/msingi|primary/i.test(kd)) return 'Elimu — Shule ya Msingi';
     if (/sekondari|secondary/i.test(kd)) return 'Elimu — Shule ya Sekondari';
     if (/pekee/i.test(kd)) return 'Elimu — Shule ya Pekee';
-    if (/lab/i.test(kd)) return 'Elimu — Lab Technician';
     return 'Elimu';
   }
   if (cat === 'tcu') return 'TCU';

@@ -297,7 +297,8 @@ export default function HaririWasifu() {
 
   const cadreLabel = selectedCadre?.display_name || profile?.cadre_display || "";
   const deptDetail = category === "education"
-    ? (level === 'Secondary' || /sekondari/i.test(cadreLabel) ? "Shule ya Sekondari"
+    ? (cadreCode === 'LAB_TECH_SCHOOL' || /lab/i.test(cadreLabel) ? "Lab Technician (Shule)"
+      : level === 'Secondary' || /sekondari/i.test(cadreLabel) ? "Shule ya Sekondari"
       : level === 'Primary' || /msingi/i.test(cadreLabel) ? "Shule ya Msingi"
       : /pekee/i.test(cadreLabel) ? "Shule ya Pekee" : "")
     : "";

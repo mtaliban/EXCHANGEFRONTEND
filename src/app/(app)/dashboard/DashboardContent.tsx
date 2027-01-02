@@ -99,9 +99,9 @@ function getIdara(c: any): string {
   }
   if (cat === 'education') {
     const kd = (c.cadre_display || c.cadre_code || '').toLowerCase();
+    if (/lab/i.test(kd)) return 'Lab Technician (Shule)';
     if (/msingi|primary/i.test(kd)) return 'Shule ya Msingi';
     if (/sekondari|secondary/i.test(kd)) return 'Shule ya Sekondari';
-    if (/lab/i.test(kd)) return 'Lab Technician';
     return 'Elimu';
   }
   if (cat === 'tcu') return 'TCU';
@@ -110,6 +110,11 @@ function getIdara(c: any): string {
   if (/kilimo|agric|livestock|mifugo|uvuvi/i.test(cat)) return 'Kilimo';
   if (/umma|utawala|public_service/i.test(cat)) return 'Watumishi wa Umma';
   return cat || '—';
+}
+
+/* Kadi: Lab Technician bila "(Shule)" (kama mockup) */
+function idaraKadi(c: any): string {
+  return getIdara(c).replace(/ \(Shule\)$/, '');
 }
 
 /* "Clinical Officer (CO)" + code → "Clinical Officer · CO" (kama mockup) */
@@ -468,7 +473,7 @@ useEffect(() => {
       <h1 className={s.greetName}>{user?.full_name || '—'}</h1>
       <p className={s.greetRole}>
         {user?.category === 'education'
-          ? `Mwalimu — ${getIdara(user as any)}`
+          ? niLabTech ? 'Lab Technician — Shule' : `Mwalimu — ${getIdara(user as any)}`
           : kadaYangu}
       </p>
 
@@ -657,7 +662,7 @@ useEffect(() => {
                     {c.category === 'education' ? (
                       <>
                         <span className={s.matchSubBlue}>Elimu</span>
-                        <span style={{ color: '#4a5568' }}> • {getIdara(c)}</span>
+                        <span style={{ color: '#4a5568' }}> • {idaraKadi(c)}</span>
                       </>
                     ) : (
                       <>
@@ -757,7 +762,7 @@ useEffect(() => {
                     }
                   </tr>
                   <tr>
-                    <td><span className={s.miniLbl}>Idara</span><b>{getIdara(c)}</b></td>
+                    <td><span className={s.miniLbl}>Idara</span><b>{idaraKadi(c)}</b></td>
                     <td><span className={s.miniLbl}>Malipo</span>{c.has_paid ? <b style={{ color: '#2f855a' }}>Amelipa</b> : <b style={{ color: '#c53030' }}>Hajalipia</b>}</td>
                   </tr>
                 </tbody>
