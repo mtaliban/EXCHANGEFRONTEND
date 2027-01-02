@@ -25,10 +25,16 @@ function fmtPhone(v: string | undefined): string {
   return v;
 }
 
+function fmtKada(display?: string, code?: string): string {
+  const d = (display || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  if (d && code) return `${d} · ${code}`;
+  return d || code || '';
+}
+
 function getIdara(p: Profile): string {
   if (p.department_name) return p.department_name;
   const cat: string = p.category || '';
-  if (cat === 'health') return p.employment_sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI';
+  if (cat === 'health') return p.employment_sector === 'wizara_afya' ? 'Wizara ya Afya' : 'Afya — TAMISEMI';
   if (cat === 'education') {
     const kd = (p.cadre_display || p.cadre_code || '').toLowerCase();
     if (/msingi|primary/i.test(kd)) return 'Elimu — Shule ya Msingi';
@@ -128,6 +134,9 @@ export default function WasifuContent() {
               <tr><td>WhatsApp</td><td>{fmtPhone(profile.phone_alt || profile.phone_whatsapp)}</td></tr>
             )}
             <tr><td>Idara</td><td>{getIdara(profile)}</td></tr>
+            {profile.category !== 'education' && (profile.cadre_display || profile.cadre_code) && (
+              <tr><td>Kada</td><td>{fmtKada(profile.cadre_display, profile.cadre_code)}</td></tr>
+            )}
             {subjText && (
               <tr><td>Masomo</td><td>{subjText}</td></tr>
             )}

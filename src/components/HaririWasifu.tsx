@@ -26,6 +26,13 @@ import { getWizaraHospitalsByRegion } from "@/lib/wizara-hospitals";
 
 const ELIMU_JUU = ['tcu', 'nactvet', 'veta'];
 
+/* "Clinical Officer (CO)" + code → "Clinical Officer · CO" (kama mockup) */
+function fmtKada(display?: string, code?: string): string {
+  const d = (display || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  if (d && code) return `${d} · ${code}`;
+  return d || code || '';
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className={w.card}>
@@ -294,7 +301,9 @@ export default function HaririWasifu() {
       : level === 'Primary' || /msingi/i.test(cadreLabel) ? "Shule ya Msingi"
       : /pekee/i.test(cadreLabel) ? "Shule ya Pekee" : "")
     : "";
-  const deptFull = deptDetail ? `${dept} — ${deptDetail}` : dept;
+  const deptFull = category === 'health' && !isWizara
+    ? 'Afya — TAMISEMI'
+    : deptDetail ? `${dept} — ${deptDetail}` : dept;
 
   /* ── Pakia wasifu ── */
   useEffect(() => {
@@ -597,6 +606,18 @@ export default function HaririWasifu() {
           <div className={cx(w.inp, w.ds)}>{deptFull}</div>
           <p className={w.hint}>Idara haiwezi kubadilishwa.</p>
 
+          {category !== 'education' && (
+            <>
+              <p className={w.fieldLabel}>Kada <span className={w.req}>*</span></p>
+              <SheetSelect
+                icon="kit" title="Kada" colLabel="Kada" countLabel="kada"
+                value={cadreCode || null} allLabel="Chagua kada"
+                options={cadres.map((c) => ({ value: c.code, label: fmtKada(c.display_name, c.code) }))}
+                onChange={(v) => setCadreCode(v || '')}
+              />
+            </>
+          )}
+
           {showSubjects && subjects.length > 0 && (
             <>
               <p className={w.fieldLabel}>Masomo <span className={w.req}>*</span></p>
@@ -641,7 +662,7 @@ export default function HaririWasifu() {
               />
             </>
           )}
-          {!isElimuJuu && !isWizara && category !== 'education' && (
+          {!isElimuJuu && !isWizara && category !== 'education' && category !== 'health' && (
             <>
               <p className={w.fieldLabel}>Kituo / Shule</p>
               <SheetSelect
@@ -688,8 +709,8 @@ export default function HaririWasifu() {
                   <td className={w.num}>{i + 1}</td>
                   <td>
                     <b>{g.region_name}</b>
-                    {(g.district_name || g.facility_name) && (
-                      <small>{g.facility_name || g.district_name}</small>
+                    {(g.facility_name || g.district_name || (!isWizara && !isElimuJuu)) && (
+                      <small>{g.facility_name || g.district_name || 'Wilaya yoyote'}</small>
                     )}
                   </td>
                   <td className={w.act}>

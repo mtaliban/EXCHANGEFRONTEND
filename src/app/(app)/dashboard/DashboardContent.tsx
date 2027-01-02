@@ -113,18 +113,29 @@ function getIdara(c: any): string {
   return cat || '—';
 }
 
-function fmtStation(st: any, isWizara: boolean): string {
-  if (!st) return '—';
-  if (isWizara) return [st.region_name, st.facility_name].filter(Boolean).join(' — ') || st.region_name || '—';
-  return [st.region_name, st.district_name].filter(Boolean).join(', ') || st.region_name || '—';
+/* "Clinical Officer (CO)" + code → "Clinical Officer · CO" (kama mockup) */
+function fmtKada(display?: string, code?: string): string {
+  const d = (display || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  if (d && code) return `${d} · ${code}`;
+  return d || code || '';
 }
 
-function fmtDests(dests: any[], isWizara: boolean): string {
+/* Mkoa pekee bila wilaya → "Mkoa, Wilaya yoyote" (TAMISEMI n.k.) */
+function fmtMahali(d: any, isWizara: boolean, isElimuJuu = false): string {
+  if (!d || (!d.region_name && !d.facility_name && !d.institution_name)) return '—';
+  if (isWizara) return [d.region_name, d.facility_name].filter(Boolean).join(' — ') || '—';
+  if (isElimuJuu) return [d.region_name, d.institution_name || d.facility_name].filter(Boolean).join(' — ') || '—';
+  const wilaya = d.district_name || 'Wilaya yoyote';
+  return [d.region_name, wilaya].filter(Boolean).join(', ');
+}
+
+function fmtStation(st: any, isWizara: boolean, isElimuJuu = false): string {
+  return fmtMahali(st, isWizara, isElimuJuu);
+}
+
+function fmtDests(dests: any[], isWizara: boolean, isElimuJuu = false): string {
   if (!dests?.length) return '—';
-  return dests.slice(0, 2).map((d: any) => {
-    if (isWizara) return [d.region_name, d.facility_name].filter(Boolean).join(' — ');
-    return [d.region_name, d.district_name].filter(Boolean).join(', ');
-  }).join('; ') + (dests.length > 2 ? ` +${dests.length - 2}` : '');
+  return dests.slice(0, 2).map((d: any) => fmtMahali(d, isWizara, isElimuJuu)).join('; ') + (dests.length > 2 ? ` +${dests.length - 2}` : '');
 }
 
 type PayModal = { kind: 'changia'; name: string; userId: string; verb: string } | { kind: 'amepata' };
@@ -411,6 +422,12 @@ useEffect(() => {
     : myStation.district_name || myStation.region_name || '—';
   const myMkoa = myStation.region_name || '—';
   const malipoHali = (user as any)?.is_verified ? 'amelipa' : 'haujalipa';
+  const idaraYangu = isHealth && !isWizara
+    ? 'Afya — TAMISEMI'
+    : user?.category === 'education'
+      ? `Elimu — ${getIdara(user as any)}`
+      : (getIdara(user as any) || '—');
+  const kadaYangu = fmtKada((user as any)?.cadre_display, user?.cadre_code);
 
   const subLabel2 = isWizara ? 'Hospitali wanakotoka' : isElimuJuu ? (user?.category === 'veta' ? 'Chuo cha VETA wanakotoka' : 'Chuo wanakotoka') : 'Wilaya wanakotoka';
   const subAll2 = isWizara ? 'Hospitali zote' : isElimuJuu ? 'Chuo zote' : 'Wilaya zote';
@@ -453,7 +470,7 @@ useEffect(() => {
       <p className={s.greetRole}>
         {user?.category === 'education'
           ? `Mwalimu — ${getIdara(user as any)}`
-          : ((user as any)?.cadre_display || user?.cadre_code || '')}
+          : kadaYangu}
       </p>
 
       {/* Summary strip */}
@@ -462,7 +479,7 @@ useEffect(() => {
           <tbody>
             <tr>
               <td>Idara</td>
-              <td>{user?.category === 'education' ? `Elimu — ${getIdara(user as any)}` : (getIdara(user as any) || '—')}</td>
+              <td>{idaraYangu}</td>
             </tr>
             {isElimuJuu && (user as any)?.fani && (
               <tr>
@@ -476,10 +493,10 @@ useEffect(() => {
                 <td>{mySubjects.map((c) => subjectNames[c] ? `${subjectNames[c]} (${c})` : c).join(', ')}</td>
               </tr>
             )}
-            {!isElimuJuu && user?.category !== 'education' && user?.cadre_code && (
+            {!isElimuJuu && user?.category !== 'education' && (user?.cadre_code || (user as any)?.cadre_display) && (
               <tr>
                 <td>Kada</td>
-                <td>{(user as any)?.cadre_display || user?.cadre_code}</td>
+                <td>{kadaYangu}</td>
               </tr>
             )}
             <tr>
@@ -646,7 +663,7 @@ useEffect(() => {
                     ) : (
                       <>
                         <span className={s.matchSubBlue}>{getIdara(c)}</span>
-                        {c.cadre_display ? <span style={{ color: '#4a5568' }}>{` • ${c.cadre_display.replace(/\s*\([^)]*\)\s*$/, '')}${c.cadre_code ? ` · ${c.cadre_code}` : ''}`}</span> : ''}
+                        {(c.cadre_display || c.cadre_code) ? <span style={{ color: '#4a5568' }}>{` • ${fmtKada(c.cadre_display, c.cadre_code)}`}</span> : ''}
                       </>
                     )}
                   </div>
@@ -665,7 +682,7 @@ useEffect(() => {
                     <span className={`${s.flowDot} ${s.flowGrey}`} />
                     <div>
                       <span className={s.lb2}>KUTOKA</span>
-                      <span className={s.flowText}>{fmtStation(c.current_station, isWizara)}</span>
+                      <span className={s.flowText}>{fmtStation(c.current_station, isWizara, isElimuJuu)}</span>
                     </div>
                   </div>
                   <div style={{ borderLeft: '2px dotted #a0aec0', height: 18, margin: '2px 0 2px 5px' }} />
@@ -675,10 +692,8 @@ useEffect(() => {
                       <span className={s.lb2} style={{ color: '#0d4a8b' }}>ANATAKA</span>
                       <span className={s.flowText}>
                         {myDest
-                          ? isWizara
-                            ? [myDest.region_name, myDest.facility_name].filter(Boolean).join(' — ')
-                            : [myDest.region_name, myDest.district_name].filter(Boolean).join(', ')
-                          : fmtDests(cdests, isWizara)}
+                          ? fmtMahali(myDest, isWizara, isElimuJuu)
+                          : fmtDests(cdests, isWizara, isElimuJuu)}
                       </span>
                     </div>
                   </div>
