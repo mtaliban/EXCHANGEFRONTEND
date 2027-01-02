@@ -112,9 +112,8 @@ export default function WasifuContent() {
   return (
     <div className={w.wrap}>
 
-      {/* Header row */}
+      {/* Header row (mockup 14: title iko kwenye top bar, kushoto ni tupu) */}
       <div className={w.viewHead}>
-        <h1 className={w.viewTitle}>Wasifu</h1>
         <Link href="/wasifu/hariri" className={w.editBtn}>Hariri</Link>
       </div>
 

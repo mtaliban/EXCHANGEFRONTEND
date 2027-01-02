@@ -272,7 +272,7 @@ const TITLES: Record<string, string> = {
   '/changia': 'Changia',
   '/maoni': 'Maoni na Malalamiko',
   '/wasifu': 'Wasifu',
-  '/wasifu/hariri': 'Hariri Wasifu',
+  '/wasifu/hariri': 'Wasifu',
 };
 
 function MobileTopBar({ links, user, onLogout }: {

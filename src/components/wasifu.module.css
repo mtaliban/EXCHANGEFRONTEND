@@ -63,7 +63,8 @@
 .sheetSub { font-size: 12px; color: #718096; }
 .sheetSearch { display: flex; align-items: center; gap: 8px; height: 38px; border: 1px solid #cbd5e0; border-radius: 4px; padding: 0 12px; margin-bottom: 10px; flex: none; }
 .sheetSearch input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 13px; color: #1a202c; }
-.sheetList { overflow-y: auto; }
+.sheetList { overflow-y: auto; scrollbar-width: none; }
+.sheetList::-webkit-scrollbar { display: none; }
 .sheetTable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .sheetTable th { background: #f1f3f6; text-align: left; font-weight: 600; font-size: 12.5px; padding: 10px 12px; border: 1px solid #dfe3e8; position: sticky; top: 0; color: #2d3748; }
 .sheetTable td { padding: 10px 12px; border: 1px solid #dfe3e8; font-size: 13.5px; color: #1a202c; }
@@ -81,7 +82,7 @@
 .modalBtn { height: 36px; padding: 0 30px; }
 
 /* Wasifu — mtazamo (mockup 14) */
-.viewHead { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d9dde3; padding-bottom: 12px; margin-bottom: 18px; gap: 10px; }
+.viewHead { display: flex; justify-content: flex-end; align-items: center; border-bottom: 2px solid #d9dde3; padding-bottom: 12px; margin-bottom: 18px; gap: 10px; }
 .viewTitle { font-size: 22px; font-weight: 500; color: #2d3748; margin: 0; }
 .viewCard { background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.07); overflow: hidden; margin-bottom: 14px; }
 .viewCardHead { padding: 12px 16px; font-weight: 600; font-size: 14px; color: #2d3748; border-bottom: 1px solid #edf0f3; background: #fafbfc; }
