@@ -317,7 +317,7 @@ function MobileTopBar({ links, user, onLogout }: {
         </svg>
       </button>
 
-      <span className="text-[15px] font-bold text-[#1a202c] truncate min-w-0 ml-2">{title}</span>
+      <span className="text-[19px] font-bold text-[#1a202c] truncate min-w-0 ml-2">{title}</span>
       <div className="flex-1" />
 
       <LangToggle />
@@ -326,7 +326,7 @@ function MobileTopBar({ links, user, onLogout }: {
         onClick={() => toggle('account')}
         aria-label="Akaunti"
         aria-expanded={open === 'account'}
-        style={{ width: 36, height: 36, borderRadius: '50%', background: '#fff', border: '2px solid #0d4a8b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0d4a8b', fontWeight: 700, fontSize: 13, flexShrink: 0 }}
+        style={{ width: 38, height: 38, borderRadius: '50%', background: '#fff', border: '2px solid #0d4a8b', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#0d4a8b', fontWeight: 700, fontSize: 13, flexShrink: 0 }}
       >
         {initial}
       </button>

@@ -46,19 +46,15 @@ function useCount(pct: number) {
   return n;
 }
 
-/* SVG progress ring with animated count */
+/* Duara la alama — kama mockup: mduara wa rangi 3px + namba + INALINGANA */
 function MatchScoreRing({ pct, pctHigh, pctMed }: { pct: number; pctHigh: boolean; pctMed: boolean }) {
   const n = useCount(pct);
-  const size = 68, stroke = 4, r = (size - stroke) / 2 - 1, C = 2 * Math.PI * r, c = size / 2;
   const color = pctHigh ? '#0d4a8b' : pctMed ? '#90b4e8' : '#cbd5e0';
   return (
     <div className={s.scoreRing}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={c} cy={c} r={r} fill="none" stroke="#e2e8f0" strokeWidth={stroke} />
-        <circle cx={c} cy={c} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={`${(n / 100) * C} ${C}`} transform={`rotate(-90 ${c} ${c})`} />
-      </svg>
-      <span className={`${s.scoreNum}${pctMed ? ' ' + s.scoreNumMed : !pctHigh ? ' ' + s.scoreNumLow : ''}`}>{n}</span>
+      <div className={s.scoreCircle} style={{ borderColor: color }}>
+        <span className={s.scoreNum}>{n}</span>
+      </div>
       <span className={s.scoreLabel}>INALINGANA</span>
     </div>
   );
@@ -440,15 +436,19 @@ useEffect(() => {
       {/* Greeting */}
       <p className={s.greetSub}>Karibu,</p>
       <h1 className={s.greetName}>{user?.full_name || '—'}</h1>
-      <p className={s.greetRole}>{(user as any)?.cadre_display || user?.cadre_code || ''}</p>
+      <p className={s.greetRole}>
+        {user?.category === 'education'
+          ? `Mwalimu — ${getIdara(user as any)}`
+          : ((user as any)?.cadre_display || user?.cadre_code || '')}
+      </p>
 
       {/* Summary strip */}
-      <div className={`${s.oc} ${s.card}`} style={{ padding: 0, marginBottom: 14 }}>
-        <table className={s.kv}>
+      <div style={{ marginBottom: 14 }}>
+        <table className={s.sumTable}>
           <tbody>
             <tr>
               <td>Idara</td>
-              <td>{getIdara(user as any) || '—'}</td>
+              <td>{user?.category === 'education' ? `Elimu — ${getIdara(user as any)}` : (getIdara(user as any) || '—')}</td>
             </tr>
             {isElimuJuu && (user as any)?.fani && (
               <tr>
@@ -456,7 +456,13 @@ useEffect(() => {
                 <td>{(user as any).fani}</td>
               </tr>
             )}
-            {!isElimuJuu && user?.cadre_code && (
+            {user?.category === 'education' && mySubjects.length > 0 && (
+              <tr>
+                <td>Masomo</td>
+                <td>{mySubjects.join(', ')}</td>
+              </tr>
+            )}
+            {!isElimuJuu && user?.category !== 'education' && user?.cadre_code && (
               <tr>
                 <td>Kada</td>
                 <td>{(user as any)?.cadre_display || user?.cadre_code}</td>
@@ -483,11 +489,9 @@ useEffect(() => {
       </div>
 
       {/* Live counter */}
-      <div className={s.hdrRow} style={{ marginBottom: 8 }}>
+      <div className={s.hdrRow} style={{ marginBottom: 10, marginTop: 0 }}>
         <h2 className={s.hdrTitle}>Wanaotaka kuja kwako</h2>
-        <span style={{ fontSize: 12, color: '#4a5568', display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span className={s.liveDot} />LIVE
-        </span>
+        <span style={{ fontSize: 11, color: '#2f855a', fontWeight: 700, marginRight: 14 }}>● LIVE</span>
       </div>
 
       <div className={s.statBar} style={{ marginBottom: 14 }}>
@@ -508,53 +512,55 @@ useEffect(() => {
       {/* Filters */}
       <div style={{ marginBottom: 14 }}>
         {[0, 1].map((idx) => (
-          <div key={idx} style={{ marginTop: idx === 0 ? 0 : 10 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 600, color: '#718096', marginBottom: 5 }}>{filterLabels[idx]}</div>
+          <div key={idx} style={{ marginTop: idx === 0 ? 0 : 14 }}>
+            <div style={{ fontSize: 13, color: '#2d3748', marginBottom: 6 }}>{filterLabels[idx]}</div>
             <div
               role="button"
               tabIndex={filterDisabled[idx] ? -1 : 0}
               onClick={() => openSheet(idx)}
               style={{
-                minHeight: 42, border: '1px solid #B9C6E3', borderRadius: 4,
-                display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px',
-                fontSize: 14, cursor: filterDisabled[idx] ? 'default' : 'pointer',
-                background: filterDisabled[idx] ? '#F2F4F7' : '#fff',
+                height: 38, border: '1px solid #cbd5e0', borderRadius: 4,
+                display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px',
+                fontSize: 13, cursor: filterDisabled[idx] ? 'default' : 'pointer',
+                background: filterDisabled[idx] ? '#edf2f7' : '#fff',
                 color: filterDisabled[idx] ? '#a0aec0' : '#1a202c',
-                userSelect: 'none' as const, lineHeight: 1.35,
+                userSelect: 'none' as const,
               }}
             >
               <span style={{ flex: 1 }}>{filterDisplays[idx]}</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={filterDisabled[idx] ? '#a0aec0' : '#718096'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                <path d="m6 9 6 6 6-6"/>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={filterDisabled[idx] ? '#a0aec0' : '#4a5568'} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                <path d="M6 9l6 6 6-6"/>
               </svg>
             </div>
           </div>
         ))}
 
         {/* 3rd filter: hidden for primary/labtech; Masomo segmented (secondary) or Cheo dropdown */}
-        {!niMsingi && !niLabTech && <div style={{ marginTop: 10 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 600, color: '#718096', marginBottom: 5 }}>{filterLabels[2]}</div>
+        {!niMsingi && !niLabTech && <div style={{ marginTop: 14 }}>
+          <div style={{ fontSize: 13, color: '#2d3748', marginBottom: 6 }}>{filterLabels[2]}</div>
           {niSekondari ? (
-            <div style={{ display: 'flex', border: '1px solid #B9C6E3', borderRadius: 4, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', border: '1px solid #cbd5e0', borderRadius: 4, overflow: 'hidden' }}>
               {([
-                { val: '' as const, lbl: 'Yote' },
-                { val: 'somo1' as const, lbl: mySubjects[0] || 'Somo 1' },
-                { val: 'masomo2' as const, lbl: mySubjects[1] || 'Masomo 2' },
-              ] as { val: '' | 'somo1' | 'masomo2'; lbl: string }[]).map((tab, i) => (
+                { val: '' as const, lbl: 'Yote', sub: 'masomo yote' },
+                { val: 'somo1' as const, lbl: 'Somo 1', sub: 'linafanana' },
+                { val: 'masomo2' as const, lbl: 'Masomo 2', sub: 'yanafanana' },
+              ] as { val: '' | 'somo1' | 'masomo2'; lbl: string; sub: string }[]).map((tab, i) => (
                 <button
                   key={tab.val}
                   type="button"
                   onClick={() => setSubjectFilter(tab.val)}
                   style={{
-                    flex: 1, height: 42, border: 'none',
-                    borderLeft: i > 0 ? '1px solid #B9C6E3' : 'none',
-                    background: subjectFilter === tab.val ? '#0d4a8b' : '#fff',
-                    color: subjectFilter === tab.val ? '#fff' : '#1a202c',
-                    fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                    fontFamily: 'inherit', transition: 'background 0.15s',
+                    flex: 1, padding: '7px 10px', border: 'none',
+                    borderLeft: i > 0 ? '1px solid #cbd5e0' : 'none',
+                    background: '#fff',
+                    color: subjectFilter === tab.val ? '#0d4a8b' : '#2d3748',
+                    fontSize: 12.5, fontWeight: subjectFilter === tab.val ? 700 : 400, cursor: 'pointer',
+                    fontFamily: 'inherit', boxShadow: subjectFilter === tab.val ? 'inset 0 0 0 1.5px #0d4a8b' : 'none',
+                    lineHeight: 1.3,
                   }}
                 >
                   {tab.lbl}
+                  <small style={{ display: 'block', fontSize: 10.5, color: '#718096', fontWeight: 400 }}>{tab.sub}</small>
                 </button>
               ))}
             </div>
@@ -564,15 +570,15 @@ useEffect(() => {
               tabIndex={0}
               onClick={() => openSheet(2)}
               style={{
-                minHeight: 42, border: '1px solid #B9C6E3', borderRadius: 4,
-                display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px',
-                fontSize: 14, cursor: 'pointer', background: '#fff', color: '#1a202c',
-                userSelect: 'none' as const, lineHeight: 1.35,
+                height: 38, border: '1px solid #cbd5e0', borderRadius: 4,
+                display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px',
+                fontSize: 13, cursor: 'pointer', background: '#fff', color: '#1a202c',
+                userSelect: 'none' as const,
               }}
             >
               <span style={{ flex: 1 }}>{filterDisplays[2]}</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#718096" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                <path d="m6 9 6 6 6-6"/>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4a5568" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                <path d="M6 9l6 6 6-6"/>
               </svg>
             </div>
           )}
@@ -614,8 +620,17 @@ useEffect(() => {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className={s.matchName}>{c.full_name}</div>
                   <div className={s.matchSub}>
-                    <span className={s.matchSubBlue}>{getIdara(c)}</span>
-                    {c.cadre_display ? <span style={{ color: '#4a5568' }}>{` • ${c.cadre_display.replace(/\s*\([^)]*\)\s*$/, '')}${c.cadre_code ? ` · ${c.cadre_code}` : ''}`}</span> : ''}
+                    {c.category === 'education' ? (
+                      <>
+                        <span className={s.matchSubBlue}>Elimu</span>
+                        <span style={{ color: '#4a5568' }}> • {getIdara(c)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className={s.matchSubBlue}>{getIdara(c)}</span>
+                        {c.cadre_display ? <span style={{ color: '#4a5568' }}>{` • ${c.cadre_display.replace(/\s*\([^)]*\)\s*$/, '')}${c.cadre_code ? ` · ${c.cadre_code}` : ''}`}</span> : ''}
+                      </>
+                    )}
                   </div>
                 </div>
                 <div className={s.matchHdrRight}>
@@ -625,117 +640,114 @@ useEffect(() => {
                 </div>
               </div>
 
-              {/* Body: flow + score — ring is inside the flow box */}
-              <div className={s.matchBody}>
-                <div className={`${s.matchFlow}${pctHigh ? ' ' + s.matchFlowWaka : ''}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-                  {/* Left: KUTOKA/ANATAKA/ANAKUJA */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className={s.matchFlowRow}>
-                      <span className={`${s.flowDot} ${s.flowGrey}`} />
-                      <div>
-                        <span className={s.lb2}>KUTOKA</span>
-                        <span className={s.flowText}>{fmtStation(c.current_station, isWizara)}</span>
-                      </div>
+              {/* Safari: KUTOKA / ANATAKA / ANAKUJA + alama */}
+              <div className={`${s.matchFlow}${pctHigh ? ' ' + s.matchFlowWaka : ''}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className={s.matchFlowRow}>
+                    <span className={`${s.flowDot} ${s.flowGrey}`} />
+                    <div>
+                      <span className={s.lb2}>KUTOKA</span>
+                      <span className={s.flowText}>{fmtStation(c.current_station, isWizara)}</span>
                     </div>
-                    <div style={{ borderLeft: '1.5px dashed #dfe3e8', height: 10, marginLeft: 4 }} />
-
-                    <div className={s.matchFlowRow}>
-                      <span className={`${s.flowDot} ${s.flowBlue}`} />
-                      <div>
-                        <span className={s.lb2} style={{ color: '#0d4a8b' }}>ANATAKA</span>
-                        <span className={s.flowText}>
-                          {myDest
-                            ? isWizara
-                              ? [myDest.region_name, myDest.facility_name].filter(Boolean).join(' — ')
-                              : [myDest.region_name, myDest.district_name].filter(Boolean).join(', ')
-                            : fmtDests(cdests, isWizara)}
-                        </span>
-                      </div>
-                    </div>
-                    {myDest && (
-                      <>
-                        <div style={{ borderLeft: '1.5px dashed #dfe3e8', height: 10, marginLeft: 4 }} />
-                        <div className={s.matchFlowRow}>
-                          <span className={`${s.flowDot} ${s.flowGreen}`} />
-                          <div>
-                            <span className={s.lb2}>ANAKUJA</span>
-                            <span className={s.flowText}>{myDest.region_name || myRegionName}</span>
-                          </div>
-                        </div>
-                      </>
-                    )}
-                    {(c.subjects || []).length > 0 && (
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
-                        {(c.subjects as string[]).map((sub: string) => (
-                          <span key={sub} style={{ border: '1.5px solid #0d4a8b', borderRadius: 3, padding: '2px 8px', fontSize: 11.5, color: '#0d4a8b', fontWeight: 600, background: '#eef4fd' }}>
-                            {sub}
-                          </span>
-                        ))}
-                      </div>
-                    )}
                   </div>
-
-                  {/* Right: Score ring — ndani ya flow box, imefichwa wakati hakuna mechi */}
-                  {m !== null && <MatchScoreRing pct={pct} pctHigh={pctHigh} pctMed={pctMed} />}
+                  <div style={{ borderLeft: '2px dotted #a0aec0', height: 18, margin: '2px 0 2px 5px' }} />
+                  <div className={s.matchFlowRow}>
+                    <span className={`${s.flowDot} ${s.flowBlue}`} />
+                    <div>
+                      <span className={s.lb2} style={{ color: '#0d4a8b' }}>ANATAKA</span>
+                      <span className={s.flowText}>
+                        {myDest
+                          ? isWizara
+                            ? [myDest.region_name, myDest.facility_name].filter(Boolean).join(' — ')
+                            : [myDest.region_name, myDest.district_name].filter(Boolean).join(', ')
+                          : fmtDests(cdests, isWizara)}
+                      </span>
+                    </div>
+                  </div>
+                  {myDest && (
+                    <>
+                      <div style={{ borderLeft: '2px dotted #9ae6b4', height: 18, margin: '2px 0 2px 5px' }} />
+                      <div className={s.matchFlowRow}>
+                        <span className={`${s.flowDot} ${s.flowGreen}`} />
+                        <div>
+                          <span className={s.lb2} style={{ color: '#2f855a' }}>ANAKUJA</span>
+                          <span className={s.flowText}>{myDest.region_name || myRegionName}</span>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
+
+                {m !== null && <MatchScoreRing pct={pct} pctHigh={pctHigh} pctMed={pctMed} />}
               </div>
 
-              {/* Footer */}
-              <div className={s.matchFooter}>
-                {/* Meta */}
-                <div className={s.matchMeta}>
-                  <div>
-                    <span className={s.lb2}>MIAKA YA KAZI</span>
+              {/* Masomo */}
+              {(c.subjects || []).length > 0 && (
+                <div className={s.subjectBox}>
+                  <div className={s.lb2} style={{ marginBottom: 8 }}>MASOMO</div>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {(c.subjects as string[]).map((sub: string) => (
+                      <div key={sub} className={mySubjects.includes(sub) ? s.subjectOn : s.subjectOff}>{sub}</div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Miaka ya kazi + Amejisajili */}
+              <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+                <div className={s.factBox}>
+                  <div className={s.lb2} style={{ marginBottom: 6 }}>MIAKA YA KAZI</div>
+                  <div style={{ display: 'flex', gap: 5 }}>
                     {['1','2','3'].map(y => (
                       <span key={y} className={`${s.yearChip}${years === y ? ' ' + s.yearChipOn : ''}`}>
                         {YEARS_LABELS[y]}
                       </span>
                     ))}
                   </div>
-                  {c.registered_at && (
-                    <div>
-                      <span className={s.lb2}>AMEJISAJILI</span>
-                      <span style={{ fontWeight: 600, fontSize: 13.5, color: '#1a202c', display: 'block' }}>{timeAgo(c.registered_at, 'sw')}</span>
-                      <span style={{ fontSize: 12, color: '#0d4a8b' }}>{fmtRegDate(c.registered_at)}</span>
-                    </div>
-                  )}
                 </div>
+                {c.registered_at && (
+                  <div className={s.factBox}>
+                    <div className={s.lb2} style={{ marginBottom: 4 }}>AMEJISAJILI</div>
+                    <span style={{ fontWeight: 600, fontSize: 13.5, color: '#1a202c', display: 'block' }}>{timeAgo(c.registered_at, 'sw')}</span>
+                    <span style={{ fontSize: 12, color: '#0d4a8b' }}>{fmtRegDate(c.registered_at)}</span>
+                  </div>
+                )}
+              </div>
 
-                {/* Mini info table */}
-                <table className={s.miniTable}>
-                  <tbody>
-                    <tr>
-                      <td><span className={s.miniLbl}>Elimu</span><b>{fmtEdu(c.education_level)}</b></td>
-                      {['tcu','nactvet','veta'].includes(c.category || '')
-                        ? <td><span className={s.miniLbl}>Fani</span><b>{c.fani || '—'}</b></td>
-                        : <td><span className={s.miniLbl}>Ngazi</span><b>{c.salary_grade || '—'}</b></td>
-                      }
-                    </tr>
-                    <tr>
-                      <td><span className={s.miniLbl}>Idara</span><b>{getIdara(c)}</b></td>
-                      <td><span className={s.miniLbl}>Malipo</span>{c.has_paid ? <b style={{ color: '#2f855a' }}>Amelipa</b> : <b style={{ color: '#c53030' }}>Hajalipia</b>}</td>
-                    </tr>
-                  </tbody>
-                </table>
+              {/* Jedwali dogo */}
+              <table className={s.miniTable} style={{ marginTop: 10, marginBottom: 0 }}>
+                <tbody>
+                  <tr>
+                    <td><span className={s.miniLbl}>Elimu</span><b>{fmtEdu(c.education_level)}</b></td>
+                    {['tcu','nactvet','veta'].includes(c.category || '')
+                      ? <td><span className={s.miniLbl}>Fani</span><b>{c.fani || '—'}</b></td>
+                      : <td><span className={s.miniLbl}>Ngazi</span><b>{c.salary_grade || '—'}</b></td>
+                    }
+                  </tr>
+                  <tr>
+                    <td><span className={s.miniLbl}>Idara</span><b>{getIdara(c)}</b></td>
+                    <td><span className={s.miniLbl}>Malipo</span>{c.has_paid ? <b style={{ color: '#2f855a' }}>Amelipa</b> : <b style={{ color: '#c53030' }}>Hajalipia</b>}</td>
+                  </tr>
+                </tbody>
+              </table>
 
-                {/* Action buttons */}
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" className={s.btn} style={{ flex: 1, height: 34, fontSize: 13 }}
-                    onClick={() => handleContact(c, 'call')}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7A2 2 0 0 1 22 16.9z"/></svg>
-                    Piga
-                  </button>
-                  <button type="button" className={s.btn} style={{ flex: 1, height: 34, fontSize: 13 }}
-                    onClick={() => handleContact(c, 'sms')}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v12H8l-4 4z"/></svg>
-                    SMS
-                  </button>
-                  <button type="button" className={`${s.btn} ${s.btnWa}`} style={{ flex: 1, height: 34, fontSize: 13 }}
-                    onClick={() => handleContact(c, 'wa')}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 9.5c.5 2.5 2.5 4.5 5 5l1.2-1.2 2 .9-.5 1.6c-4 .3-8.3-4-8-8l1.6-.5.9 2z"/></svg>
-                    WhatsApp
-                  </button>
-                </div>
+              {/* Vidhibiti */}
+              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <button type="button" className={s.btn} style={{ flex: 1, height: 34, fontSize: 12, padding: '0 12px' }}
+                  onClick={() => handleContact(c, 'call')}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7A2 2 0 0 1 22 16.9z"/></svg>
+                  Piga
+                </button>
+                <button type="button" className={s.btn} style={{ flex: 1, height: 34, fontSize: 12, padding: '0 12px' }}
+                  onClick={() => handleContact(c, 'sms')}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v12H8l-4 4z"/></svg>
+                  SMS
+                </button>
+                <button type="button" className={s.btn} style={{ flex: 1, height: 34, fontSize: 12, padding: '0 12px', borderColor: '#2f855a', color: '#2f855a' }}
+                  onClick={() => handleContact(c, 'wa')}>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 9.5c.5 2.5 2.5 4.5 5 5l1.2-1.2 2 .9-.5 1.6c-4 .3-8.3-4-8-8l1.6-.5.9 2z"/></svg>
+                  WhatsApp
+                </button>
               </div>
             </MatchCardWrap>
           );
