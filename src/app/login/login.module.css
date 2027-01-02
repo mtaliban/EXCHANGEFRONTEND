@@ -1,4 +1,4 @@
-/* Login page — muundo sawa na Register (PublicLayout + kadi + sidebar) */
+/* Login page — PublicLayout (banner/nav/footer) + kadi moja iliyoshikamana katikati */
 
 /* ── Animations ── */
 @keyframes kvspin { to { transform: rotate(360deg); } }
@@ -17,52 +17,18 @@
   background: #fff;
   border-radius: 6px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
-  max-width: 1100px;
+  max-width: 480px;
   margin: 0 auto;
-  display: flex;
-  overflow: hidden;
+  padding: 26px 28px 24px;
 }
+@media (max-width: 767px) { .card { padding: 20px 16px; } }
 
-/* ── LEFT SIDEBAR (desktop only) ── */
-.sidebar {
-  width: 230px;
-  flex: none;
-  background: #fafbfc;
-  border-right: 1px solid #e2e8f0;
-  padding: 20px 12px;
-  display: none;
-}
-@media (min-width: 768px) { .sidebar { display: block; } }
+.logoWrap { display: flex; justify-content: center; margin-bottom: 12px; }
+.logoImg { width: 150px; height: 150px; border-radius: 50%; object-fit: contain; }
+@media (max-width: 767px) { .logoImg { width: 128px; height: 128px; } }
 
-.sideLogoWrap { text-align: center; margin-bottom: 12px; }
-.sideLogoWrap img { border-radius: 50%; }
-.sideTitle { font-size: 16px; font-weight: 700; color: #1a202c; text-align: center; margin: 0 0 2px; }
-.sideSub { font-size: 12px; color: #718096; text-align: center; margin: 0 0 14px; }
-
-/* ── RIGHT CONTENT ── */
-.content { flex: 1; padding: 22px 26px; min-width: 0; }
-@media (max-width: 767px) { .content { padding: 16px 14px; } }
-
-/* ── Mobile header ── */
-.mobileHdr { display: block; text-align: center; margin-bottom: 10px; }
-@media (min-width: 768px) { .mobileHdr { display: none; } }
-.logoWrap { display: flex; justify-content: center; margin-bottom: 10px; }
-.logoImg { width: 96px; height: 96px; border-radius: 50%; object-fit: contain; }
-.mobileTitleH1 { font-size: 22px; font-weight: 700; color: #0F1F4D; margin: 0; }
-.mobileTitleSub { font-size: 14px; color: #55617F; margin: 4px 0 0; }
-
-/* ── Step header ── */
-.stepHdr {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  border-bottom: 2px solid #e2e8f0;
-  padding-bottom: 10px;
-  margin-bottom: 16px;
-}
-.stepTitle { font-size: 19px; font-weight: 600; color: #1a202c; margin: 0; }
-@media (max-width: 767px) { .stepTitle { font-size: 15px; } }
-.stepSub { font-size: 13px; color: #718096; margin: 4px 0 0; }
+.title { font-size: 24px; font-weight: 700; color: #1a202c; text-align: center; margin: 0; }
+.sub { font-size: 14px; color: #55617F; text-align: center; margin: 6px 0 20px; }
 
 /* ── Input area ── */
 .inputArea { width: 100%; }
@@ -133,6 +99,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   width: 100%;
   height: 44px;
   border-radius: 4px;
@@ -141,6 +108,16 @@
   font-weight: 700;
   cursor: pointer;
   transition: opacity 0.15s;
+}
+
+/* Spinner ndani ya kitufe cha Ingia */
+.spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: kvspin 0.8s linear infinite;
 }
 
 /* Normal state — filled blue */

@@ -107,11 +107,6 @@ export default function LoginContent() {
     }
   }
 
-  function ghairi() {
-    cancelledRef.current = true;
-    setLoading(false);
-  }
-
   /* ---------- Admin 2FA ---------- */
   async function thibitishaCode(code: string): Promise<boolean> {
     try {
@@ -145,45 +140,19 @@ export default function LoginContent() {
       <div className={s.wrap}>
         <div className={s.card}>
 
-          {/* ── LEFT SIDEBAR (desktop) ── */}
-          <aside className={s.sidebar}>
-            <div className={s.sideLogoWrap}>
-              <Image
-                src="/images/LOGOL.png"
-                alt="Kubadilishana Portal"
-                width={110}
-                height={110}
-                priority
-              />
-            </div>
-            <p className={s.sideTitle}>Kubadilishana Vituo</p>
-            <p className={s.sideSub}>Ingia kwenye akaunti yako</p>
-          </aside>
-
-          {/* ── RIGHT CONTENT ── */}
-          <div className={s.content}>
-
-            {/* Mobile page header */}
-            <div className={s.mobileHdr}>
-              <div className={s.logoWrap}>
-                <Image
-                  src="/images/LOGOL.png"
-                  alt="Kubadilishana Portal"
-                  width={96}
-                  height={96}
-                  priority
-                  className={s.logoImg}
-                />
-              </div>
-            </div>
-
-            {/* Step header */}
-            <div className={s.stepHdr}>
-              <div>
-                <h2 className={s.stepTitle}>Ingia</h2>
-                <p className={s.stepSub}>Weka namba yako ya simu kuingia</p>
-              </div>
-            </div>
+          {/* Logo + title (centered — same as mockup) */}
+          <div className={s.logoWrap}>
+            <Image
+              src="/images/LOGOL.png"
+              alt="Kubadilishana Portal"
+              width={150}
+              height={150}
+              priority
+              className={s.logoImg}
+            />
+          </div>
+          <h2 className={s.title}>Ingia</h2>
+          <p className={s.sub}>Weka namba yako ya simu kuingia</p>
 
           {/* Form */}
           <form
@@ -250,7 +219,12 @@ export default function LoginContent() {
                     className={`${s.btn} ${loading || !phone.trim() ? s.btnLoading : s.btnNormal}`}
                     disabled={loading}
                   >
-                    {loading ? 'Inaingia...' : 'Ingia'}
+                    {loading ? (
+                      <>
+                        <span className={s.spin} aria-hidden="true" />
+                        Inaingia...
+                      </>
+                    ) : 'Ingia'}
                   </button>
                 </div>
 
@@ -261,42 +235,8 @@ export default function LoginContent() {
               </>
             )}
           </form>
-          </div>
         </div>
       </div>
-
-      {/* ── Bottom sheet loading overlay ── */}
-      {loading && (
-        <>
-          <div className={s.overlay} />
-          <div className={s.sheet}>
-            <div className={s.sheetHandle} />
-            <div className={s.sheetRow}>
-              <div className={s.sheetLogo}>
-                <Image
-                  src="/images/LOGOL.png"
-                  alt="Kubadilishana Portal"
-                  width={56}
-                  height={56}
-                />
-              </div>
-              <div className={s.sheetInfo}>
-                <div className={s.sheetTitle}>Inaingia&hellip;</div>
-                <div className={s.sheetPhone}>{phone.trim()}</div>
-              </div>
-              <div className={s.sheetSpinner} aria-hidden="true" />
-            </div>
-            <div className={s.progressBar}>
-              <div className={s.progressInner} />
-            </div>
-            <div className={s.sheetCancel} role="button" tabIndex={0}
-              onClick={ghairi}
-              onKeyDown={(e) => e.key === 'Enter' && ghairi()}>
-              Ghairi
-            </div>
-          </div>
-        </>
-      )}
 
       {/* ── Error modals ── */}
       {modal && (
