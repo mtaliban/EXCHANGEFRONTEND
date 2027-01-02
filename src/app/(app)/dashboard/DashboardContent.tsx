@@ -244,9 +244,14 @@ useEffect(() => {
   const niUmma = ['watumishi_wa_umma','utawala','public_service'].includes(user?.category || '');
   const niKilimo = /kilimo|agric|livestock|mifugo/i.test(user?.category || '');
   const niElimuJuu = ['tcu','nactvet','veta'].includes(user?.category || '');
-  const niSekondari = user?.category === 'education' && mySubjects.length > 0;
-  const niLabTech = user?.category === 'education' && (user as any)?.cadre_code === 'LAB_TECH_SCHOOL';
-  const niMsingi = user?.category === 'education' && mySubjects.length === 0 && !niLabTech;
+  // Ngazi hutokana na kada (cadre_code), sio masomo — mwalimu wa Sekondari asiye na masomo (wasifu hujakamilika) si Msingi.
+  const myCadreCode = ((user as any)?.cadre_code || '').toUpperCase();
+  const myCadreText = `${myCadreCode} ${(user as any)?.cadre_display || ''}`;
+  const niLabTech = user?.category === 'education' && myCadreCode === 'LAB_TECH_SCHOOL';
+  const niSekondariKada = myCadreCode === 'TEACHER_SECONDARY' || /sekondari|secondary/i.test(myCadreText);
+  const niMsingiKada = myCadreCode === 'TEACHER_PRIMARY' || myCadreCode === 'TEACHER_SPECIAL' || /msingi|primary/i.test(myCadreText);
+  const niSekondari = user?.category === 'education' && !niLabTech && (niSekondariKada || (!niMsingiKada && mySubjects.length > 0));
+  const niMsingi = user?.category === 'education' && !niLabTech && !niSekondari;
 
   const rows = useMemo(() => {
     const list = [...((board?.candidates as any[]) || [])];
@@ -691,7 +696,7 @@ useEffect(() => {
                   )}
                 </div>
 
-                {m !== null && <MatchScoreRing pct={pct} pctHigh={pctHigh} pctMed={pctMed} />}
+                {m !== null && m.pct !== null && <MatchScoreRing pct={pct} pctHigh={pctHigh} pctMed={pctMed} />}
               </div>
 
               {/* Masomo */}

@@ -359,8 +359,8 @@ export function mechiLabTech(me: Mimi, t: Mtu, goal: Mahali, dest: Mahali): Mato
 /** Ngazi kutoka kada: "Mwalimu wa Elimu ya Sekondari" => sekondari */
 export function ngaziYa(kada?: string, masomo?: string[]): "msingi" | "sekondari" | "lab" {
   const k = norm(kada);
-  if (k.startsWith("lab ")) return "lab";
-  if (k.includes("sekondari")) return "sekondari";
-  if (k.includes("msingi")) return "msingi";
+  if (k.startsWith("lab ") || k.startsWith("lab_")) return "lab";
+  if (k.includes("sekondari") || k.includes("secondary")) return "sekondari";
+  if (k.includes("msingi") || k.includes("primary")) return "msingi";
   return "msingi";
 }
