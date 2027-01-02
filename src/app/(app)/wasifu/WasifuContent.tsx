@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { getMyProfile } from '@/lib/api';
-import s from '../user.module.css';
+import { getMyProfile, getCadres, getSubjects } from '@/lib/api';
+import w from '@/components/wasifu.module.css';
 
 type Profile = Record<string, any>;
 
@@ -16,15 +16,25 @@ function fmtEdu(level: string | undefined): string {
   return EDU_LABELS[level.toLowerCase()] || level;
 }
 
+/* Simu: 0712 600 500 (mockup) */
+function fmtPhone(v: string | undefined): string {
+  if (!v) return '—';
+  let d = v.replace(/\D/g, '');
+  if (d.startsWith('255') && d.length === 12) d = '0' + d.slice(3);
+  if (d.length === 10) return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+  return v;
+}
+
 function getIdara(p: Profile): string {
   if (p.department_name) return p.department_name;
   const cat: string = p.category || '';
   if (cat === 'health') return p.employment_sector === 'wizara_afya' ? 'Wizara ya Afya' : 'TAMISEMI';
   if (cat === 'education') {
     const kd = (p.cadre_display || p.cadre_code || '').toLowerCase();
-    if (/msingi|primary/i.test(kd)) return 'Shule ya Msingi';
-    if (/sekondari|secondary/i.test(kd)) return 'Shule ya Sekondari';
-    if (/lab/i.test(kd)) return 'Lab Technician';
+    if (/msingi|primary/i.test(kd)) return 'Elimu — Shule ya Msingi';
+    if (/sekondari|secondary/i.test(kd)) return 'Elimu — Shule ya Sekondari';
+    if (/pekee/i.test(kd)) return 'Elimu — Shule ya Pekee';
+    if (/lab/i.test(kd)) return 'Elimu — Lab Technician';
     return 'Elimu';
   }
   if (cat === 'tcu') return 'TCU';
@@ -52,30 +62,47 @@ function fmtLengo(d: any, isWizara: boolean): string {
 
 export default function WasifuContent() {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [subjText, setSubjText] = useState('');
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     getMyProfile(true)
-      .then(p => setProfile(p))
+      .then(async (p) => {
+        setProfile(p);
+        const codes: string[] = Array.isArray(p.subjects) ? p.subjects : [];
+        if (codes.length === 0) return;
+        if (p.category !== 'education') { setSubjText(codes.join(', ')); return; }
+        try {
+          const cadres = await getCadres('education');
+          const c = cadres.find((x) => x.code === p.cadre_code);
+          const subs = c?.level ? await getSubjects(c.level as 'Primary' | 'Secondary') : [];
+          const map = new Map(subs.map((x) => [x.code, x.name]));
+          setSubjText(codes.map((cd) => {
+            const n = map.get(cd);
+            return n ? `${n} (${cd})` : cd;
+          }).join(', '));
+        } catch {
+          setSubjText(codes.join(', '));
+        }
+      })
       .catch(() => setErr('Imeshindikana kupata wasifu wako. Jaribu tena.'))
       .finally(() => setLoading(false));
   }, []);
 
   if (loading) return (
-    <div className={s.wrap}>
-      <div className={s.loadRow}><span className={s.spin} /> Inapakia wasifu...</div>
+    <div className={w.wrap}>
+      <div className={w.loading}>Inapakia wasifu...</div>
     </div>
   );
   if (err) return (
-    <div className={s.wrap}>
+    <div className={w.wrap}>
       <div style={{ background: '#fff5f5', border: '1px solid #feb2b2', borderRadius: 4, padding: '12px 14px', fontSize: 13.5, color: '#c53030' }}>{err}</div>
     </div>
   );
   if (!profile) return null;
 
   const isWizara = profile.category === 'health' && profile.employment_sector === 'wizara_afya';
-  const isHealth = profile.category === 'health';
   const kitauLabel = isWizara ? 'Hospitali' : 'Wilaya';
   const station = fmtStation(profile.current_station, isWizara);
   const dests: any[] = profile.desired_destinations || [];
@@ -83,36 +110,36 @@ export default function WasifuContent() {
   const hasPaid = !!profile.is_verified;
 
   return (
-    <div className={s.wrap}>
+    <div className={w.wrap}>
 
       {/* Header row */}
-      <div className={s.hdrRow}>
-        <h1 className={s.pageTitle}>Wasifu Wangu</h1>
-        <Link href="/wasifu/hariri" className={`${s.btn} ${s.btnSm}`}>Hariri</Link>
+      <div className={w.viewHead}>
+        <h1 className={w.viewTitle}>Wasifu</h1>
+        <Link href="/wasifu/hariri" className={w.editBtn}>Hariri</Link>
       </div>
 
       {/* Section A: Utambulisho */}
-      <div className={s.card} id="utambulisho">
-        <div className={s.secHdr}>A. Utambulisho</div>
-        <table className={s.kv}>
+      <div className={w.viewCard} id="utambulisho">
+        <div className={w.viewCardHead}>A. Utambulisho</div>
+        <table className={w.kv}>
           <tbody>
             <tr><td>Jina</td><td>{profile.full_name || '—'}</td></tr>
-            <tr><td>Simu</td><td>{profile.phone_primary || '—'}</td></tr>
+            <tr><td>Simu</td><td>{fmtPhone(profile.phone_primary)}</td></tr>
             {(profile.phone_alt || profile.phone_whatsapp) && (
-              <tr><td>WhatsApp</td><td>{profile.phone_alt || profile.phone_whatsapp}</td></tr>
+              <tr><td>WhatsApp</td><td>{fmtPhone(profile.phone_alt || profile.phone_whatsapp)}</td></tr>
             )}
             <tr><td>Idara</td><td>{getIdara(profile)}</td></tr>
-            {profile.cadre_display && (
-              <tr><td>Kada</td><td>{profile.cadre_display}</td></tr>
+            {subjText && (
+              <tr><td>Masomo</td><td>{subjText}</td></tr>
             )}
           </tbody>
         </table>
       </div>
 
       {/* Section B: Taaluma na Ngazi */}
-      <div className={s.card} id="elimu">
-        <div className={s.secHdr}>B. Taaluma na Ngazi</div>
-        <table className={s.kv}>
+      <div className={w.viewCard} id="elimu">
+        <div className={w.viewCardHead}>B. Taaluma na Ngazi</div>
+        <table className={w.kv}>
           <tbody>
             {profile.education_level && (
               <tr><td>Elimu</td><td>{fmtEdu(profile.education_level)}</td></tr>
@@ -129,15 +156,15 @@ export default function WasifuContent() {
             <tr>
               <td>Hali</td>
               <td>{hasMatch
-                ? <span className={s.stGreen}>Amepata</span>
-                : <span className={s.stRed}>Hajapata</span>}
+                ? <span className={w.pillGreen}>Amepata</span>
+                : <span className={w.pillRed}>Hajapata</span>}
               </td>
             </tr>
             <tr>
               <td>Malipo</td>
               <td>{hasPaid
-                ? <span className={s.stGreen}>Amelipa</span>
-                : <span className={s.stRed}>Haujalipa — <Link href="/changia" style={{ color: '#0d4a8b' }}>Changia</Link></span>}
+                ? <span className={w.pillGreen}>Amelipa</span>
+                : <span className={w.pillRed}>Haujalipa — <Link href="/changia" className={w.payLink}>Changia</Link></span>}
               </td>
             </tr>
           </tbody>
@@ -145,9 +172,9 @@ export default function WasifuContent() {
       </div>
 
       {/* Section C: Kituo cha Sasa */}
-      <div className={s.card} id="kituo">
-        <div className={s.secHdr}>C. Kituo cha Sasa</div>
-        <table className={s.kv}>
+      <div className={w.viewCard} id="kituo">
+        <div className={w.viewCardHead}>C. Kituo cha Sasa</div>
+        <table className={w.kv}>
           <tbody>
             <tr><td>Mkoa</td><td>{station.mkoa}</td></tr>
             <tr><td>{kitauLabel}</td><td>{station.kituo}</td></tr>
@@ -156,9 +183,9 @@ export default function WasifuContent() {
       </div>
 
       {/* Section D: Unakotaka Kwenda */}
-      <div className={s.card} id="lengo">
-        <div className={s.secHdr}>D. Unakotaka Kwenda</div>
-        <table className={s.kv}>
+      <div className={w.viewCard} id="lengo">
+        <div className={w.viewCardHead}>D. Unakotaka Kwenda</div>
+        <table className={w.kv}>
           <tbody>
             {dests.length === 0 ? (
               <tr><td colSpan={2} style={{ color: '#718096', textAlign: 'center', padding: 14 }}>Bado hujachagua mkoa</td></tr>

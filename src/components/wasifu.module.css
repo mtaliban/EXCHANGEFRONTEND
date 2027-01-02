@@ -1,0 +1,96 @@
+/* Wasifu (mockup 14) na Hariri Wasifu (mockup 15–17) */
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 16px 14px 24px; }
+
+.title { font-size: 22px; font-weight: 500; color: #2d3748; padding-bottom: 12px; border-bottom: 2px solid #d9dde3; margin: 0 0 22px; }
+.sub { font-size: 14px; color: #4a5568; margin: -12px 0 16px; }
+
+.card { background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.07); padding: 16px 18px; margin-bottom: 14px; }
+.cardHead { font-weight: 600; font-size: 14px; color: #2d3748; border-bottom: 1px solid #edf0f3; padding-bottom: 8px; }
+
+.fieldLabel { display: block; font-size: 13px; font-weight: 400; color: #2d3748; margin: 14px 0 6px; }
+.fieldLabel em { font-style: normal; color: #718096; }
+.req { color: #e53e3e; }
+
+.inp { display: flex; align-items: center; gap: 10px; height: 38px; border: 1px solid #cbd5e0; border-radius: 4px; padding: 0 12px; color: #1a202c; font-size: 13px; background: #fff; font-family: inherit; }
+.inp input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 13px; color: #1a202c; background: none; }
+.inp svg { color: #4a5568; flex: none; }
+.inpBtn { width: 100%; cursor: pointer; text-align: left; justify-content: space-between; }
+.inpBtn > span:nth-child(2) { flex: 1; text-align: left; }
+.inpIc { display: inline-flex; align-items: center; }
+.ds { background: #edf2f7; color: #1a202c; }
+.hint { font-size: 12px; color: #718096; margin: 4px 0 0; }
+
+.seg { display: flex; border: 1px solid #cbd5e0; border-radius: 4px; overflow: hidden; }
+.seg button { flex: 1; text-align: center; padding: 7px 10px; font-size: 12.5px; border: 0; border-right: 1px solid #cbd5e0; color: #2d3748; background: #fff; cursor: pointer; font-family: inherit; }
+.seg button:last-child { border-right: 0; }
+.segOn { color: #0d4a8b !important; font-weight: 700; box-shadow: inset 0 0 0 1.5px #0d4a8b; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 3px 9px; border-radius: 4px; border: 1px solid #cbd5e0; background: #fff; color: #2d3748; font-size: 12px; cursor: pointer; font-family: inherit; }
+.chipOn { background: #EAF1FD; border-color: #0d4a8b; color: #0d4a8b; font-weight: 600; }
+
+.goalTable { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 10px; }
+.goalTable th { background: #f1f3f6; text-align: left; font-weight: 600; font-size: 12.5px; color: #2d3748; padding: 10px 12px; border: 1px solid #dfe3e8; }
+.goalTable td { padding: 10px 12px; border: 1px solid #dfe3e8; vertical-align: middle; font-size: 13.5px; color: #1a202c; }
+.goalTable td.num { width: 48px; text-align: center; color: #4a5568; }
+.goalTable td.act { width: 100px; text-align: center; }
+.goalTable b { display: block; font-size: 13.5px; color: #1a202c; }
+.goalTable small { display: block; font-size: 11.5px; color: #718096; font-weight: 400; }
+.remove { border: 0; background: none; padding: 0; color: #c53030; font-weight: 600; font-size: 13.5px; cursor: pointer; font-family: inherit; }
+
+.addBar { display: block; width: 100%; border: 1.5px dashed #cbd5e0; border-radius: 4px; background: none; text-align: center; padding: 9px; margin-top: 10px; color: #0d4a8b; font-weight: 600; font-size: 13.5px; cursor: pointer; font-family: inherit; }
+.addPanel { margin-top: 10px; border: 1.5px dashed #cbd5e0; border-radius: 4px; padding: 10px 12px 12px; }
+.addPanel .fieldLabel:first-child { margin-top: 0; }
+.addRow { display: flex; justify-content: flex-end; margin-top: 10px; }
+
+.btnGhost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 22px; border-radius: 4px; font-family: inherit; font-size: 14px; font-weight: 600; border: 1.5px solid #0d4a8b; color: #0d4a8b; background: #fff; cursor: pointer; }
+.btnSolid { background: #0d4a8b; color: #fff; border-color: #0d4a8b; }
+.btnSolid:disabled { opacity: .6; cursor: default; }
+.btnSm { height: 30px; padding: 0 12px; font-size: 12px; }
+.foot { display: flex; justify-content: flex-end; gap: 10px; margin: 16px 0 8px; }
+
+.error { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; padding: 10px 12px; border: 1px solid #fecaca; background: #fef2f2; border-radius: 4px; font-size: 13px; color: #b91c1c; }
+.loading { padding: 20px; color: #4a5568; font-size: 13px; }
+
+/* Dropdown ya Ngazi ya mshahara (mockup 16) */
+.ov { position: fixed; inset: 0; background: rgba(26,32,44,.45); z-index: 60; display: flex; }
+.ovCenter { align-items: center; justify-content: center; }
+.ovBottom { align-items: flex-end; justify-content: center; }
+.sheet { background: #fff; width: 100%; max-width: 560px; border-radius: 8px 8px 0 0; padding: 14px 14px 18px; max-height: 620px; display: flex; flex-direction: column; }
+.sheetHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.sheetTitle { font-size: 16px; font-weight: 700; color: #1a202c; }
+.sheetSub { font-size: 12px; color: #718096; }
+.sheetSearch { display: flex; align-items: center; gap: 8px; height: 38px; border: 1px solid #cbd5e0; border-radius: 4px; padding: 0 12px; margin-bottom: 10px; flex: none; }
+.sheetSearch input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 13px; color: #1a202c; }
+.sheetList { overflow-y: auto; }
+.sheetTable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.sheetTable th { background: #f1f3f6; text-align: left; font-weight: 600; font-size: 12.5px; padding: 10px 12px; border: 1px solid #dfe3e8; position: sticky; top: 0; color: #2d3748; }
+.sheetTable td { padding: 10px 12px; border: 1px solid #dfe3e8; font-size: 13.5px; color: #1a202c; }
+.sheetTable td.num { width: 48px; text-align: center; color: #4a5568; }
+.sheetTable td.act { width: 120px; text-align: center; }
+.sheetTable tr.sel td { color: #0d4a8b; font-weight: 700; }
+.pick { display: inline-block; min-width: 90px; padding: 5px 10px; border: 1px solid #cbd5e0; border-radius: 4px; color: #0d4a8b; font-weight: 600; font-size: 12.5px; text-align: center; background: #fff; cursor: pointer; font-family: inherit; }
+.pickOn { border: 1.5px solid #0d4a8b; }
+
+/* Modal ya Imeongezwa (mockup 17) */
+.modal { background: #fff; border-radius: 6px; padding: 22px 20px; text-align: center; width: 78%; max-width: 330px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.modalCk { width: 60px; height: 60px; border-radius: 50%; border: 3px solid #90b4e8; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
+.modalTitle { font-weight: 700; font-size: 19px; color: #1a202c; }
+.modalBody { color: #4a5568; margin: 5px 0 16px; font-size: 14px; }
+.modalBtn { height: 36px; padding: 0 30px; }
+
+/* Wasifu — mtazamo (mockup 14) */
+.viewHead { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d9dde3; padding-bottom: 12px; margin-bottom: 18px; gap: 10px; }
+.viewTitle { font-size: 22px; font-weight: 500; color: #2d3748; margin: 0; }
+.viewCard { background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.07); overflow: hidden; margin-bottom: 14px; }
+.viewCardHead { padding: 12px 16px; font-weight: 600; font-size: 14px; color: #2d3748; border-bottom: 1px solid #edf0f3; background: #fafbfc; }
+.kv { width: 100%; border-collapse: collapse; }
+.kv td { border-bottom: 1px solid #edf0f3; padding: 10px 14px; font-size: 13px; vertical-align: top; }
+.kv tr:last-child td { border-bottom: 0; }
+.kv td:first-child { color: #4a5568; width: 38%; }
+.kv td:last-child { font-weight: 600; color: #1a202c; }
+.editBtn { display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 12px; border: 1.5px solid #0d4a8b; border-radius: 4px; color: #0d4a8b; background: #fff; font-size: 12px; font-weight: 600; text-decoration: none; }
+.pillRed { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 600; color: #c05621; border: 1px solid #f6ad55; background: #fffaf0; }
+.pillGreen { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11.5px; font-weight: 600; color: #2f855a; border: 1px solid #9ae6b4; background: #f0fff4; }
+.payLink { color: #0d4a8b; font-weight: 600; }
