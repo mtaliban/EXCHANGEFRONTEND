@@ -19,7 +19,7 @@ const ELIMU_JUU_GRADES: Record<string, string[]> = {
   veta: ['VTS 2', 'VTS 3', 'VTS 4', 'VTS 5', 'VTS 6', 'VTS 7', 'VTS 8'],
 };
 import AppIcon from "@/components/app/AppIcon";
-import { InlineDropdown, cx, type Opt } from "@/components/app/dashboard";
+import { cx, type Opt } from "@/components/app/dashboard";
 import w from "@/components/wasifu.module.css";
 import { getDistrictsByRegion } from "@/lib/tzDistricts";
 import { getWizaraHospitalsByRegion } from "@/lib/wizara-hospitals";
@@ -32,6 +32,101 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <div className={w.cardHead}>{title}</div>
       {children}
     </div>
+  );
+}
+
+/** Dropdown ya Hariri Wasifu — bottom sheet kama mockup 16 (Funga, Tafuta, jedwali Na./chaguo/Chagua) */
+function SheetSelect({
+  title, colLabel, countLabel, icon, value, allLabel, options, onChange, disabled, disabledText, clearLabel,
+}: {
+  title: string;
+  colLabel: string;
+  countLabel: string;
+  icon: string;
+  value: string | null;
+  allLabel: string;
+  options: Opt[];
+  onChange: (v: string | null) => void;
+  disabled?: boolean;
+  disabledText?: string;
+  clearLabel?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const current = options.find((o) => o.value === value);
+  const allOpts = useMemo<Opt[]>(
+    () => (clearLabel ? [{ value: "", label: clearLabel }, ...options] : options),
+    [clearLabel, options]
+  );
+  const shown = useMemo(
+    () => allOpts.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())),
+    [allOpts, q]
+  );
+  return (
+    <>
+      <button
+        type="button"
+        className={cx(w.inp, w.inpBtn)}
+        disabled={disabled}
+        onClick={() => { setQ(""); setOpen(true); }}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+      >
+        <span className={w.inpIc}><AppIcon name={icon} size={14} /></span>
+        <span>{disabled ? disabledText : current?.label ?? allLabel}</span>
+        <AppIcon name="down" size={15} sw={2} />
+      </button>
+      {open && (
+        <div className={`${w.ov} ${w.ovBottom}`} onClick={() => setOpen(false)}>
+          <div className={w.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+            <div className={w.sheetHead}>
+              <div>
+                <div className={w.sheetTitle}>{title}</div>
+                <div className={w.sheetSub}>{shown.length} {countLabel}</div>
+              </div>
+              <button type="button" className={`${w.btnGhost} ${w.btnSm}`} onClick={() => setOpen(false)}>Funga</button>
+            </div>
+            <label className={w.sheetSearch}>
+              <AppIcon name="search" size={14} sw={2} />
+              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tafuta" />
+            </label>
+            <div className={w.sheetList}>
+              <table className={w.sheetTable}>
+                <thead>
+                  <tr>
+                    <th style={{ width: 48 }}>Na.</th>
+                    <th>{colLabel}</th>
+                    <th style={{ width: 120 }} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.length === 0 ? (
+                    <tr><td colSpan={3} style={{ textAlign: 'center', color: '#718096' }}>Hakuna {countLabel}</td></tr>
+                  ) : shown.map((o, i) => {
+                    const on = o.value === (value ?? "");
+                    return (
+                      <tr key={o.value || "__empty"} className={cx(on && w.sel)}>
+                        <td className={w.num}>{i + 1}</td>
+                        <td>{o.label}</td>
+                        <td className={w.act}>
+                          <button
+                            type="button"
+                            className={cx(w.pick, on && w.pickOn)}
+                            onClick={() => { onChange(o.value || null); setOpen(false); }}
+                          >
+                            {on ? "Chaguliwa" : "Chagua"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -89,8 +184,6 @@ export default function HaririWasifu() {
   // UI
   const [addOpen, setAddOpen] = useState(false);
   const [added, setAdded] = useState<string | null>(null);
-  const [gradeOpen, setGradeOpen] = useState(false);
-  const [gradeQ, setGradeQ] = useState("");
 
   const category = (profile?.category || "education") as string;
   const dept = category === "education" ? "Elimu" : category === "health" ? "Afya"
@@ -205,10 +298,10 @@ export default function HaririWasifu() {
     () => facilities.map((f: any) => ({ value: String(f.id ?? f.code), label: f.name })),
     [facilities]
   );
-  const gDistrictOpts: Opt[] = useMemo(() => [
-    { value: '', label: 'Wilaya yote' },
-    ...gDistricts.map((d) => ({ value: String(d.id), label: d.name })),
-  ], [gDistricts]);
+  const gDistrictOpts: Opt[] = useMemo(
+    () => gDistricts.map((d) => ({ value: String(d.id), label: d.name })),
+    [gDistricts]
+  );
 
   const institutionOpts: Opt[] = useMemo(() => {
     if (!isElimuJuu) return [];
@@ -227,8 +320,8 @@ export default function HaririWasifu() {
   }, [isElimuJuu, gRegion, category, regions]);
 
   // Ngazi zote: orodha ya API + thamani ya sasa (isipotokea, isionyeshe "Chagua ngazi")
-  const gradeList: { value: string; label: string }[] = useMemo(() => {
-    let opts: { value: string; label: string }[] = isElimuJuu
+  const gradeList: Opt[] = useMemo(() => {
+    let opts: Opt[] = isElimuJuu
       ? (ELIMU_JUU_GRADES[category] || []).map((g) => ({ value: g, label: g }))
       : gradeOpts.map((g) => ({ value: g.code, label: g.label }));
     if (salaryGrade && !opts.some((o) => o.value === salaryGrade)) {
@@ -236,11 +329,6 @@ export default function HaririWasifu() {
     }
     return opts;
   }, [isElimuJuu, category, gradeOpts, salaryGrade]);
-
-  const gradeShown = useMemo(
-    () => gradeList.filter((g) => g.value.toLowerCase().includes(gradeQ.trim().toLowerCase())),
-    [gradeList, gradeQ]
-  );
 
   const eduList = useMemo(() => [
     ...(!isElimuJuu ? [{ value: 'certificate', label: 'Cheti (Certificate)' }, { value: 'diploma', label: 'Stashahada (Diploma)' }] : []),
@@ -443,13 +531,11 @@ export default function HaririWasifu() {
                   ))}
                 </div>
               ) : (
-                <InlineDropdown
-                  icon="kit"
+                <SheetSelect
+                  icon="kit" title="Kada" colLabel="Kada" countLabel="kada"
                   value={cadreCode || null}
                   allLabel="Chagua kada"
                   options={cadres.map((c) => ({ value: c.code, label: c.display_name }))}
-                  layout="scroll"
-                  countLabel="Kada"
                   onChange={(v) => { setCadreCode(v || ""); setMasomo([]); }}
                 />
               )}
@@ -477,17 +563,18 @@ export default function HaririWasifu() {
 
         <Section title="B. Kituo cha Sasa">
           <p className={w.fieldLabel}>Mkoa <span className={w.req}>*</span></p>
-          <InlineDropdown
-            icon="map" value={regionId} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
+          <SheetSelect
+            icon="map" title="Mkoa" colLabel="Mkoa" countLabel="mikoa"
+            value={regionId} allLabel="Chagua mkoa" options={regionOpts}
             onChange={(v) => { setRegionId(v); setDistrictId(null); setFacilityId(null); if (isElimuJuu) setInstitutionName(''); }}
           />
           {isWizara && (
             <>
               <p className={w.fieldLabel}>Hospitali ya Rufaa</p>
-              <InlineDropdown
-                icon="school" value={facilityId} allLabel="Chagua hospitali" countLabel="Hospitali"
+              <SheetSelect
+                icon="school" title="Hospitali ya Rufaa" colLabel="Hospitali" countLabel="hospitali"
+                value={facilityId} allLabel="Chagua hospitali"
                 options={regionId ? getWizaraHospitalsByRegion(regions.find((r) => String(r.id) === regionId)?.name || '').map((h) => ({ value: h.code, label: h.name })) : []}
-                layout="scroll"
                 disabled={!regionId} disabledText="Chagua mkoa kwanza"
                 onChange={setFacilityId}
               />
@@ -496,8 +583,9 @@ export default function HaririWasifu() {
           {!isElimuJuu && !isWizara && (
             <>
               <p className={w.fieldLabel}>Wilaya <span className={w.req}>*</span></p>
-              <InlineDropdown
-                icon="pin" value={districtId} allLabel="Chagua wilaya" options={districtOpts} layout="grid2" countLabel="Wilaya"
+              <SheetSelect
+                icon="pin" title="Wilaya" colLabel="Wilaya" countLabel="wilaya"
+                value={districtId} allLabel="Chagua wilaya" options={districtOpts}
                 disabled={!regionId} disabledText="Chagua mkoa kwanza"
                 onChange={(v) => { setDistrictId(v); setFacilityId(null); }}
               />
@@ -506,8 +594,9 @@ export default function HaririWasifu() {
           {!isElimuJuu && !isWizara && category !== 'education' && (
             <>
               <p className={w.fieldLabel}>Kituo / Shule</p>
-              <InlineDropdown
-                icon="school" value={facilityId} allLabel="Chagua kituo" options={facilityOpts} layout="scroll" countLabel="Vituo"
+              <SheetSelect
+                icon="school" title="Kituo / Shule" colLabel="Kituo" countLabel="vituo"
+                value={facilityId} allLabel="Chagua kituo" options={facilityOpts}
                 disabled={!districtId} disabledText="Chagua wilaya kwanza"
                 onChange={setFacilityId}
               />
@@ -516,13 +605,12 @@ export default function HaririWasifu() {
           {isElimuJuu && (
             <>
               <p className={w.fieldLabel}>Jina la Chuo</p>
-              <InlineDropdown
-                icon="school"
+              <SheetSelect
+                icon="school" title="Jina la Chuo" colLabel="Chuo" countLabel="vyuo"
                 value={institutionName || null}
                 allLabel="Chagua chuo"
+                clearLabel="Hakuna"
                 options={institutionOpts}
-                layout="scroll"
-                countLabel="Vyuo"
                 disabled={!regionId}
                 disabledText="Chagua mkoa kwanza"
                 onChange={(v) => setInstitutionName(v || '')}
@@ -575,20 +663,19 @@ export default function HaririWasifu() {
           ) : (
             <div className={w.addPanel}>
               <p className={w.fieldLabel}>Mkoa <span className={w.req}>*</span></p>
-              <InlineDropdown
-                icon="map" value={gRegion} allLabel="Chagua mkoa" options={regionOpts} layout="grid3" countLabel="Mikoa"
+              <SheetSelect
+                icon="map" title="Mkoa" colLabel="Mkoa" countLabel="mikoa"
+                value={gRegion} allLabel="Chagua mkoa" options={regionOpts}
                 onChange={(v) => { setGRegion(v); setGDistrict(''); setGFacilityId(null); setGInstitution(null); setGInstitutionCode(null); }}
               />
               {isWizara && (
                 <>
                   <p className={w.fieldLabel}>Hospitali ya Rufaa</p>
-                  <InlineDropdown
-                    icon="school"
+                  <SheetSelect
+                    icon="school" title="Hospitali ya Rufaa" colLabel="Hospitali" countLabel="hospitali"
                     value={gFacilityId}
                     allLabel="Chagua hospitali"
                     options={gRegion ? getWizaraHospitalsByRegion(regions.find((r) => String(r.id) === gRegion)?.name || '').map((h) => ({ value: h.code, label: h.name })) : []}
-                    layout="scroll"
-                    countLabel="Hospitali"
                     disabled={!gRegion}
                     disabledText="Chagua mkoa kwanza"
                     onChange={setGFacilityId}
@@ -598,8 +685,9 @@ export default function HaririWasifu() {
               {!isElimuJuu && !isWizara && (
                 <>
                   <p className={w.fieldLabel}>Wilaya</p>
-                  <InlineDropdown
-                    icon="pin" value={gDistrict} allLabel="Wilaya yoyote" options={gDistrictOpts} layout="grid2" countLabel="Wilaya"
+                  <SheetSelect
+                    icon="pin" title="Wilaya" colLabel="Wilaya" countLabel="wilaya"
+                    value={gDistrict || null} allLabel="Wilaya yote" clearLabel="Wilaya yote" options={gDistrictOpts}
                     disabled={!gRegion} disabledText="Chagua mkoa kwanza"
                     onChange={setGDistrict}
                   />
@@ -608,13 +696,12 @@ export default function HaririWasifu() {
               {isElimuJuu && (
                 <>
                   <p className={w.fieldLabel}>Chuo <em>(hiari)</em></p>
-                  <InlineDropdown
-                    icon="school"
+                  <SheetSelect
+                    icon="school" title="Chuo" colLabel="Chuo" countLabel="vyuo"
                     value={gInstitutionCode}
                     allLabel="Chagua chuo (hiari)"
+                    clearLabel="Hakuna"
                     options={gInstitutionOpts}
-                    layout="scroll"
-                    countLabel="Vyuo"
                     disabled={!gRegion}
                     disabledText="Chagua mkoa kwanza"
                     onChange={(v) => {
@@ -635,37 +722,25 @@ export default function HaririWasifu() {
 
         <Section title="D. Taaluma">
           <p className={w.fieldLabel}>Kiwango cha elimu <span className={w.req}>*</span></p>
-          {isElimuJuu ? (
-            <InlineDropdown
-              icon="kit"
-              value={educationLevel || null}
-              allLabel="Chagua kiwango"
-              options={eduList}
-              layout="scroll"
-              countLabel="Kiwango"
-              onChange={(v) => setEducationLevel(v || '')}
-            />
-          ) : (
-            <InlineDropdown
-              icon="kit"
-              value={educationLevel || null}
-              allLabel="Chagua kiwango"
-              options={eduList}
-              layout="scroll"
-              countLabel="Kiwango"
-              onChange={(v) => setEducationLevel(v || '')}
-            />
-          )}
+          <SheetSelect
+            icon="kit" title="Kiwango cha elimu" colLabel="Kiwango" countLabel="viwango"
+            value={educationLevel || null}
+            allLabel="Chagua kiwango"
+            options={eduList}
+            onChange={(v) => setEducationLevel(v || '')}
+          />
 
           <p className={w.fieldLabel}>Ngazi ya mshahara <span className={w.req}>*</span></p>
           {isElimuJuu && isFixedGrade ? (
             <div className={cx(w.inp, w.ds)}>{salaryGrade || "—"}</div>
           ) : (
-            <button type="button" className={cx(w.inp, w.inpBtn)} onClick={() => { setGradeQ(''); setGradeOpen(true); }}>
-              <span className={w.inpIc}><AppIcon name="kit" size={14} /></span>
-              <span>{salaryGrade || "Chagua ngazi"}</span>
-              <AppIcon name="down" size={15} sw={2} />
-            </button>
+            <SheetSelect
+              icon="kit" title="Ngazi ya mshahara" colLabel="Ngazi" countLabel="ngazi"
+              value={salaryGrade || null}
+              allLabel="Chagua ngazi"
+              options={gradeList}
+              onChange={(v) => setSalaryGrade(v || '')}
+            />
           )}
 
           <p className={w.fieldLabel}>Miaka ya kazi <span className={w.req}>*</span></p>
@@ -685,8 +760,8 @@ export default function HaririWasifu() {
           {isElimuJuu && (
             <>
               <p className={w.fieldLabel}>Cheo</p>
-              <InlineDropdown
-                icon="kit"
+              <SheetSelect
+                icon="kit" title="Cheo" colLabel="Cheo" countLabel="vyeo"
                 value={cheoOther ? '__other__' : (cheo || null)}
                 allLabel="Chagua cheo"
                 options={[
@@ -695,8 +770,6 @@ export default function HaririWasifu() {
                     : cadres.map((c) => ({ value: c.display_name, label: c.display_name }))),
                   { value: '__other__', label: 'Kingine (andika)' },
                 ]}
-                layout="scroll"
-                countLabel="Vyeo"
                 onChange={(v) => {
                   if (v === '__other__') { setCheoOther(true); setCheo(''); }
                   else { setCheoOther(false); setCheo(v || ''); }
@@ -741,58 +814,6 @@ export default function HaririWasifu() {
           </button>
         </div>
       </form>
-
-      {/* Dropdown ya Ngazi ya mshahara — bottom sheet (mockup 16) */}
-      {gradeOpen && (
-        <div className={`${w.ov} ${w.ovBottom}`} onClick={() => setGradeOpen(false)}>
-          <div className={w.sheet} onClick={(e) => e.stopPropagation()}>
-            <div className={w.sheetHead}>
-              <div>
-                <div className={w.sheetTitle}>Ngazi ya mshahara</div>
-                <div className={w.sheetSub}>{gradeShown.length} ngazi</div>
-              </div>
-              <button type="button" className={`${w.btnGhost} ${w.btnSm}`} onClick={() => setGradeOpen(false)}>Funga</button>
-            </div>
-            <label className={w.sheetSearch}>
-              <AppIcon name="search" size={14} sw={2} />
-              <input autoFocus value={gradeQ} onChange={(e) => setGradeQ(e.target.value)} placeholder="Tafuta" />
-            </label>
-            <div className={w.sheetList}>
-              <table className={w.sheetTable}>
-                <thead>
-                  <tr>
-                    <th style={{ width: 48 }}>Na.</th>
-                    <th>Ngazi</th>
-                    <th style={{ width: 120 }} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {gradeShown.length === 0 ? (
-                    <tr><td colSpan={3} style={{ textAlign: 'center', color: '#718096' }}>Hakuna ngazi</td></tr>
-                  ) : gradeShown.map((g, i) => {
-                    const on = g.value === salaryGrade;
-                    return (
-                      <tr key={g.value} className={cx(on && w.sel)}>
-                        <td className={w.num}>{i + 1}</td>
-                        <td>{g.label}</td>
-                        <td className={w.act}>
-                          <button
-                            type="button"
-                            className={cx(w.pick, on && w.pickOn)}
-                            onClick={() => { setSalaryGrade(g.value); setGradeOpen(false); }}
-                          >
-                            {on ? "Chaguliwa" : "Chagua"}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Modal ya Imeongezwa (mockup 17) */}
       {added !== null && (
