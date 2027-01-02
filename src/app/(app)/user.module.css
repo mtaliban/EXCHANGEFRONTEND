@@ -114,11 +114,23 @@
   0%, 100% { border-color: #b8d0ee; box-shadow: 0 0 0 0 rgba(13, 74, 139, 0); }
   50% { border-color: #0d4a8b; box-shadow: 0 0 0 3px rgba(13, 74, 139, .15); }
 }
+@keyframes kvring {
+  0%, 64%, 100% { transform: none; }
+  67% { transform: translateX(-4px) scale(1.08); }
+  70% { transform: translateX(4px) scale(1.08); }
+  73% { transform: translateX(-3px) scale(1.06); }
+  76% { transform: translateX(3px) scale(1.05); }
+  79% { transform: translateX(-2px) scale(1.03); }
+  86% { transform: translateX(-1px) scale(1.01); }
+  90% { transform: none; }
+}
 .matchWobble { animation: kvwobble 4s cubic-bezier(.36, .07, .19, .97) infinite; will-change: transform; }
 .matchFlowWaka { animation: kvwaka 1.4s ease-in-out infinite; }
+.ringWobble { animation: kvring 4s cubic-bezier(.36, .07, .19, .97) infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) {
   .matchWobble { animation: none; }
   .matchFlowWaka { animation: none; }
+  .ringWobble { animation: none; }
 }
 
 /* ── Match card (mockup: .oc box, padding 14) ── */

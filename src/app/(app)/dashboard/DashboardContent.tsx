@@ -51,7 +51,7 @@ function MatchScoreRing({ pct, pctHigh, pctMed }: { pct: number; pctHigh: boolea
   const color = pctHigh ? '#0d4a8b' : pctMed ? '#90b4e8' : '#cbd5e0';
   return (
     <div className={s.scoreRing}>
-      <div className={s.scoreCircle} style={{ borderColor: color }}>
+      <div className={`${s.scoreCircle} ${s.ringWobble}`} style={{ borderColor: color }}>
         <span className={s.scoreNum}>{n}</span>
       </div>
       <span className={s.scoreLabel}>INALINGANA</span>
@@ -60,14 +60,13 @@ function MatchScoreRing({ pct, pctHigh, pctMed }: { pct: number; pctHigh: boolea
 }
 
 /* Card wrapper — applies wobble animation + bell sound on high-match cards */
-function MatchCardWrap({ pctHigh, className, children }: {
-  pctHigh: boolean;
+function MatchCardWrap({ className, children }: {
   className?: string;
   children: React.ReactNode;
 }) {
   const ref = useSautiMechi<HTMLDivElement>();
   return (
-    <div ref={ref} className={`${className || ''}${pctHigh ? ' ' + s.matchWobble : ''}`}>
+    <div ref={ref} className={`${className || ''} ${s.matchWobble}`}>
       {children}
     </div>
   );
@@ -648,7 +647,7 @@ useEffect(() => {
             || cdests[0];
 
           return (
-            <MatchCardWrap key={c.user_id} pctHigh={pctHigh} className={s.matchCard}>
+            <MatchCardWrap key={c.user_id} className={s.matchCard}>
               {/* Header */}
               <div className={s.matchHdr}>
                 <div className={s.matchAvatar}>{initials}</div>
@@ -676,7 +675,7 @@ useEffect(() => {
               </div>
 
               {/* Safari: KUTOKA / ANATAKA / ANAKUJA + alama */}
-              <div className={`${s.matchFlow}${pctHigh ? ' ' + s.matchFlowWaka : ''}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+              <div className={`${s.matchFlow} ${s.matchFlowWaka}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className={s.matchFlowRow}>
                     <span className={`${s.flowDot} ${s.flowGrey}`} />
