@@ -219,12 +219,7 @@ export default function LoginContent() {
                     className={`${s.btn} ${loading || !phone.trim() ? s.btnLoading : s.btnNormal}`}
                     disabled={loading}
                   >
-                    {loading ? (
-                      <>
-                        <span className={s.spin} aria-hidden="true" />
-                        Inaingia...
-                      </>
-                    ) : 'Ingia'}
+                    {loading ? 'Inaingia…' : 'Ingia'}
                   </button>
                 </div>
 
