@@ -60,13 +60,14 @@ function MatchScoreRing({ pct, pctHigh, pctMed }: { pct: number; pctHigh: boolea
 }
 
 /* Card wrapper — applies wobble animation + bell sound on high-match cards */
-function MatchCardWrap({ className, children }: {
+function MatchCardWrap({ active, className, children }: {
+  active: boolean;
   className?: string;
   children: React.ReactNode;
 }) {
   const ref = useSautiMechi<HTMLDivElement>();
   return (
-    <div ref={ref} className={`${className || ''} ${s.matchWobble}`}>
+    <div ref={ref} className={`${className || ''}${active ? ' ' + s.matchWobble : ''}`}>
       {children}
     </div>
   );
@@ -652,7 +653,7 @@ useEffect(() => {
             || cdests[0];
 
           return (
-            <MatchCardWrap key={c.user_id} className={s.matchCard}>
+            <MatchCardWrap key={c.user_id} active={m !== null && m.pct !== null} className={s.matchCard}>
               {/* Header */}
               <div className={s.matchHdr}>
                 <div className={s.matchAvatar}>{initials}</div>
@@ -680,7 +681,7 @@ useEffect(() => {
               </div>
 
               {/* Safari: KUTOKA / ANATAKA / ANAKUJA + alama */}
-              <div className={`${s.matchFlow} ${s.matchFlowWaka}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+              <div className={`${s.matchFlow}${m !== null && m.pct !== null ? ' ' + s.matchFlowWaka : ''}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className={s.matchFlowRow}>
                     <span className={`${s.flowDot} ${s.flowGrey}`} />
