@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { myFeedback, submitFeedback, extractErrorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { getInitial } from '@/lib/initials';
@@ -39,6 +39,7 @@ export default function MaoniContent() {
   const [err, setErr] = useState<string | null>(null);
   const [history, setHistory] = useState<FeedbackItem[]>([]);
   const [loadingHist, setLoadingHist] = useState(true);
+  const sentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function loadHistory() {
     myFeedback()
@@ -52,6 +53,7 @@ export default function MaoniContent() {
 
   useEffect(() => { loadHistory(); }, []);
   useEffect(() => { useUnreadStore.getState().clear('/maoni'); }, []);
+  useEffect(() => () => { if (sentTimer.current) clearTimeout(sentTimer.current); }, []);
 
   // Jibu la admin linafika papo hapo (WebSocket)
   useEffect(() => {
@@ -70,7 +72,9 @@ export default function MaoniContent() {
     setSent(false);
     try {
       await submitFeedback({ subject: 'Maoni', message: message.trim() });
+      if (sentTimer.current) clearTimeout(sentTimer.current);
       setSent(true);
+      sentTimer.current = setTimeout(() => setSent(false), 4000);
       setMessage('');
       loadHistory();
     } catch (ex) {
@@ -107,7 +111,7 @@ export default function MaoniContent() {
           <div className={`${s.inp} ${s.textarea}`} style={{ height: 110 }}>
             <textarea
               value={message}
-              onChange={e => setMessage(e.target.value)}
+              onChange={e => { setMessage(e.target.value); if (sent) setSent(false); }}
               placeholder="Andika maoni au tatizo lako kwa ufupi"
               rows={4}
             />
